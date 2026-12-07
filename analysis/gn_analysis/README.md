@@ -15,10 +15,8 @@ Starting both graphs together, waiting for them, and running every step after th
 | `run_gn_analysis.R` | The Girvan-Newman loop, with checkpoints, logging and a `STOP` file | `<edgelist_csv> <checkpoint_dir>` |
 | `start_gn.sh` | Starts one run in the tmux session `girvan_newman` | `<edgelist_csv> <checkpoint_dir>` |
 | `start_gn_annotated_noseed.sh` | The same launcher, in the session `girvan_newman_annotated_noseed` | `<edgelist_csv> <checkpoint_dir>` |
-| `generate_multi_cut_communities.R` | Detects every sustained fragmentation onset in the modularity trace and writes the partition at each | `<edgelist_csv> <removal_log_csv> <modularity_trace_csv> <output_dir> [window] [min_rate]` |
+| `generate_multi_cut_communities.R` | Replays the removal log, finds the first round that leaves a work with no edges, and writes the partition one round earlier, the working partition | `<edgelist_csv> <removal_log_csv> <output_dir>` |
 | `inspect_cuts.R` | Manual inspection. `scan` prints component sizes at rounds you choose. `subclusters` tracks the largest components forward to their first split. | `scan <edgelist_csv> <removal_log_csv> <round> ...` or `subclusters <edgelist_csv> <removal_log_csv> <start_round> <n_components> <max_rounds_ahead>` |
-
-`window` defaults to 100 rounds and `min_rate` to 0.9 new components per round.
 
 ## Input format
 
@@ -53,13 +51,13 @@ Each run writes one folder, `results/<run>/`.
 | File | Content | Read by |
 |---|---|---|
 | `communities.csv` | `node_id, community_id` at the best-scoring round. Modularity is scored against the shrinking graph, so this is not the cut the project uses. | 02, for the share of singleton communities at that cut |
-| `modularity_trace.csv` | `round, edges_removed, n_components, modularity` | cut detection, 02 |
+| `modularity_trace.csv` | `round, edges_removed, n_components, modularity` | 02 |
 | `removal_log.csv` | `round, from, to`. The full removal order. Replay it to get the partition at any cut point. | cut detection, 02 (dendrogram and subclusters), `inspect_cuts.R` |
 | `final_edgelist.csv` | The edge list the run used, copied through unchanged | reference |
 | `state.rds`, `run.log`, `session_stdout.log` | Working files | the run itself |
-| `multi_cut/communities_round_<N>.csv` | `node_id, community_id` at each detected onset round. The smallest N is the working partition. | 02, representative selection |
+| `multi_cut/communities_round_<N>.csv` | `node_id, community_id` at the working partition, round N | 02, representative selection |
 | `multi_cut/multi_cut_summary.csv` | `round, n_communities, n_singletons, largest_community` | 02 |
-| `dendrogram/gn_dendrogram.png`, `.rds`, `split_events.csv` | The tree, up to the earliest onset. Built by 02 when it renders. | 02 |
+| `dendrogram/gn_dendrogram.png`, `.rds`, `split_events.csv` | The tree, up to the working partition. Built by 02 when it renders. | 02 |
 | `subclusters/subcluster_splits.csv`, `subcluster_pieces.csv` | The removal log replayed inside every community of 10 or more papers. `subcluster_splits.csv` has one row per community and `subcluster_pieces.csv` one row per piece, with its size and top paper. Built by 02 when it renders. | 02 |
 | `labels/` | `representatives.csv`, `cluster_labels.csv`, `node_labels.csv` from `../cluster_labelling/` | 02 |
 
@@ -74,7 +72,7 @@ cd analysis/gn_analysis
 D=results/annotated; E=../../data/citation_edgelist_annotated.csv
 # or: D=results/annotated_no_seed; E=edgelist_annotated_no_seed.csv
 rm -rf $D/multi_cut $D/dendrogram $D/subclusters
-Rscript generate_multi_cut_communities.R $E $D/removal_log.csv $D/modularity_trace.csv $D/multi_cut
+Rscript generate_multi_cut_communities.R $E $D/removal_log.csv $D/multi_cut
 N=$(ls $D/multi_cut/communities_round_*.csv | sed -E 's/.*_round_([0-9]+)\.csv$/\1/' | sort -n | head -1); echo "earliest cut: $N"
 ```
 

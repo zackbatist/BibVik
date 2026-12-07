@@ -84,7 +84,7 @@ if ! pgrep -f 'file=[r]un_gn_analysis.R --args edgelist_annotated_no_seed.csv' >
 fi
 if [ "$(pgrep -fc '[w]hile ! \{ grep -q')" = 0 ] && ! grep -qs "all steps finished" results/post_all.log; then
 nohup bash -c '
-MODEL=qwen3.5:35b; W=100; R=0.9
+MODEL=qwen3.5:35b
 A=results/annotated; B=results/annotated_no_seed
 EA=../../data/citation_edgelist_annotated.csv; EB=edgelist_annotated_no_seed.csv
 say() { echo "[$(date "+%F %T")] $*"; }
@@ -92,7 +92,7 @@ earliest() { ls $1/multi_cut/communities_round_*.csv | sed -E "s/.*_round_([0-9]
 post() {
   D=$1; E=$2
   rm -rf $D/multi_cut $D/labels
-  Rscript generate_multi_cut_communities.R $E $D/removal_log.csv $D/modularity_trace.csv $D/multi_cut $W $R || { say "$D: cluster detection failed"; return 1; }
+  Rscript generate_multi_cut_communities.R $E $D/removal_log.csv $D/multi_cut || { say "$D: cluster detection failed"; return 1; }
   N=$(earliest $D); say "$D: earliest cut is round $N"
   (cd ../cluster_labelling && python3 select_representatives.py ../../data/bibliography.json ../../data/citation_edgelist.csv ../gn_analysis/$D/labels --partition-csv ../gn_analysis/$D/multi_cut/communities_round_$N.csv) || { say "$D: representatives failed"; return 1; }
   say "$D: cuts and representatives done"
@@ -142,14 +142,14 @@ To restart from scratch on purpose, run `rm -rf results/*` first and paste the c
 | Step | Tool | Result |
 |---|---|---|
 | Wait | Polls both `run.log` files every 5 minutes for `Done.` | Starts when both runs have finished. |
-| Cluster detection | `gn_analysis/generate_multi_cut_communities.R` | `multi_cut/communities_round_<N>.csv` for every sustained fragmentation onset, plus `multi_cut_summary.csv`. |
-| Representatives | `cluster_labelling/select_representatives.py` on the earliest cut | `labels/representatives.csv`, the top 10 papers per cluster by within-cluster degree. |
+| Cluster detection | `gn_analysis/generate_multi_cut_communities.R` | `multi_cut/communities_round_<N>.csv` at the working partition, plus `multi_cut_summary.csv`. |
+| Representatives | `cluster_labelling/select_representatives.py` on the working partition | `labels/representatives.csv`, the top 10 papers per cluster by within-cluster degree. |
 | GPU | `nvidia-smi` every 5 minutes | The first GPU with under 2,000 MiB used and under 10% busy. |
 | Ollama | `launch_bibvik_llm.sh --gpu <G> --model qwen3.5:35b --port 11440` | A server on port 11440, checked through `/api/tags`. |
 | Labelling | `cluster_labelling/label_clusters.py`, with-seed graph first, then no-seed | `labels/cluster_labels.csv` and `node_labels.csv`. |
 | Shutdown | `docker rm -f ollama_zack` | Ollama stops. |
 
-The labelled cut is the earliest sustained fragmentation onset, which is the smallest round number in `multi_cut/`. About 67% of the nodes have a single edge in the undirected graph, so every cut contains many singleton communities. Detection uses a window of 100 rounds and a minimum rate of 0.9 new components per round.
+The labelled cut is the working partition: the graph one round before the first removal that leaves a work with no edges. Up to that round, every split divides a component into two pieces of at least two works each. After it, nearly every split detaches one work from a component made of a citing paper and works cited only by that paper. All edges in such a component carry the same betweenness, so a work detaches from the largest one in each round, and the largest components shrink in turn to a common size. The working partition has no singletons: round 8,498 in Annotated (284 communities) and round 8,103 in Annotated, seed filtered (274 communities).
 
 The chain labels both graphs through one Ollama instance on one GPU, one graph after the other. `label_clusters.py` calls Ollama's `/api/generate` endpoint, so the Ollama backend is required and the `llama_server` tensor-parallel route cannot serve it.
 
@@ -176,7 +176,7 @@ The last line prints the chain's own timestamped messages. They name the current
 
 **Cancel the chain.** `pkill -f '[w]hile ! \{ grep -q'`. Pasting the launch command starts it again.
 
-**Rerun detection with other parameters.** Delete the folder first with `rm -rf results/<run>/multi_cut`, then pass the same window and rate to `generate_multi_cut_communities.R` (arguments 5 and 6). 02 rebuilds the dendrogram from the new cuts on its own.
+**Rerun detection.** Delete the folder first with `rm -rf results/<run>/multi_cut`, then run `generate_multi_cut_communities.R` with the edge list, the removal log and the output folder. 02 rebuilds the dendrogram from the new cut on its own.
 
 **Label by hand.** The chain stops before labelling when the launcher cannot be found, `requests` is missing, or Ollama does not serve the model. It waits without failing while no GPU is free. After the cause is fixed, paste the launch command again. It redoes the post-run steps and then labels. The rehearsal below runs the labelling steps by hand on a small sample.
 
@@ -236,7 +236,7 @@ cd ~/models/BibVik/analysis/gn_analysis
 for d in results_backup_*/; do if [ -f ${d}removal_log.csv ] && [ -f ${d}modularity_trace.csv ] && [ -f ${d}final_edgelist.csv ]; then B=${d%/}; break; fi; done
 echo "rehearsing on: ${B:-NO BACKUP HAS ALL THREE FILES}"
 T=~/models/rehearsal; rm -rf $T; mkdir -p $T
-time Rscript generate_multi_cut_communities.R $B/final_edgelist.csv $B/removal_log.csv $B/modularity_trace.csv $T/multi_cut
+time Rscript generate_multi_cut_communities.R $B/final_edgelist.csv $B/removal_log.csv $T/multi_cut
 N=$(ls $T/multi_cut/communities_round_*.csv | sed -E "s/.*_round_([0-9]+)\.csv$/\1/" | sort -n | head -1); echo "earliest cut: $N"
 ls -R $T | head -30
 ```
@@ -284,8 +284,7 @@ Not exercised on real data or on the real machine are the real `launch_bibvik_ll
 
 **Live**
 
-- **No onset found.** With window 100 and rate 0.9, detection stops with `No sustained fast-fragmentation onsets detected` when the graph does not fragment fast enough. A small synthetic graph did this. Detection has not run on these two graphs yet, and the no-seed graph starts with four components. The earlier real runs found onsets with the defaults. If it fails, the chain logs the graph and skips it. Relax the two arguments.
-- **GN modularity.** `run_gn_analysis.R` scores modularity against the shrinking graph, so late rounds can score very high. Cut selection uses fragmentation onsets, so the chain's output is unaffected. The best-scoring partition in `communities.csv` and any modularity figure quoted from the traces are unreliable, and no recomputation is planned.
+- **GN modularity.** `run_gn_analysis.R` scores modularity against the shrinking graph, so late rounds can score very high. Cut selection uses the removal log, so the chain's output is unaffected. The best-scoring partition in `communities.csv` and any modularity figure quoted from the traces are unreliable, and no recomputation is planned.
 - **igraph versions.** The server has igraph 1.6.0. The GN scripts use `get.edge.ids` and `as.undirected`, which that version has. 02 calls `as_undirected()`, which igraph added in 2.0, so 02 renders on igraph 2.0 or later. On 1.6.0 the k-core chunk fails and the Louvain and Leiden chunks fail after it. Render 02 locally, or define `as_undirected <- igraph::as.undirected` before it.
 
 ## Not yet done
@@ -295,10 +294,6 @@ Each item appears once here. The documents no longer carry their own lists.
 ### Region (01, 03)
 
 - Cross-tab region against gender. Region is cross-tabbed against topic, method and source.
-
-### Network and communities (02, 03)
-
-- Label the remaining clusters of 10 or more papers, about 176 on Annotated and 192 on seed filtered. Only the 100 largest in each run have labels, so the rest appear as "Community N" in the tables and legends. Do it in the same pass as the new Girvan-Newman runs, since new cluster numbers need new labels anyway.
 
 ### Planned comparisons (03)
 

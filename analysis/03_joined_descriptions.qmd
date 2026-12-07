@@ -373,7 +373,7 @@ signature_detail_table <- function(key) {
 ```
 
 
-`community_gn` (Girvan-Newman, fragmentation-onset cut) is checked here
+`community_gn` (Girvan-Newman, working partition) is checked here
 against the topics, methods, and sources of evidence coded in Part 1,
 for both versions of the graph. Annotated uses the cut of the Annotated
 run and Annotated, seed filtered uses the cut of the seed-filtered run.

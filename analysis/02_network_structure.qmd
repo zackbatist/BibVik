@@ -194,7 +194,7 @@ metrics <- map(graphs, graph_metrics)
 #| results: hide
 # One list per graph holding that graph's Girvan-Newman run, or just
 # available = FALSE when the run has not been installed. The working
-# partition is the earliest fragmentation-onset cut, selected by sorting
+# partition is the cut before the first single-work detachment, selected by sorting
 # rather than a hardcoded round number, in case a future re-run shifts
 # which rounds qualify.
 gn_load <- function(key) {
@@ -1168,7 +1168,7 @@ gn_trace_plot <- function(key) {
                          name = NULL) +
     labs(
       title = paste0("Modularity and fragmentation across the full Girvan-Newman run, ", graph_labels[[key]]),
-      subtitle = "Dashed lines mark the fragmentation-onset rounds in the table below",
+      subtitle = "The dashed line marks the working partition in the table below",
       x = "Round"
     ) +
     theme_minimal() +
@@ -1265,7 +1265,7 @@ gn_plot_partition <- function(key, layout = "fr",
       title = paste0(graph_labels[[key]], ": ", format(vcount(graphs[[key]]), big.mark = ","),
                      " nodes, ", gn_top_n, " largest Girvan-Newman clusters, sized by betweenness"),
       subtitle = paste0(
-        "(fragmentation-onset cut, round ", gn_round_text(key), ").",
+        "(working partition, round ", gn_round_text(key), ").",
         if (f1_rings) paste0(" Black-ringed dots mark F1 papers (", n_f1, " within these clusters).") else ""
       )
     )
@@ -1329,7 +1329,7 @@ gn_community_graph <- function(key) {
       title = paste0("How the top ", gn_top_n, " Girvan-Newman clusters relate to each other, ",
                      graph_labels[[key]]),
       subtitle = paste0(
-        "(fragmentation-onset cut, round ", gn_round_text(key), "). ",
+        "(working partition, round ", gn_round_text(key), "). ",
         "Edge width is the real count of citation edges crossing between two clusters; ",
         "isolated clusters (no edges above) share no real citation ties with any other top-",
         gn_top_n, " cluster."
@@ -1680,11 +1680,19 @@ this is the conventional choice, but it fails on this corpus: modularity
 continues to rise as the graph fragments, reaching its maximum only once
 `r gn_pct_phrase("annotated")` are singleton communities (`r gn_pct_phrase("seed_filtered")` in the seed filtered run), which is not a usable partition. This is a documented limitation of modularity on sparse
 networks, where it can lack a clear maximum and instead admit many
-different high-scoring partitions [@good2010]. The criterion used
-instead counts connected components directly: the point where that
-count starts climbing steadily, one round after another, marks where
-the graph is actually breaking into pieces, independent of whether
-modularity happens to be rising or falling at the same time. The earliest such round is `r gn_round_text("annotated")` (Annotated) and `r gn_round_text("seed_filtered")` (Annotated, seed filtered), and it is used for every community grouping in the rest of this document.
+different high-scoring partitions [@good2010]. The working partition
+is instead the graph one round before the first removal that leaves a
+work with no edges: round `r gn_round_text("annotated")` (Annotated) and `r gn_round_text("seed_filtered")` (Annotated, seed filtered).
+Up to that round, every split divides a component into two pieces of at
+least two works each. After it, nearly every split detaches one work
+from a component made of a citing paper and works cited only by that
+paper. All edges in such a component carry the same betweenness, so a
+work detaches from the largest one in each round, and the largest
+components shrink in turn to a common size. In a cut taken during that
+phase, component sizes reflect how far the shrinking has gone, and the
+singletons are works detached from those components. The
+working partition is used for every community grouping in the rest of
+this document.
 
 ::: {.panel-tabset}
 
@@ -3726,7 +3734,7 @@ shared |>
 
 ### Communities
 
-Partition agreement is measured on the nodes both graphs share. The adjusted Rand index and normalized mutual information both measure how much two partitions agree, from 0 for no more agreement than chance to 1 for identical groupings. Louvain and Leiden are rerun on each graph, and the Girvan-Newman partitions are the earliest fragmentation-onset cuts of the two runs. The last two rows rerun each algorithm on the Annotated graph with a different random seed. They show how much of the disagreement comes from the algorithm's own randomness and not from the seed filter.
+Partition agreement is measured on the nodes both graphs share. The adjusted Rand index and normalized mutual information both measure how much two partitions agree, from 0 for no more agreement than chance to 1 for identical groupings. Louvain and Leiden are rerun on each graph, and the Girvan-Newman partitions are the working partitions of the two runs. The last two rows rerun each algorithm on the Annotated graph with a different random seed. They show how much of the disagreement comes from the algorithm's own randomness and not from the seed filter.
 
 ```{r}
 #| label: seed-filter-partitions
@@ -3790,7 +3798,7 @@ ggplot(trace_both, aes(x = round, y = n_components, colour = run)) +
                       name = NULL) +
   labs(
     title = "Connected components across both Girvan-Newman runs",
-    subtitle = "Dashed lines mark each run's earliest fragmentation onset",
+    subtitle = "Dashed lines mark each run's working partition",
     x = "Round", y = "Connected components"
   ) +
   theme_minimal() +
@@ -3953,7 +3961,7 @@ gn_column <- function(key, column) {
 if (gn$annotated$available) {
   node_table <- node_table |> left_join(gn_column("annotated", "community_gn"), by = "name")
   cat("Joined Girvan-Newman communities from", gn$annotated$cut_file,
-      "(fragmentation-onset round", gn$annotated$earliest$round, ")\n")
+      "(working partition, round", gn$annotated$earliest$round, ")\n")
 } else {
   cat("No Girvan-Newman run found at", gn_path("annotated"),
       "- run the pipeline first (see analysis/README.md). Skipping join.\n")
