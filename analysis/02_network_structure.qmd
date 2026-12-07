@@ -3054,26 +3054,41 @@ gn_paper_label <- function(x) {
   paste0(str_trunc(node_attrs$title[i], 60), if_else(nzchar(node_attrs$year[i]), paste0(" (", node_attrs$year[i], ")"), ""))
 }
 
-# The authors of each paper in the bibliography, one row per author. The key is the
-# family name and the first initial of the given name, lower case and without
-# accents, so "Price, Neil" and "Price, N." are the same person. Two papers share
-# an author when they have a key in common. `shown` is the name as printed in tables.
+# The authors of each paper, one row per author. The 369 annotated papers take their
+# authors from data/references.csv, the checked record for those papers; every other
+# work takes them from the bibliography. The key is the family name and the first
+# initial of the given name, lower case and without accents, so "Price, Neil" and
+# "Price, N." are the same person. Two papers share an author when they have a key in
+# common. `shown` is the name as printed in tables.
 gn_author_keys <- local({
   fold <- function(x) {
     x <- iconv(x, to = "ASCII//TRANSLIT")
     x[is.na(x)] <- ""
     tolower(str_squish(str_replace_all(x, "[^A-Za-z ]", "")))
   }
-  map(bib, function(e) {
-    au <- e$author
-    if (length(au) == 0) return(tibble(key = character(), shown = character()))
-    family <- map_chr(au, ~ .x$family %||% "")
-    given  <- map_chr(au, ~ .x$given %||% "")
+  author_rows <- function(family, given) {
     tibble(key   = if_else(nzchar(fold(given)), paste0(fold(family), "|", substr(fold(given), 1, 1)), fold(family)),
            shown = if_else(nzchar(str_squish(given)), paste0(family, " ", substr(str_squish(given), 1, 1), "."), family),
            ok    = nzchar(fold(family))) |>
       filter(ok) |> select(key, shown) |> distinct(key, .keep_all = TRUE)
+  }
+  keys <- map(bib, function(e) {
+    au <- e$author
+    if (length(au) == 0) return(tibble(key = character(), shown = character()))
+    author_rows(map_chr(au, ~ .x$family %||% ""), map_chr(au, ~ .x$given %||% ""))
   })
+  refs_path <- here("data", "references.csv")
+  if (file.exists(refs_path)) {
+    refs <- read_csv(refs_path, show_col_types = FALSE, col_types = cols(.default = "c"))
+    for (i in seq_len(nrow(refs))) {
+      people <- str_squish(str_split(refs$authors[i] %||% "", ";")[[1]])
+      people <- people[nzchar(people)]
+      if (length(people) == 0) next
+      keys[[refs$citekey[i]]] <- author_rows(str_squish(str_extract(people, "^[^,]*")),
+                                             str_squish(coalesce(str_extract(people, "(?<=,).*$"), "")))
+    }
+  }
+  keys
 })
 
 # The authors two papers have in common, as they print in a table.
