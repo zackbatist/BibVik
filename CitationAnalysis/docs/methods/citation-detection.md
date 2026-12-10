@@ -7,7 +7,7 @@
 
 ## Purpose
 
-For each paper in the corpus, BibVik applies six citation detection methods
+For each paper in the corpus, BibVik applies seven citation detection methods
 independently and merges their results. This document describes the design
 rationale, each method, the merging logic, and known limitations.
 
@@ -31,9 +31,9 @@ which includes:
 - Bibliography entries that span PDF page breaks, causing GROBID's structured
   parser to produce fragmented garbage entries
 
-The six-method approach reflects a design principle: no single source is
+The seven-method approach reflects a design principle: no single source is
 treated as authoritative. Each method has different strengths and failure modes.
-Running all six and merging their results produces a more complete record than
+Running all seven and merging their results produces a more complete record than
 any single method alone. The tradeoff is speed — Method 4 (LLM body scan) is
 the bottleneck — but completeness is the priority for this research.
 
@@ -49,7 +49,7 @@ That paper evaluates ten reference parsing tools including GROBID and finds
 that no single tool dominates across all document types and citation styles,
 motivating ensemble approaches.
 
-## The six methods
+## The seven methods
 
 ### Method 1: GROBID bibliography extraction
 
@@ -210,8 +210,12 @@ leave the raw text intact while producing bad structured output:
   the author context in subsequent entries. The raw div text preserves the
   connection.
 
-Method 6 sends the full raw reference text to the LLM in a single call and
-requests structured entries in the same format as Method 5. For entries GROBID
+Method 6 sends the raw reference text to the LLM in pieces of about 3,500
+characters (`llm.detection_piece_chars`), split between references (GROBID's
+raw reference strings when available, otherwise lines), and requests structured
+entries in the same format as Method 5. A piece that fails (no answer, or an
+answer that is not valid JSON) is split at its middle line and both halves are
+retried, twice at most. For entries GROBID
 parsed correctly, deduplication catches the duplicates; for GROBID failures,
 the LLM version fills the gap.
 
@@ -231,9 +235,9 @@ The body-tail fallback recovers bibliography entries from these cases.
 `_is_reconstructible()` filters any garbage entries the LLM extracts from
 non-bibliography body text (figure captions, prose, data tables).
 
-**Token budget:** The full reference list can be large. Method 6 uses
-`max_tokens=4096` and a minimum timeout of 300 seconds, both larger than the
-defaults used by Methods 4 and 5.
+**Token budget:** A single call for a whole list hit the 4,096-token cap on long
+lists and lost every reference after the cut. Pieces keep each answer well under
+`llm.detection_max_tokens` (default 8,192).
 
 **Rich entries:** Like Method 5, Method 6 produces rich entries with full
 metadata that flow through the existing integration path in `graph.py`.
@@ -257,8 +261,7 @@ full investigation and scope across the corpus.
 due to page-break fragmentation or dash-abbreviation pre-splitting. Operates on
 the same source text GROBID used, bypassing its ML parser entirely.
 
-**Weaknesses:** One large LLM call per paper rather than one small call per
-paragraph. Depends on LLM accuracy for reference list parsing. Skipped when no
+**Weaknesses:** Several LLM calls per paper. Depends on LLM accuracy for reference list parsing. Skipped when no
 LLM is configured or when the references div is empty.
 
 ## GROBID entry filtering
@@ -283,9 +286,57 @@ type-inferred fields. It is conditional on an LLM being configured — when no
 LLM is available, all GROBID entries are kept as the best available data, since
 Method 6 will not be running to recover anything.
 
+### Method 7: LLM page scan
+
+Each page's text, from `pagetext.py` (after OCR swaps, see below), is sent to
+the LLM with the last lines of the previous page
+(`llm.page_scan_context_lines`, default 6), so a reference broken across pages
+is read whole. The LLM returns every reference on the page as either full (a
+reference-list entry or a footnote's first citation) or short (author, short
+title, year, page, as in later footnotes).
+
+Full references are deduplicated across pages and become rich entries marked
+`_resolution_method: "llm_page_scan"`. Each short reference is matched to a
+full one: surname equal, or one letter apart for names of five or more letters,
+and 80% of the short title's words in the full title; with no title, the year;
+with neither, the surname alone. Short references with no full match go only
+to the author-year path, never into the bibliography as entries.
+
+**Implemented in:** `detector.py` (`_method_llm_page_scan()`, prompt
+`_LLM_PAGE_SCAN`).
+
+**Strengths:** Independent of GROBID's segmentation of the paper: reads
+footnote-style papers, reference lists GROBID did not label, and lists
+interleaved with page headers or two-column layouts.
+
+**Weaknesses:** One LLM call per page; the slowest method.
+
+## Coverage
+
+`detect_all_citations()` returns a `completeness` record per paper:
+
+- `intext_citations`, `intext_coverage`, `intext_not_found`: the in-text
+  author-year citations found by Methods 2–4, the share of them that an entry
+  from Methods 1, 5, 6 or 7 accounts for, and those not accounted for.
+- `page_scan`: Method 7's counts (pages, failed pages, full, short, short
+  matched, short only) and `short_coverage`, the share of short references
+  matched to a full one.
+
+Low in-text coverage points to a missed or broken reference list; low short
+coverage, to missed footnote references. `--audit` reports both per paper.
+
+## LLM settings and cache
+
+All reference-extraction calls (Methods 5, 6 and 7) run at temperature 0
+(`llm.detection_temperature`) with a fixed seed (`llm.seed`), and with
+thinking disabled. JSON answers are read with control characters allowed,
+since PDF text carries them. Every answer is stored in `output/llm_cache/`
+under a hash of the model, backend, settings and prompt; a rerun with the same
+inputs reads the stored answer and sends no request.
+
 ## Merging and deduplication
 
-After all six methods run, their results are merged by `_merge_all()` in
+After all seven methods run, their results are merged by `_merge_all()` in
 `detector.py`. The merge key is `(normalised_author, year)` where normalisation
 uses `unidecode` transliteration and strips non-alphabetic characters — the same
 normalisation used throughout the pipeline for author name handling.
@@ -299,14 +350,33 @@ are stored per merged citation (drawn from whichever methods provided them).
 
 ## PDF processing failure modes and fallbacks
 
-GROBID's PDF processing can fail in several ways, each requiring a different
-recovery strategy. The `GrobidClient` in `bibvik/grobid_client.py` implements
-three OCR fallback tiers:
+### Page checks and OCR before GROBID (`pagetext.py`)
+
+Before GROBID, each PDF's text is read page by page with PyMuPDF and cached in
+`output/pages/`. A page fails its checks when it has under 50 characters and
+carries images, when private-use glyphs exceed 5% of it, when more than three
+old-style digit glyphs (U+F730–F739, a font whose digits do not map to text)
+appear, or, on pages of 80 words or more, when function words (in English,
+Danish, Norwegian, Swedish, German, French, Polish and Russian) fall below
+1.5% of the words, mixed-case words exceed 16%, or symbol-broken words exceed
+2.5%.
+
+A PDF with three or more missing-digit traces (an empty pair of parentheses
+where a year belongs) or more than 30% failing pages is OCRed whole with
+`ocrmypdf --force-ocr` into `output/ocr/`, and each page keeps whichever
+reading scores better. Pages still failing are OCRed one at a time at
+rotations of 0, 180, 90 and 270 degrees, keeping the best reading. GROBID
+receives the OCR copy, and Method 7 reads the swapped page text. The original
+PDFs are never changed. ocrmypdf runs locally or through the command in
+`ocr.command` (for example a Docker image).
+
+GROBID's own failures are caught by the fallbacks in `bibvik/grobid_client.py`:
 
 ### Tier 1: ocrmypdf (scanned PDFs, no text layer)
 
 When GROBID returns `[NO_BLOCKS]`, the PDF has no embedded text layer — it is
-a scanned image. `ocrmypdf` adds a text layer and GROBID retries.
+a scanned image. `ocrmypdf` writes an OCR copy to `output/ocr/` and GROBID
+retries with it.
 
 ### Tier 2: pdftoppm + Tesseract (structural failures and font encoding)
 
@@ -316,7 +386,7 @@ any text extraction. Example: Paterson et al 2014.
 **Font encoding failure:** GROBID extracts text consisting largely of
 private-use Unicode characters (U+E000–U+F8FF) because the PDF uses a custom
 font with no standard Unicode mapping. Example: Feveile 2012. Detected by
-checking whether private-use Unicode exceeds 5% of a sample of the TEI.
+checking whether private-use Unicode exceeds 5% of a sample of the TEI body text.
 
 In both cases, `_run_pdftoppm_tesseract()` renders each page to a 300 DPI PNG
 with `pdftoppm`, OCRs with Tesseract (nor+swe+dan+deu+eng+fra+pol+ukr), and

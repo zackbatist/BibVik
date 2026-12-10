@@ -51,10 +51,31 @@ Detection methods (all applied to every paper):
        deduplication catches them; for page-break fragments and other
        parsing failures, the LLM version fills the gap. Only applied when
        an LLM config is available and the references div is non-empty.
+       The list is sent in pieces cut between entries, so long lists do
+       not run past the answer's token limit.
+
+    7. LLM page scan
+       The local LLM reads every page of the PDF's own text layer and lists
+       every work the page cites, full or short, wherever it appears:
+       reference list, footnotes, endnotes, body text or captions. It does
+       not depend on GROBID finding a reference section or footnotes, so
+       it covers every layout and citation style the same way. Short
+       references are matched to full ones; those with no full match keep
+       their author and year, which go through the same path as in-text
+       citations. Applied when page texts and an LLM config are
+       available.
 
 After detection, results from all methods are merged and deduplicated
 into a unified set of citations. Each citation is tagged with which
-methods found it (provenance tracking).
+methods found it (provenance tracking). Completeness is measured per paper
+as the share of in-text citations (Methods 2-4) that match an extracted
+entry (Methods 1, 5, 6, 7).
+
+Every LLM call runs with reasoning switched off in the request, at
+temperature 0 with a fixed seed (configurable), and reads the answer's
+JSON leniently enough that control characters copied from the PDF text do
+not invalidate it. A piece of text whose answer cannot be read is split
+and retried.
 
 The output is a list of CitationRecord dicts, each representing one
 unique cited work with all available metadata and provenance.
@@ -65,10 +86,9 @@ import logging
 import re
 from typing import Any
 
-import requests
 from unidecode import unidecode
 
-from .utils import extract_year, norm_author
+from .utils import extract_year, norm_author, llm_request, parse_llm_json, llm_settings
 from .tei_parser import (
     parse_tei_references,
     parse_tei_body,
@@ -260,6 +280,7 @@ def detect_all_citations(
     llm_config: dict | None = None,
     grobid_refs: list[dict] | None = None,
     paragraphs: list[dict] | None = None,
+    page_texts: list[str] | None = None,
 ) -> dict:
     """
     Apply all detection methods to one paper and return merged results.
@@ -270,6 +291,8 @@ def detect_all_citations(
         llm_config:   LLM config dict. If None, methods 4+5 are skipped.
         grobid_refs:  Pre-parsed GROBID bibliography entries (optional).
         paragraphs:   Pre-parsed body paragraphs (optional).
+        page_texts:   Text of each PDF page (optional). Method 7 runs only
+                      when these are given and an LLM config is available.
 
     Returns:
         Dict with:
@@ -277,6 +300,9 @@ def detect_all_citations(
         - rich_entries: list of dicts with full metadata (from GROBID bib
           and LLM footnote extraction) — these have more than just author+year
         - method_counts: dict mapping method name → number of unique citations
+        - completeness: share of in-text citations (Methods 2-4) matched by an
+          extracted entry (Methods 1, 5, 6, 7), the citations not matched, and
+          Method 7's page statistics
         - source_pdf: the PDF filename
     """
     stem = source_pdf.replace(".pdf", "")[:50]
@@ -323,9 +349,17 @@ def detect_all_citations(
     if llm_config and tei_xml:
         raw_refs_text = get_raw_references_text(tei_xml)
         if raw_refs_text:
-            m6_citations, m6_rich = _method_llm_bib_reparse(raw_refs_text, llm_config)
+            m6_citations, m6_rich = _method_llm_bib_reparse(
+                raw_refs_text, llm_config, raw_refs_units=_raw_reference_units(tei_xml))
             logger.debug("%s: LLM bibliography re-parse: %d citations, %d rich entries",
                          stem, len(m6_citations), len(m6_rich))
+
+    # ── Method 7: LLM page scan ──
+    m7_citations, m7_rich, m7_stats = {}, [], {}
+    if llm_config and page_texts:
+        m7_citations, m7_rich, m7_stats = _method_llm_page_scan(page_texts, llm_config)
+        logger.debug("%s: LLM page scan: %d citations, %d rich entries",
+                     stem, len(m7_citations), len(m7_rich))
 
     # ── Merge ──
     merged = _merge_all(
@@ -335,9 +369,24 @@ def detect_all_citations(
         ("llm_body", m4_citations),
         ("llm_footnote", m5_citations),
         ("llm_bib_reparse", m6_citations),
+        ("llm_page_scan", m7_citations),
     )
 
-    rich_entries = m1_rich + m5_rich + m6_rich
+    rich_entries = m1_rich + m5_rich + m6_rich + m7_rich
+
+    # ── Completeness ──
+    intext = _merge_all(
+        ("grobid_inline", m2_citations),
+        ("regex", m3_citations),
+        ("llm_body", m4_citations),
+    )
+    coverage, not_found = _intext_coverage(intext, rich_entries)
+    completeness = {
+        "intext_citations": len(intext),
+        "intext_coverage": coverage,
+        "intext_not_found": not_found,
+        "page_scan": m7_stats,
+    }
 
     method_counts = {
         "reference_list": len(m1_citations),
@@ -346,22 +395,27 @@ def detect_all_citations(
         "llm_body_scan": len(m4_citations),
         "llm_footnotes": len(m5_citations),
         "llm_bib_reparse": len(m6_citations),
+        "llm_page_scan": len(m7_citations),
         "merged_total": len(merged),
+        "intext_coverage": coverage,
     }
 
     logger.info(
         "%s: %d unique citations  "
         "(reference list: %d, inline markers: %d, text patterns: %d, "
-        "LLM body: %d, LLM footnotes: %d, LLM bib re-parse: %d)",
+        "LLM body: %d, LLM footnotes: %d, LLM bib re-parse: %d, LLM page scan: %d)  "
+        "in-text coverage: %s",
         stem, len(merged),
         len(m1_citations), len(m2_citations), len(m3_citations),
-        len(m4_citations), len(m5_citations), len(m6_citations),
+        len(m4_citations), len(m5_citations), len(m6_citations), len(m7_citations),
+        coverage,
     )
 
     return {
         "citations": merged,
         "rich_entries": rich_entries,
         "method_counts": method_counts,
+        "completeness": completeness,
         "source_pdf": source_pdf,
     }
 
@@ -481,12 +535,9 @@ _llm_cache: dict[str, list[tuple[str, str]]] = {}
 def _method_llm_body(paragraphs: list[dict], llm_config: dict) -> dict:
     """Send paragraphs to the LLM for citation detection, with batching and caching."""
     citations = {}
-    base_url = llm_config.get("base_url", "http://localhost:11434")
-    det_model = llm_config.get("detection_model", "")
-    model = det_model if det_model else llm_config.get("model", "qwen3.5:35b")
-    timeout = llm_config.get("timeout", 120)
+    s = _llm_settings(llm_config, model_key="detection_model")
+    base_url, model, timeout, backend = s["base_url"], s["model"], s["timeout"], s["backend"]
     batch_size = max(1, llm_config.get("detection_batch_size", 1))
-    backend = llm_config.get("backend", "ollama")
 
     # Clean and filter paragraphs
     substantive = []
@@ -528,7 +579,8 @@ def _method_llm_body(paragraphs: list[dict], llm_config: dict) -> dict:
             parsed = _llm_query_array(
                 base_url, model, timeout,
                 _LLM_BODY_DETECT.format(text=text),
-                backend=backend,
+                backend=backend, max_tokens=s["max_tokens"],
+                temperature=s["temperature"], seed=s["seed"],
             )
             pairs = _extract_pairs(parsed, citations, text)
             if pairs:
@@ -553,7 +605,8 @@ def _method_llm_body(paragraphs: list[dict], llm_config: dict) -> dict:
             parsed = _llm_query_array(
                 base_url, model, timeout,
                 _LLM_BODY_DETECT_BATCH.format(passages=passages),
-                backend=backend,
+                backend=backend, max_tokens=s["max_tokens"],
+                temperature=s["temperature"], seed=s["seed"],
             )
             # Use first paragraph as context text; cache result for all
             pairs = _extract_pairs(parsed, citations, batch[0])
@@ -626,10 +679,7 @@ def _method_llm_footnotes(
     """Extract full bibliographic metadata from footnotes via LLM."""
     citations = {}
     rich_entries = []
-    base_url = llm_config.get("base_url", "http://localhost:11434")
-    model = llm_config.get("model", "qwen3.5:35b")
-    timeout = llm_config.get("timeout", 120)
-    backend = llm_config.get("backend", "ollama")
+    s = _llm_settings(llm_config)
 
     for fn in footnotes:
         text = fn.get("text", "")
@@ -639,9 +689,10 @@ def _method_llm_footnotes(
             continue
 
         parsed = _llm_query_array(
-            base_url, model, timeout,
+            s["base_url"], s["model"], s["timeout"],
             _LLM_FOOTNOTE_EXTRACT.format(text=text),
-            backend=backend,
+            backend=s["backend"], max_tokens=s["max_tokens"],
+            temperature=s["temperature"], seed=s["seed"],
         )
         if not parsed:
             continue
@@ -742,9 +793,77 @@ def _locate_reference_snippet(raw_refs_text: str, family: str, year: str, window
     return re.sub(r"\s+", " ", snippet)
 
 
+def _pieces(units: list[str], size: int) -> list[str]:
+    """
+    Join text units (raw entries or lines) into pieces of about `size`
+    characters. A unit longer than `size` (a reference list with no line
+    breaks) is first cut after a full stop followed by a space.
+    """
+    split_units = []
+    for u in units:
+        while len(u) > size:
+            cut = u.rfind(". ", 0, size)
+            cut = cut + 1 if cut > size // 2 else size
+            split_units.append(u[:cut].strip())
+            u = u[cut:].strip()
+        if u:
+            split_units.append(u)
+    out, cur, n = [], [], 0
+    for u in split_units:
+        if cur and n + len(u) > size:
+            out.append("\n".join(cur))
+            cur, n = [], 0
+        cur.append(u)
+        n += len(u) + 1
+    if cur:
+        out.append("\n".join(cur))
+    return out
+
+
+def _query_with_retry(template: str, text: str, s: dict, depth: int = 0) -> tuple[list, int]:
+    """
+    Send one piece of text; if the answer cannot be read, split the piece at
+    its middle line and try each half, down to a quarter. Returns the items
+    found and the number of parts that still failed.
+    """
+    parsed = _llm_query_array(
+        s["base_url"], s["model"], s["timeout"],
+        template.format(text=text),
+        backend=s["backend"], max_tokens=s["max_tokens"],
+        temperature=s["temperature"], seed=s["seed"],
+    )
+    if parsed is not None:
+        return [p for p in parsed if isinstance(p, dict)], 0
+    lines = text.split("\n")
+    if depth < 2 and len(lines) > 1:
+        mid = len(lines) // 2
+        a, fa = _query_with_retry(template, "\n".join(lines[:mid]), s, depth + 1)
+        b, fb = _query_with_retry(template, "\n".join(lines[mid:]), s, depth + 1)
+        return a + b, fa + fb
+    return [], 1
+
+
+def _raw_reference_units(tei_xml: str) -> list[str]:
+    """GROBID's raw string for each entry in the reference list, in order."""
+    root = parse_tei_xml(tei_xml) if tei_xml else None
+    if root is None:
+        return []
+    units = []
+    for div in root.iter(f"{{{TEI_NAMESPACE}}}div"):
+        if div.get("type") != "references":
+            continue
+        for note in div.iter(f"{{{TEI_NAMESPACE}}}note"):
+            if note.get("type") == "raw_reference":
+                t = " ".join("".join(note.itertext()).split())
+                if t:
+                    units.append(t)
+    return units
+
+
 def _method_llm_bib_reparse(
     raw_refs_text: str,
     llm_config: dict,
+    raw_refs_units: list[str] | None = None,
 ) -> tuple[dict, list[dict]]:
     """
     Re-parse the raw reference list text via LLM to recover entries that
@@ -757,17 +876,21 @@ def _method_llm_bib_reparse(
     reference text in <div type="references"> contains the original
     continuous text and is not affected by page-break boundaries.
 
-    The full reference list is sent to the LLM in a single call (no
-    chunking — completeness is the priority). The LLM returns structured
-    entries in the same format as Method 5 (LLM footnote extraction).
+    The reference list is sent in pieces cut between GROBID's raw entries,
+    since one call over a long list runs past the answer's token limit and
+    loses the end of the list. The LLM returns structured entries in the
+    same format as Method 5 (LLM footnote extraction).
 
     Entries that duplicate something GROBID already parsed correctly are
     caught by standard deduplication in graph.py; this method adds only
     genuine gaps.
 
     Args:
-        raw_refs_text: Full text of the <div type="references"> element.
-        llm_config:    LLM configuration dict.
+        raw_refs_text:  Full text of the <div type="references"> element.
+        llm_config:     LLM configuration dict.
+        raw_refs_units: GROBID's raw string per entry, used to cut pieces
+                        between entries; when empty, pieces are cut between
+                        lines of raw_refs_text.
 
     Returns:
         Tuple of (citations dict, rich_entries list).
@@ -777,21 +900,22 @@ def _method_llm_bib_reparse(
     citations: dict = {}
     rich_entries: list[dict] = []
 
-    base_url = llm_config.get("base_url", "http://localhost:11434")
-    model = llm_config.get("model", "qwen3.5:35b")
-    timeout = llm_config.get("timeout", 120)
-    backend = llm_config.get("backend", "ollama")
+    s = _llm_settings(llm_config)
 
-    # The reference list can be large; set a generous token limit.
-    # We override num_predict for this specific call.
-    large_timeout = max(timeout, 300)
-
-    parsed = _llm_query_array(
-        base_url, model, large_timeout,
-        _LLM_BIB_REPARSE.format(text=raw_refs_text),
-        backend=backend,
-        max_tokens=4096,
-    )
+    # The list is sent in pieces of about piece_chars characters, cut between
+    # GROBID's raw entries (or between lines), so a long list does not exceed
+    # the answer's token limit. A piece whose answer cannot be read is split
+    # in two and each half is tried again, down to a quarter.
+    piece_chars = llm_config.get("detection_piece_chars", 3500)
+    units = raw_refs_units or [l for l in raw_refs_text.split("\n") if l.strip()]
+    parsed = []
+    failed = 0
+    for piece in _pieces(units, piece_chars):
+        got, f = _query_with_retry(_LLM_BIB_REPARSE, piece, s)
+        parsed.extend(got)
+        failed += f
+    if failed:
+        logger.warning("LLM bibliography re-parse: %d piece(s) could not be read.", failed)
 
     if not parsed:
         logger.debug("LLM bibliography re-parse returned no results.")
@@ -884,6 +1008,214 @@ def _method_llm_bib_reparse(
 
 
 # =============================================================================
+# Method 7: LLM page scan
+# =============================================================================
+
+_LLM_PAGE_SCAN = """Below is the text of one page of a scholarly paper. It may contain body text, footnotes, endnotes, a reference list, captions, running heads and publisher notices, mixed together. The last lines of the previous page come first, marked, so that an entry broken across the page break can be read whole.
+
+## Last lines of the previous page (context only)
+---
+{previous}
+---
+
+## Page
+---
+{text}
+---
+
+List every work that the page cites, wherever the citation appears: reference list, footnotes, endnotes, body text or captions. Leave out the paper itself, websites with no author or title, and archival or museum catalogue numbers. List a work from the previous page's lines only when its entry continues on this page.
+
+For each cited work give one JSON object with these keys:
+"first_author_family", "first_author_given", "additional_authors" (a list of {{"family": ..., "given": ...}}), "year", "title", "container_title", "volume", "pages", "doi", "entry_type" (article, book, incollection, inproceedings, thesis or misc), and "short".
+
+Set "short" to true when the page gives only a shortened reference to the work (for example "Barrett, 'Beyond War and Peace', 207-18", "Bloch, 1962, I, 247", "(Smith 2008: 45)", "op. cit.", "wie Anm. 14"), and false when it gives the full publication details. Leave out "ibid." and similar references with no author.
+Names may be written given name first ("Ian Wood"); always split them into family and given names. Editors count as authors only when the work has no author. Use "" for anything the page does not give. "pages" holds the page range of the work itself, not the page cited.
+
+Respond ONLY with a JSON array, and [] if the page cites nothing.
+/no_think"""
+
+_STOP_TITLE = set(
+    "the a an and of in on at to for from with by der die das des den dem ein eine und von zu im am "
+    "le la les l de du et en og i pa av och om til af fra".split()
+)
+
+
+def _title_words(t: str) -> list[str]:
+    return [w for w in re.findall(r"[a-z0-9]+", unidecode(str(t or "")).lower())
+            if w not in _STOP_TITLE and len(w) > 1]
+
+
+def _first_family(item: dict) -> str:
+    """First surname only: 'BEMMANN – VOß' -> bemmann, 'Walton Rogers' -> waltonrogers."""
+    fam = re.split(r"\s+[–—-]\s+|/|;|&|\band\b", str(item.get("first_author_family") or ""))[0]
+    return _norm(fam)
+
+
+def _near(a: str, b: str) -> bool:
+    """Same surname, allowing one letter's difference in names of five letters or more."""
+    if not a or not b:
+        return False
+    if a == b:
+        return True
+    if min(len(a), len(b)) < 5 or abs(len(a) - len(b)) > 1:
+        return False
+    if len(a) > len(b):
+        a, b = b, a
+    if len(a) == len(b):
+        return sum(x != y for x, y in zip(a, b)) == 1
+    return any(b[:i] + b[i + 1:] == a for i in range(len(b)))
+
+
+def _short_matches_full(short: dict, full: dict) -> bool:
+    """
+    A short reference matches a full one by the same first author when most
+    content words of its title are in the full title; with no title, when
+    the years agree; with neither, on the surname alone.
+    """
+    if not _near(_first_family(short), _first_family(full)):
+        return False
+    st, ft = _title_words(short.get("title")), set(_title_words(full.get("title")))
+    if st:
+        return sum(w in ft for w in st) >= max(1, round(len(st) * 0.8))
+    ys, yf = str(short.get("year") or "")[:4], str(full.get("year") or "")[:4]
+    if ys:
+        return ys == yf
+    return True
+
+
+def _method_llm_page_scan(
+    page_texts: list[str],
+    llm_config: dict,
+) -> tuple[dict, list[dict], dict]:
+    """
+    Send every page to the LLM and collect every work it cites, full or
+    short, wherever the citation sits. This method does not depend on GROBID
+    finding a reference section or footnotes, so it covers reference lists,
+    footnotes, endnotes and captions in any layout the same way.
+
+    Full references are kept once each. A short reference that matches a
+    full one is counted as matched; one that matches nothing keeps its
+    author and year, which reach the graph through the citations dict, the
+    same path as in-text citations. The share of short references matched
+    is returned as a measure of how complete the full references are.
+
+    Returns:
+        (citations, rich_entries, stats)
+    """
+    citations: dict = {}
+    rich_entries: list[dict] = []
+    s = _llm_settings(llm_config)
+    context_lines = llm_config.get("page_scan_context_lines", 6)
+
+    full, short, seen = [], [], set()
+    failed_pages = 0
+    for i, text in enumerate(page_texts):
+        if not text or not text.strip():
+            continue
+        prev_lines = [l for l in (page_texts[i - 1] if i else "").split("\n") if l.strip()]
+        previous = "\n".join(prev_lines[-context_lines:]) if prev_lines else "(none)"
+        prompt_template = _LLM_PAGE_SCAN.replace("{previous}", previous.replace("{", "{{").replace("}", "}}"))
+        items, failed = _query_with_retry(prompt_template, text, s)
+        failed_pages += 1 if failed else 0
+        for item in items:
+            item["_page"] = i + 1
+            if item.get("short"):
+                short.append(item)
+                continue
+            key = (_first_family(item), str(item.get("year", ""))[:4], _norm(str(item.get("title", ""))[:40]))
+            if key not in seen:
+                seen.add(key)
+                full.append(item)
+
+    unmatched = [x for x in short if not any(_short_matches_full(x, f) for f in full)]
+    seen_u, short_only = set(), []
+    for x in unmatched:
+        key = (_first_family(x), str(x.get("year", ""))[:4], " ".join(_title_words(x.get("title")))[:30])
+        if key not in seen_u:
+            seen_u.add(key)
+            short_only.append(x)
+
+    for item in full + short_only:
+        family = str(item.get("first_author_family", "")).strip()
+        given = str(item.get("first_author_given", "")).strip()
+        year = str(item.get("year", "")).strip()[:4]
+        if family and re.match(r"^(19|20)\d{2}$", year):
+            key = (_norm(family), year)
+            if key not in citations:
+                citations[key] = {"author": family, "year": year, "methods": ["llm_page_scan"],
+                                  "occurrences": 0, "contexts": []}
+            citations[key]["occurrences"] += 1
+        # A short reference with no full match carries only an author and a
+        # year; it goes into the graph through the citations dict, the same
+        # path as in-text citations (author-year match, then the resolver),
+        # so it does not become a separate title-less entry.
+        if not family or item.get("short"):
+            continue
+        authors = [{"family": family, "given": given}]
+        for add in item.get("additional_authors", []) or []:
+            if isinstance(add, dict) and add.get("family"):
+                authors.append({"family": add["family"], "given": add.get("given", "")})
+        rich = {
+            "author": authors,
+            "date": year,
+            "title": str(item.get("title", "")).strip(),
+            "entry_type": item.get("entry_type", "misc") or "misc",
+            "_resolution_method": "llm_page_scan",
+            "_source_page": item.get("_page"),
+        }
+        container = item.get("container_title", "")
+        if container:
+            rich["journaltitle" if rich["entry_type"] == "article" else "booktitle"] = container
+        for field in ("volume", "pages", "doi"):
+            if item.get(field):
+                rich[field] = item[field]
+        rich_entries.append(rich)
+
+    stats = {
+        "pages": sum(1 for t in page_texts if t and t.strip()),
+        "failed_pages": failed_pages,
+        "full": len(full),
+        "short": len(short),
+        "short_matched": len(short) - len(unmatched),
+        "short_only": len(short_only),
+        "short_coverage": round(1 - len(unmatched) / len(short), 3) if short else None,
+    }
+    return citations, rich_entries, stats
+
+
+# =============================================================================
+# Completeness: in-text citations against extracted entries
+# =============================================================================
+
+def _intext_coverage(intext: dict, rich_entries: list[dict]) -> tuple[float | None, list[str]]:
+    """
+    Share of in-text citations (author, year) that match an extracted entry
+    by any of its authors' surnames and the year, allowing one letter's
+    difference in surnames of five letters or more. Returns the share and
+    the citations not matched.
+    """
+    names_by_year: dict[str, set[str]] = {}
+    for e in rich_entries:
+        y = _extract_year(str(e.get("date", "")))
+        if not y:
+            continue
+        for a in e.get("author", []) or []:
+            fam = a.get("family", "") if isinstance(a, dict) else str(a)
+            names_by_year.setdefault(y, set()).add(_norm(fam))
+            for w in str(fam).split():
+                names_by_year[y].add(_norm(w))
+    missing = []
+    for (author, year), info in intext.items():
+        names = names_by_year.get(year[:4], set())
+        if author in names or any(_near(author, n) for n in names):
+            continue
+        missing.append(f"{info.get('author', author)} {year[:4]}")
+    if not intext:
+        return None, []
+    return round(1 - len(missing) / len(intext), 3), sorted(missing)
+
+
+# =============================================================================
 # Merge
 # =============================================================================
 
@@ -954,84 +1286,19 @@ def _context(text: str, start: int, end: int, window: int = 100) -> str:
     return ctx
 
 
+def _llm_settings(llm_config: dict, model_key: str = "model") -> dict:
+    """Settings shared by every detection call (see utils.llm_settings)."""
+    return llm_settings(llm_config, model_key=model_key)
+
+
 def _llm_query_array(
     base_url: str, model: str, timeout: int, prompt: str,
     backend: str = "ollama",
-    max_tokens: int = 1024,
+    max_tokens: int = 8192,
+    temperature: float = 0.0,
+    seed: int | None = 42,
 ) -> list | None:
-    """Send a prompt to the LLM and parse a JSON array response."""
-    try:
-        if backend == "llama_server":
-            resp = requests.post(
-                f"{base_url}/v1/chat/completions",
-                json={
-                    "model": model,
-                    "messages": [{"role": "user", "content": prompt}],
-                    "stream": False,
-                    "temperature": 0.2,
-                    "max_tokens": max_tokens,
-                },
-                timeout=timeout,
-            )
-            if resp.status_code != 200:
-                return None
-            choices = resp.json().get("choices", [])
-            raw = choices[0].get("message", {}).get("content", "").strip() if choices else ""
-        else:
-            resp = requests.post(
-                f"{base_url}/api/generate",
-                json={
-                    "model": model,
-                    "prompt": prompt,
-                    "stream": False,
-                    "think": False,
-                    "options": {"temperature": 0.2, "num_predict": max_tokens},
-                },
-                timeout=timeout,
-            )
-            if resp.status_code != 200:
-                return None
-            raw = resp.json().get("response", "").strip()
-
-        raw = re.sub(r"<think>[\s\S]*?</think>", "", raw).strip()
-        raw = re.sub(r"<think>[\s\S]*$", "", raw).strip()
-
-        # Try direct parse
-        try:
-            result = json.loads(raw)
-            if isinstance(result, list):
-                return result
-        except json.JSONDecodeError:
-            pass
-
-        # Strip markdown fences
-        if raw.startswith("```"):
-            lines = raw.split("\n")
-            if lines[0].startswith("```"):
-                lines = lines[1:]
-            if lines and lines[-1].strip() == "```":
-                lines = lines[:-1]
-            try:
-                result = json.loads("\n".join(lines))
-                if isinstance(result, list):
-                    return result
-            except json.JSONDecodeError:
-                pass
-
-        # Find JSON array
-        m = re.search(r"\[[\s\S]*\]", raw)
-        if m:
-            try:
-                result = json.loads(m.group(0))
-                if isinstance(result, list):
-                    return result
-            except json.JSONDecodeError:
-                pass
-
-        return None
-
-    except (requests.Timeout, requests.ConnectionError):
-        return None
-    except Exception as e:
-        logger.debug("LLM query error: %s", e)
-        return None
+    """Send a prompt through utils.llm_request (cached) and read a JSON array."""
+    answer = llm_request(prompt, base_url, model, backend=backend, timeout=timeout,
+                         max_tokens=max_tokens, temperature=temperature, seed=seed)
+    return parse_llm_json(answer, list)

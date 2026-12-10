@@ -59,6 +59,11 @@ def load_config(config_path: str = "config.yaml") -> dict:
     llm.setdefault("max_tokens", 2048)
     llm.setdefault("timeout", 300)
     llm.setdefault("extra_urls", [])  # Additional LLM endpoints for multi-GPU
+    llm.setdefault("detection_temperature", 0.0)
+    llm.setdefault("seed", 42)
+    llm.setdefault("detection_max_tokens", 8192)
+    llm.setdefault("detection_piece_chars", 3500)
+    llm.setdefault("page_scan_context_lines", 6)
 
     ctx = config.setdefault("context", {})
     ctx.setdefault("sentence_window", 3)
@@ -243,6 +248,145 @@ def _sigint_handler(signum, frame):
 def install_signal_handler():
     """Install the SIGINT handler for graceful cancellation."""
     signal.signal(signal.SIGINT, _sigint_handler)
+
+
+# =============================================================================
+# LLM calls
+# =============================================================================
+#
+# Every module sends its prompts through llm_request(), so all calls share one
+# set of settings and one answer cache:
+#   - reasoning is switched off in the request (Qwen3 models served by
+#     llama.cpp ignore /no_think and otherwise spend the token budget thinking)
+#   - temperature and seed come from the config (detection_temperature, seed)
+#   - each answer is stored on disk under a hash of the model, the settings and
+#     the prompt, so a rerun reproduces the same answers and costs nothing
+#   - JSON is read with strict=False, since the LLM copies control characters
+#     from the PDF text into its strings, and those characters are then removed
+
+_llm_cache_dir: Path | None = None
+_CTRL_RE = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f]")
+
+
+def set_llm_cache_dir(path: str | Path | None) -> None:
+    """Directory for the LLM answer cache; None switches caching off."""
+    global _llm_cache_dir
+    _llm_cache_dir = Path(path) if path else None
+    if _llm_cache_dir:
+        _llm_cache_dir.mkdir(parents=True, exist_ok=True)
+
+
+def clean_control_chars(value):
+    """Remove control characters (other than tab and newlines) from every string."""
+    if isinstance(value, str):
+        return _CTRL_RE.sub("", value)
+    if isinstance(value, list):
+        return [clean_control_chars(v) for v in value]
+    if isinstance(value, dict):
+        return {k: clean_control_chars(v) for k, v in value.items()}
+    return value
+
+
+def llm_request(
+    prompt: str,
+    base_url: str,
+    model: str,
+    backend: str = "ollama",
+    timeout: int = 300,
+    max_tokens: int = 8192,
+    temperature: float = 0.0,
+    seed: int | None = 42,
+) -> str | None:
+    """Send one prompt and return the answer text, from the cache when present."""
+    import hashlib
+    import requests
+
+    key = hashlib.sha256(json.dumps(
+        [model, backend, max_tokens, temperature, seed, prompt], ensure_ascii=False
+    ).encode("utf-8")).hexdigest()
+    cache_file = _llm_cache_dir / key[:2] / f"{key}.json" if _llm_cache_dir else None
+    if cache_file and cache_file.exists():
+        try:
+            return json.loads(cache_file.read_text(encoding="utf-8"))["answer"]
+        except Exception:
+            pass
+
+    try:
+        if backend == "llama_server":
+            body = {
+                "model": model,
+                "messages": [{"role": "user", "content": prompt}],
+                "stream": False,
+                "temperature": temperature,
+                "max_tokens": max_tokens,
+                "chat_template_kwargs": {"enable_thinking": False},
+            }
+            if seed is not None:
+                body["seed"] = seed
+            resp = requests.post(f"{base_url}/v1/chat/completions", json=body, timeout=timeout)
+            if resp.status_code != 200:
+                return None
+            choices = resp.json().get("choices", [])
+            answer = choices[0].get("message", {}).get("content", "") if choices else ""
+        else:
+            options = {"temperature": temperature, "num_predict": max_tokens}
+            if seed is not None:
+                options["seed"] = seed
+            resp = requests.post(
+                f"{base_url}/api/generate",
+                json={"model": model, "prompt": prompt, "stream": False, "think": False, "options": options},
+                timeout=timeout,
+            )
+            if resp.status_code != 200:
+                return None
+            answer = resp.json().get("response", "")
+    except Exception as e:
+        logging.getLogger(__name__).debug("LLM request error: %s", e)
+        return None
+
+    answer = re.sub(r"<think>[\s\S]*?</think>", "", answer or "")
+    answer = re.sub(r"<think>[\s\S]*$", "", answer).strip()
+    if cache_file and answer:
+        cache_file.parent.mkdir(parents=True, exist_ok=True)
+        cache_file.write_text(json.dumps({"model": model, "answer": answer}, ensure_ascii=False), encoding="utf-8")
+    return answer
+
+
+def parse_llm_json(answer: str | None, expect: type = list):
+    """
+    Read a JSON array (expect=list) or object (expect=dict) from an LLM answer:
+    the whole answer, the answer without code fences, or the first bracketed
+    span. Returns None when no reading gives the expected type.
+    """
+    if not answer:
+        return None
+    raw = answer.strip()
+    candidates = [raw, re.sub(r"^```(?:json)?\s*|\s*```$", "", raw, flags=re.MULTILINE).strip()]
+    pattern = r"\[[\s\S]*\]" if expect is list else r"\{[\s\S]*\}"
+    m = re.search(pattern, raw)
+    if m:
+        candidates.append(m.group(0))
+    for text in candidates:
+        try:
+            result = json.loads(text, strict=False)
+        except (json.JSONDecodeError, ValueError):
+            continue
+        if isinstance(result, expect):
+            return clean_control_chars(result)
+    return None
+
+
+def llm_settings(llm_config: dict, model_key: str = "model") -> dict:
+    """Request settings from the LLM config, shared by every module."""
+    return {
+        "base_url": llm_config.get("base_url", "http://localhost:11434"),
+        "model": llm_config.get(model_key) or llm_config.get("model", "qwen3.5:35b"),
+        "backend": llm_config.get("backend", "ollama"),
+        "timeout": llm_config.get("timeout", 300),
+        "max_tokens": llm_config.get("detection_max_tokens", 8192),
+        "temperature": llm_config.get("detection_temperature", 0.0),
+        "seed": llm_config.get("seed", 42),
+    }
 
 
 # =============================================================================

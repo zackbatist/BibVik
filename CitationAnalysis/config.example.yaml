@@ -19,9 +19,19 @@ f1_pdf_dir: "/path/to/your/f1-pdfs"
 # Output directory for all generated files.
 output_dir: "./output"
 
-# Optional: Path to a Zotero CSV export for exact PDF ↔ citekey matching.
+# The seed paper's reference list as a CSV file with the columns citekey,
+# authors ("Family, Given; Family, Given"), year, title, venue, pages, doi and
+# entry_type. When set, the F1 entries come from this file with its citekeys,
+# GROBID's parse of the seed's reference list is not used for them, and
+# --link-pdfs links each F1 PDF to its entry by the PDF's content (DOI and
+# title on its first pages, author, year, first page number), not by its
+# filename. Leave empty to build F1 from GROBID's parse of the seed paper.
+seed_bibliography: "../data/references.csv"
+
+# Optional: Path to a Zotero CSV export for PDF ↔ citekey matching by
+# filename. Not used when seed_bibliography is set.
 # Export from Zotero via File > Export Library as CSV.
-zotero_csv: "./BibVik_seed.csv"
+zotero_csv: ""
 
 # ---------------------------------------------------------------------------
 # Coverage & Open Access
@@ -51,6 +61,26 @@ grobid:
 
   # Whether to request coordinates in GROBID output.
   include_coordinates: false
+
+# ---------------------------------------------------------------------------
+# OCR
+# ---------------------------------------------------------------------------
+# Stage 2 reads each PDF's text page by page (output/pages/) and checks it:
+# missing text on pages with images, private-use or old-style digit glyphs,
+# and garbled words. A PDF with many failing pages is OCRed whole into
+# output/ocr/, and pages still failing are OCRed one at a time at four
+# rotations, keeping the best reading. The original PDFs are never changed.
+ocr:
+  # Command that runs ocrmypdf. Empty: ocrmypdf on PATH. {dir} is the folder
+  # holding the files, which are passed as /w/<name>; {uid} and {gid} are
+  # the current user.
+  command: "docker run --rm --user {uid}:{gid} -v {dir}:/w jbarlow83/ocrmypdf"
+
+  # Tesseract languages, joined with +.
+  languages: "eng+dan+nor+swe+deu+fra+pol+rus"
+
+  # Seconds allowed for one OCR run.
+  timeout: 1800
 
 # ---------------------------------------------------------------------------
 # Local LLM
@@ -89,6 +119,30 @@ llm:
 
   # Request timeout in seconds.
   timeout: 300
+
+  # Further endpoints for parallel extraction in Stage 2, one worker each.
+  extra_urls: []
+
+  # Reference extraction (Methods 5, 6 and 7). Temperature 0 and a fixed
+  # seed make answers repeatable; every answer is also cached on disk in
+  # output/llm_cache/, so a rerun with the same model and text sends no
+  # request. Delete that folder to ask again.
+  detection_temperature: 0.0
+  seed: 42
+  detection_max_tokens: 8192
+
+  # Characters of reference list per LLM call (Method 6). A failed piece is
+  # split in half and retried, twice at most.
+  detection_piece_chars: 3500
+
+  # Lines from the end of the previous page sent with each page (Method 7),
+  # so a reference broken across pages is read whole.
+  page_scan_context_lines: 6
+
+  # Let the resolver ask the LLM to infer a title for an author-year
+  # citation found nowhere else. Off: an inferred title is a guess, and a
+  # guessed title creates a node for a work the paper may not cite.
+  resolver_infer_titles: false
 
 # ---------------------------------------------------------------------------
 # Citation Context Extraction

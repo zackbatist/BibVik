@@ -7,20 +7,25 @@
 
 ## Purpose
 
-BibVik uses a local large language model (LLM) for three tasks: body scan
-citation detection, footnote reference extraction, and resolution of unmatched
-citations. This document records the exact prompts used for each task and the
+BibVik uses a local large language model (LLM) for body scan citation
+detection, footnote reference extraction, reference list re-parsing, the page
+scan, post-processing recovery, and (off by default) title inference for
+unmatched citations. This document records the exact prompts used for each task and the
 design rationale behind them. Because prompts are part of the methodology, they
 are defined as readable string constants in the source code so they can be
 inspected and cited directly.
 
 The prompts are in `bibvik/detector.py` (`_LLM_BODY_DETECT`,
-`_LLM_BODY_DETECT_BATCH`, `_LLM_FOOTNOTE_EXTRACT`) and `bibvik/resolver.py`
-(`_LLM_RESOLVE_PROMPT`).
+`_LLM_BODY_DETECT_BATCH`, `_LLM_FOOTNOTE_EXTRACT`, `_LLM_BIB_REPARSE`,
+`_LLM_PAGE_SCAN`) and `bibvik/resolver.py` (`_LLM_RESOLVE_PROMPT`).
 
-The model used for all tasks is `qwen2.5:7b` running locally via Ollama. The
-`/no_think` directive at the end of each prompt suppresses extended reasoning
-output when the model supports it.
+All calls go through `utils.llm_request()`. Thinking is disabled through the
+backend (`chat_template_kwargs: {enable_thinking: false}` for llama.cpp,
+`think: false` for Ollama) as well as by the `/no_think` directive at the end
+of each prompt. Reference extraction runs at temperature 0 with a fixed seed,
+and every answer is cached on disk in `output/llm_cache/` under a hash of the
+model, settings and prompt. The current model is Qwen3.8-27B on llama.cpp
+servers, one per GPU.
 
 ---
 
@@ -113,6 +118,11 @@ common in this corpus.
 **Task:** Given a detected citation (author name, year) that could not be
 matched to any existing bibliography entry, infer the full bibliographic
 metadata from the surrounding text contexts in which the work is cited.
+
+**Off by default** (`llm.resolver_infer_titles: false`): an inferred title is a
+guess, and a guessed title creates a node for a work the paper may not cite.
+Unmatched citations are instead matched against the whole bibliography after
+all papers are processed (see `docs/architecture.qmd`).
 
 **Prompt** (`_LLM_RESOLVE_PROMPT`):
 
@@ -250,18 +260,63 @@ Respond ONLY with a JSON array. If no references: []
 leave this text intact while producing broken `<biblStruct>` output: page-break
 fragments (an entry split across a page boundary) and pre-split dash-abbreviated
 series (each dash continuation becomes a separate biblStruct with no author).
-Sending the full raw text to the LLM in a single call bypasses GROBID's
-structured parser entirely for these cases.
+Sending the raw text to the LLM bypasses GROBID's structured parser entirely
+for these cases.
 
-The full reference list is sent in one call — no chunking — because completeness
-is the priority and the list fits comfortably within the model's context window.
-`max_tokens` is set to 4096 (vs 1024 for other methods) and the timeout to at
-least 300 seconds to accommodate the larger input and output.
+The list is sent in pieces of about 3,500 characters (`llm.detection_piece_chars`),
+split between references. A single call for the whole list hit the token cap on
+long lists and lost every reference after the cut. A piece that fails is split
+at its middle line and both halves retried, twice at most.
 
 Results carry `_resolution_method: "llm_bib_reparse"` for provenance and are
 integrated via the same rich-entry path used by Method 5 footnote extraction.
 Entries already parsed correctly by GROBID are caught by deduplication; genuine
 gaps land as new bibliography entries.
+
+---
+
+## Method 7: LLM page scan
+
+**Task:** Given the text of one page, with the last lines of the previous page
+as context, list every work the page cites, wherever the citation appears, and
+mark each as a full or a short reference.
+
+**Prompt** (`_LLM_PAGE_SCAN` in `bibvik/detector.py`):
+
+```
+Below is the text of one page of a scholarly paper. It may contain body text, footnotes, endnotes, a reference list, captions, running heads and publisher notices, mixed together. The last lines of the previous page come first, marked, so that an entry broken across the page break can be read whole.
+
+## Last lines of the previous page (context only)
+---
+{previous}
+---
+
+## Page
+---
+{text}
+---
+
+List every work that the page cites, wherever the citation appears: reference list, footnotes, endnotes, body text or captions. Leave out the paper itself, websites with no author or title, and archival or museum catalogue numbers. List a work from the previous page's lines only when its entry continues on this page.
+
+For each cited work give one JSON object with these keys:
+"first_author_family", "first_author_given", "additional_authors" (a list of {"family": ..., "given": ...}), "year", "title", "container_title", "volume", "pages", "doi", "entry_type" (article, book, incollection, inproceedings, thesis or misc), and "short".
+
+Set "short" to true when the page gives only a shortened reference to the work (for example "Barrett, 'Beyond War and Peace', 207-18", "Bloch, 1962, I, 247", "(Smith 2008: 45)", "op. cit.", "wie Anm. 14"), and false when it gives the full publication details. Leave out "ibid." and similar references with no author.
+Names may be written given name first ("Ian Wood"); always split them into family and given names. Editors count as authors only when the work has no author. Use "" for anything the page does not give. "pages" holds the page range of the work itself, not the page cited.
+
+Respond ONLY with a JSON array, and [] if the page cites nothing.
+/no_think
+```
+
+**Design rationale:** Methods 1, 5 and 6 depend on GROBID finding the reference
+list or the footnotes. The page scan reads every page's text directly (after
+OCR swaps in `pagetext.py`), so it covers footnote-style papers, reference
+lists GROBID did not label, and layouts GROBID segments badly. The previous
+page's last lines let the LLM finish an entry broken across the page break;
+the prompt tells it to list such an entry only on the page where it ends, so
+it is not counted twice. The `short` flag separates later shortened footnote
+references from the full first citation, so short references are matched to
+full ones and never become entries of their own.
 
 ---
 

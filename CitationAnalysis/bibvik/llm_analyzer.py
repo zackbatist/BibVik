@@ -447,6 +447,9 @@ class LLMAnalyzer:
             "stream": False,
             "temperature": self.temperature,
             "max_tokens": self.max_tokens,
+            # Qwen3 models served by llama.cpp ignore /no_think; switch
+            # reasoning off in the request so it does not use the token budget.
+            "chat_template_kwargs": {"enable_thinking": False},
         }
 
         import time as _time
@@ -886,7 +889,7 @@ def _parse_llm_json(text: str) -> dict | None:
 
     # --- Strategy 1: Direct parse ---
     try:
-        return json.loads(text)
+        return json.loads(text, strict=False)
     except json.JSONDecodeError:
         pass
 
@@ -899,7 +902,7 @@ def _parse_llm_json(text: str) -> dict | None:
             lines = lines[:-1]
         cleaned = "\n".join(lines).strip()
         try:
-            return json.loads(cleaned)
+            return json.loads(cleaned, strict=False)
         except json.JSONDecodeError:
             pass
 
@@ -907,7 +910,7 @@ def _parse_llm_json(text: str) -> dict | None:
     match = re.search(r"\{[\s\S]*\}", text)
     if match:
         try:
-            return json.loads(match.group(0))
+            return json.loads(match.group(0), strict=False)
         except json.JSONDecodeError:
             pass
 
@@ -940,7 +943,7 @@ def _parse_llm_json_array(text: str) -> list[dict] | None:
 
     # Strategy 1: direct parse.
     try:
-        result = json.loads(text)
+        result = json.loads(text, strict=False)
         if isinstance(result, list):
             return result
         # Sometimes the LLM wraps the array in an object.
@@ -955,7 +958,7 @@ def _parse_llm_json_array(text: str) -> list[dict] | None:
     match = re.search(r"\[[\s\S]*\]", text)
     if match:
         try:
-            result = json.loads(match.group(0))
+            result = json.loads(match.group(0), strict=False)
             if isinstance(result, list):
                 return result
         except json.JSONDecodeError:

@@ -4,9 +4,9 @@ Multi-generational citation graph analysis for studying citational practices in 
 
 ## What it does
 
-1. **Detects every citation** in each paper using five complementary methods (GROBID bibliography, GROBID inline markers, regex, LLM body scan, LLM footnote extraction) — all applied to every paper, results merged and deduplicated.
+1. **Detects every citation** in each paper using seven methods: GROBID reference list, GROBID inline markers, regex, LLM body scan, LLM footnote extraction, LLM re-parse of the reference list in pieces, and an LLM scan of every page. All run on every paper; results are merged and deduplicated, and each paper gets a coverage score: the share of its in-text citations its extracted entries account for.
 
-2. **Builds a citation graph** across generations (P → F1 → F2) with deduplication, Zotero-assisted matching, and completeness scoring.
+2. **Builds a citation graph** across generations (P → F1 → F2). The seed's reference list can come from a curated file (`seed_bibliography`), and each F1 PDF is linked to its entry by its content, not its filename. Edges come from each extracted entry, so two works by one author in one year stay apart; author-year citations are matched against the whole bibliography after all papers are in, and an ambiguous one gets no edge.
 
 3. **Extracts verbatim citation contexts** with adaptive windowing and co-occurrence tracking.
 
@@ -48,6 +48,7 @@ python run.py --all --limit 5
 
 # Stages separately
 python run.py --extract                    # Seed paper
+python run.py --link-pdfs                  # Link F1 PDFs to the seed bibliography (needs seed_bibliography)
 python run.py --iterate-f1                 # F1 papers
 python run.py --contexts                   # Citation context analysis
 python run.py --cluster                    # Cluster analysis
@@ -68,6 +69,11 @@ All output goes to `./output/` (configurable):
 - `clusters_content_enriched.json` — Same, enriched with cited papers' content
 - `coverage_report.json` — PDF availability and OA status
 - `tei/` — Saved GROBID TEI-XML files
+- `pdf_links.csv` — Each F1 PDF's seed bibliography entry, with the evidence for the link
+- `pages/` — Page text of each PDF, after OCR swaps
+- `ocr/` — OCR copies of PDFs whose text failed the page checks (originals are never changed)
+- `detections/` — Each F1 paper's extraction and detection results; delete a file to redo that paper
+- `llm_cache/` — Every LLM answer, keyed by model, settings and prompt; a rerun sends no repeated request
 
 ## Documentation
 
@@ -77,7 +83,9 @@ See `docs/architecture.qmd` for how the apparatus works.
 
 ```
 bibvik/
-├── detector.py          # 5-method citation detection
+├── detector.py          # 7-method citation detection
+├── pagetext.py          # Page text, page checks and OCR
+├── linker.py            # Content-based PDF ↔ seed bibliography linking
 ├── resolver.py          # CrossRef + LLM resolution
 ├── graph.py             # Citation graph builder
 ├── tei_parser.py        # GROBID TEI-XML parsing
@@ -89,7 +97,7 @@ bibvik/
 ├── coverage.py          # Coverage reporting
 ├── biblatex_model.py    # Data model + completeness scoring
 ├── metadata.py          # Controlled vocabularies
-├── zotero_csv.py        # Zotero CSV import
+├── zotero_csv.py        # Zotero CSV import (filename matching without seed_bibliography)
 └── utils.py             # Config, citekeys, I/O, signal handling
 ```
 

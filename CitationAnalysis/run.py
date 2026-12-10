@@ -6,6 +6,7 @@ Usage:
     python run.py --all                        # Full pipeline
     python run.py --extract                    # Seed paper only
     python run.py --extract --iterate-f1       # Seed + F1 papers
+    python run.py --extract --link-pdfs --iterate-f1   # with seed_bibliography set
     python run.py --contexts                   # Citation context analysis
     python run.py --cluster                    # Cluster analysis
     python run.py --coverage --email you@uni.edu
@@ -46,6 +47,8 @@ Examples:
     )
     parser.add_argument("--all", action="store_true", help="Run stages 1-4.")
     parser.add_argument("--extract", action="store_true", help="Stage 1: Seed paper extraction.")
+    parser.add_argument("--link-pdfs", action="store_true",
+                        help="Link F1 PDFs to seed bibliography entries by their content (writes output/pdf_links.csv).")
     parser.add_argument("--iterate-f1", action="store_true", help="Stage 2: F1 papers → citation graph.")
     parser.add_argument("--contexts", action="store_true", help="Stage 3: Citation context analysis.")
     parser.add_argument("--cluster", action="store_true", help="Stage 4: Cluster analysis.")
@@ -178,7 +181,11 @@ def main():
     if args.no_think:
         llm_cfg["no_think"] = True
 
+    from bibvik.utils import set_llm_cache_dir
+    set_llm_cache_dir(output_dir / "llm_cache")
+
     run_extract  = args.all or args.extract
+    run_link     = args.link_pdfs or (args.all and bool(config.get("seed_bibliography")))
     run_f1       = args.all or args.iterate_f1
     run_contexts = args.all or args.contexts
     run_cluster  = args.all or args.cluster
@@ -234,7 +241,14 @@ def main():
             grobid=grobid,
             tei_dir=output_dir / "tei",
             zotero_map=zotero_map,
+            output_dir=output_dir,
+            ocr_config=config.get("ocr", {}),
         )
+
+        seed_bib = None
+        if config.get("seed_bibliography"):
+            from bibvik.linker import load_seed_bibliography
+            seed_bib = load_seed_bibliography(config["seed_bibliography"])
 
         seed_path = Path(config["seed_paper"])
         if not seed_path.exists():
@@ -269,7 +283,7 @@ def main():
 
         result = graph.process_seed_paper(
             seed_path, llm_config=llm_cfg, email=email,
-            phase_callback=_seed_event,
+            phase_callback=_seed_event, seed_bibliography=seed_bib,
         )
         if result is None:
             print("ERROR: Seed paper processing failed.", flush=True)
@@ -292,6 +306,30 @@ def main():
         _save_graph_state(graph, graph_state_path)
 
     # =========================================================================
+    # Link PDFs: which F1 PDF is which seed bibliography entry
+    # =========================================================================
+    links_path = output_dir / "pdf_links.csv"
+    if run_link:
+        if not config.get("seed_bibliography"):
+            print("ERROR: --link-pdfs needs seed_bibliography in config.yaml.", flush=True)
+            sys.exit(1)
+        from bibvik.linker import load_seed_bibliography, link_pdfs
+        from bibvik.pagetext import page_texts
+        from bibvik.utils import collect_pdfs
+        print(f"\n━━ Linking PDFs to the seed bibliography", flush=True)
+        entries = load_seed_bibliography(config["seed_bibliography"])
+        pdfs = collect_pdfs(config["f1_pdf_dir"], exclude=config.get("seed_paper"))
+        pages = {}
+        for i, p in enumerate(pdfs, 1):
+            pages[p.name] = page_texts(p, output_dir, config.get("ocr", {}))["pages"]
+            if i % 25 == 0 or i == len(pdfs):
+                print(f"   page text {i}/{len(pdfs)}", flush=True)
+        links = link_pdfs(entries, pages, links_path)
+        linked = set(links.values())
+        print(f"   {len(links)}/{len(pdfs)} PDFs linked  ·  "
+              f"{len(entries) - len(linked)} entries without a PDF  →  {links_path}", flush=True)
+
+    # =========================================================================
     # Stage 2: F1 papers → citation graph
     # =========================================================================
     if run_f1:
@@ -300,6 +338,12 @@ def main():
             if graph is None:
                 print("ERROR: Run --extract first.", flush=True)
                 sys.exit(1)
+        if links_path.exists():
+            from bibvik.linker import read_links
+            graph.pdf_links = read_links(links_path)
+        elif config.get("seed_bibliography"):
+            print("ERROR: Run --link-pdfs first.", flush=True)
+            sys.exit(1)
 
         # ── Startup summary ───────────────────────────────────────────────────
         from bibvik.utils import collect_pdfs
@@ -697,6 +741,11 @@ def _save_graph_state(graph: CitationGraph, path: Path) -> None:
             "grobid_id_to_citekey": data.get("grobid_id_to_citekey", {}),
             "references": data.get("references", []),
             "detection": data.get("detection", {}),
+            "completeness": data.get("completeness", {}),
+            "pages_ocr": data.get("pages_ocr", []),
+            "citekey": data.get("citekey", ""),
+            "unmatched": data.get("unmatched", []),
+            "ambiguous": data.get("ambiguous", []),
         }
     write_json(state, path)
 
@@ -719,7 +768,8 @@ def _load_graph_state(path: Path, config: dict) -> CitationGraph | None:
         from bibvik.zotero_csv import parse_zotero_csv
         zotero_map = parse_zotero_csv(config["zotero_csv"])
 
-    graph = CitationGraph(grobid=grobid, tei_dir=Path(config["output_dir"]) / "tei", zotero_map=zotero_map)
+    graph = CitationGraph(grobid=grobid, tei_dir=Path(config["output_dir"]) / "tei", zotero_map=zotero_map,
+                          output_dir=config["output_dir"], ocr_config=config.get("ocr", {}))
     graph.bibliography = state.get("bibliography", {})
     graph.seed_citekey = state.get("seed_citekey")
     graph._seed_pdf_name = state.get("seed_pdf_name", "")

@@ -290,10 +290,18 @@ class CitationGraph:
         grobid: GrobidClient,
         tei_dir: str | Path = "./output/tei",
         zotero_map: dict[str, dict] | None = None,
+        output_dir: str | Path | None = None,
+        ocr_config: dict | None = None,
+        pdf_links: dict[str, str] | None = None,
     ):
         self.grobid = grobid
         self.tei_dir = Path(tei_dir)
         self.zotero_map = zotero_map or {}
+        self.output_dir = Path(output_dir) if output_dir else self.tei_dir.parent
+        self.ocr_config = ocr_config or {}
+        self.grobid.ocr_config = self.ocr_config
+        # {pdf filename: citekey} from the --link-pdfs stage, or None
+        self.pdf_links: dict[str, str] | None = pdf_links
 
         self.bibliography: dict[str, dict] = {}
         self.grobid_map: dict[tuple[str, str], str] = {}
@@ -311,10 +319,17 @@ class CitationGraph:
         llm_config: dict | None = None,
         email: str = "",
         phase_callback=None,
+        seed_bibliography: list[dict] | None = None,
     ) -> dict | None:
         """
         Process the seed paper: extract references, detect citations,
         resolve unmatched, build the initial bibliography.
+
+        With seed_bibliography (rows from linker.load_seed_bibliography), the
+        F1 entries come from that file with its citekeys as given, and GROBID's
+        parse of the seed's reference list only maps GROBID ids to them. A
+        curated reference list of the seed paper is the one input the graph
+        rests on, so a parse error there would propagate to every later stage.
         """
         pdf_path = Path(pdf_path)
         self._seed_pdf_name = pdf_path.name
@@ -367,8 +382,22 @@ class CitationGraph:
             "language": detect_language(paragraphs),
         }
 
+        if seed_bibliography:
+            for row in seed_bibliography:
+                self.bibliography[row["citekey"]] = _seed_row_to_entry(row, self.seed_citekey, pdf_path.name)
+            for ref in grobid_refs:
+                ref = normalize_entry(dict(ref, generation="F1"))
+                match = self._find_duplicate(ref)
+                gid = ref.get("_grobid_id", "")
+                if match and gid:
+                    self.grobid_map[(pdf_path.name, gid)] = match
+            logger.info("  Seed bibliography: %d entries from file", len(seed_bibliography))
+            grobid_for_f1 = []
+        else:
+            grobid_for_f1 = grobid_refs
+
         # Add GROBID bibliography entries as F1
-        for ref in grobid_refs:
+        for ref in grobid_for_f1:
             ref["generation"] = "F1"
             ref["cited_by"] = [self.seed_citekey]
             ref["_source_pdf"] = pdf_path.name
@@ -401,8 +430,8 @@ class CitationGraph:
             if gid:
                 self.grobid_map[(pdf_path.name, gid)] = citekey
 
-        # Run full detection (all 5 methods)
-        logger.info("  Running 5-method citation detection...")
+        # Run all detection methods
+        logger.info("  Running citation detection...")
         if phase_callback:
             phase_callback(event="llm_body_start", citekey=self.seed_citekey)
         _t0 = __import__('time').time()
@@ -423,8 +452,11 @@ class CitationGraph:
                      mc["reference_list"], mc["inline_markers"],
                      mc["text_patterns"], mc["llm_body_scan"], mc["llm_footnotes"])
 
-        # Integrate detected citations
+        # Integrate detected citations. With a seed bibliography file, every
+        # F1 entry is already cited by the seed, so detection adds nothing.
         unmatched = {}
+        if seed_bibliography:
+            detection = dict(detection, citations={}, rich_entries=[])
         for key, info in detection["citations"].items():
             existing_ck = self._find_by_author_year(key[0], key[1])
             if existing_ck:
@@ -516,505 +548,331 @@ class CitationGraph:
     ) -> dict[str, bool]:
         """Process F1 PDFs and integrate their citations as F2.
 
-        When llm_config contains extra_urls, papers are distributed across
-        multiple LLM endpoints in parallel — one worker thread per endpoint.
-        GROBID processing is always sequential (single GROBID instance).
+        Two phases. Extraction (GROBID, page text, all detection methods) runs
+        in parallel, one worker per LLM endpoint, and each paper's result is
+        cached in output/detections/. Integration into the bibliography then
+        runs one paper at a time in filename order, so citekeys, merges and
+        edges come out the same on every run whatever order extraction
+        finished in. After the last paper, citations that matched no entry
+        are matched against the whole bibliography (resolve_unmatched).
         """
         import time as _time
         import threading
+        import queue as _queue
 
         pdfs = collect_pdfs(f1_dir, exclude=seed_pdf_path)
-
         if limit and limit < len(pdfs):
             logger.info("Limiting to %d of %d F1 PDFs.", limit, len(pdfs))
             pdfs = pdfs[:limit]
 
-        # Skip already-processed PDFs (caching)
         already = [p for p in pdfs if p.name in self.processed_papers]
         remaining = [p for p in pdfs if p.name not in self.processed_papers]
-
         if already:
-            logger.info(
-                "%d of %d PDFs already processed (cached). Processing %d remaining.",
-                len(already), len(pdfs), len(remaining),
-            )
-
+            logger.info("%d of %d PDFs already processed (cached). Processing %d remaining.",
+                        len(already), len(pdfs), len(remaining))
         total = len(pdfs)
         results = {p.name: True for p in already}
-        times: list[float] = []
 
-        # Build list of LLM endpoints for round-robin distribution
         llm_urls: list[str] = []
         if llm_config:
             llm_urls.append(llm_config.get("base_url", ""))
-            for url in llm_config.get("extra_urls", []):
-                if url:
-                    llm_urls.append(url)
+            llm_urls.extend(u for u in llm_config.get("extra_urls", []) if u)
         n_workers = max(1, len(llm_urls))
 
-        # Lock for shared state mutations (bibliography, processed_papers)
-        _lock = threading.Lock()
+        # ── Phase 1: extraction, in parallel ─────────────────────────────────
+        todo: _queue.Queue = _queue.Queue()
+        for p in remaining:
+            todo.put(p)
+        extracted: dict[str, dict | None] = {}
+        lock = threading.Lock()
 
-        # Pre-fetch GROBID results in a background thread
-        from concurrent.futures import ThreadPoolExecutor, Future, as_completed
-
-        def _grobid_fetch(pdf_path: Path) -> str | None:
-            """Send a PDF to GROBID (can run in background)."""
-            tei = self.grobid.process_fulltext(pdf_path)
-            if tei is None:
-                tei = self.grobid.process_references_only(pdf_path)
-            return tei
-
-        def _process_with_url(pdf_path: Path, tei_xml: str | None,
-                               llm_url: str | None, idx: int) -> tuple[bool, str, float]:
-            """Process one paper using a specific LLM URL."""
-            t0 = _time.time()
-
-            # Build per-paper llm_config with the assigned URL
-            paper_llm_cfg = None
-            if llm_config and llm_url:
-                paper_llm_cfg = {**llm_config, "base_url": llm_url}
-            elif llm_config:
-                paper_llm_cfg = llm_config
-
-            with _lock:
-                ok, fail_reason = self._process_one_f1(
-                    pdf_path, llm_config=paper_llm_cfg, email=email,
-                    prefetched_tei=tei_xml,
-                    phase_callback=phase_callback,
-                )
-
-            elapsed = _time.time() - t0
-            return ok, fail_reason, elapsed
-
-        if n_workers == 1:
-            # ── Sequential path (single LLM or no LLM) ───────────────────────
-            grobid_executor = ThreadPoolExecutor(max_workers=1)
-            prefetch_future: Future | None = None
-            grobid_timeout = self.grobid.timeout
-
-            for i, pdf_path in enumerate(remaining):
-                t0 = _time.time()
-                idx = len(already) + i + 1
-
-                if start_callback:
-                    start_callback(index=idx, total=total, stem=pdf_path.stem)
-
-                tei_xml = None
-                if prefetch_future is not None:
-                    try:
-                        tei_xml = prefetch_future.result(timeout=grobid_timeout + 30)
-                    except Exception:
-                        tei_xml = None
-                    prefetch_future = None
-
-                if i + 1 < len(remaining):
-                    prefetch_future = grobid_executor.submit(_grobid_fetch, remaining[i + 1])
-
+        def _worker(url: str | None):
+            cfg = {**llm_config, "base_url": url} if (llm_config and url) else llm_config
+            while True:
                 try:
-                    ok, fail_reason = self._process_one_f1(
-                        pdf_path, llm_config=llm_config, email=email,
-                        prefetched_tei=tei_xml,
-                        phase_callback=phase_callback,
-                    )
+                    pdf_path = todo.get_nowait()
+                except _queue.Empty:
+                    return
+                if start_callback:
+                    start_callback(index=0, total=total, stem=pdf_path.stem)
+                try:
+                    ex = self._extract_one(pdf_path, llm_config=cfg, phase_callback=phase_callback)
                 except KeyboardInterrupt:
                     raise
                 except Exception as exc:
-                    logger.error("Unexpected error processing %s: %s", pdf_path.name, exc)
+                    logger.error("Extraction failed for %s: %s", pdf_path.name, exc)
+                    ex = None
+                with lock:
+                    extracted[pdf_path.name] = ex
+
+        threads = [threading.Thread(target=_worker, args=(llm_urls[i] if llm_urls else None,), daemon=True)
+                   for i in range(n_workers)]
+        for t in threads:
+            t.start()
+        for t in threads:
+            t.join()
+
+        # ── Phase 2: integration, one paper at a time, in filename order ─────
+        for i, pdf_path in enumerate(sorted(remaining, key=lambda p: p.name)):
+            t0 = _time.time()
+            ex = extracted.get(pdf_path.name)
+            if ex is None:
+                ok, fail_reason = False, "extraction failed"
+            else:
+                try:
+                    ok, fail_reason = self._integrate_one(pdf_path, ex, llm_config=llm_config, email=email)
+                except KeyboardInterrupt:
+                    raise
+                except Exception as exc:
+                    logger.error("Integration failed for %s: %s", pdf_path.name, exc)
                     ok, fail_reason = False, str(exc)
-
-                results[pdf_path.name] = ok
-                elapsed = _time.time() - t0
-                times.append(elapsed)
-
-                if progress_callback:
-                    paper_data = self.processed_papers.get(pdf_path.name, {})
-                    mc = paper_data.get("detection", {}) or {}
-                    n_bib_entries   = len(paper_data.get("references", []))
-                    n_paragraphs    = len(paper_data.get("paragraphs", []))
-                    with _lock:
-                        n_crossref  = sum(1 for e in self.bibliography.values()
-                                          if e.get("_source_pdf") == pdf_path.name
-                                          and e.get("_resolution_method") == "crossref")
-                        n_unresolved = sum(1 for e in self.bibliography.values()
-                                          if e.get("_source_pdf") == pdf_path.name
-                                          and not e.get("_resolution_method")
-                                          and e.get("generation") != "P")
-                    eta = (sum(times) / len(times)) * (len(remaining) - i - 1) if times else 0
-                    progress_callback(
-                        index        = idx,
-                        total        = total,
-                        stem         = pdf_path.stem,
-                        success      = ok,
-                        elapsed      = elapsed,
-                        n_bib        = n_bib_entries,
-                        n_paragraphs = n_paragraphs,
-                        n_footnotes  = None,
-                        detection    = mc,
-                        n_crossref   = n_crossref,
-                        n_unresolved = n_unresolved,
-                        language     = paper_data.get("language", ""),
-                        ocr_applied  = paper_data.get("ocr_applied", False),
-                        failure_reason = fail_reason if not ok else "",
-                        eta          = eta,
-                    )
-
-            grobid_executor.shutdown(wait=False)
-
-        else:
-            # ── Parallel path (multiple LLM endpoints) ────────────────────────
-            # Divide papers across workers round-robin. Each worker processes
-            # its own batch sequentially: GROBID then LLM per paper.
-            # No shared queue — workers are fully independent.
-            import threading as _threading
-
-            logger.info(
-                "Multi-GPU mode: %d papers across %d LLM endpoints.",
-                len(remaining), n_workers,
-            )
-
-            # Divide papers across workers
-            batches: list[list[Path]] = [[] for _ in range(n_workers)]
-            for i, pdf_path in enumerate(remaining):
-                batches[i % n_workers].append(pdf_path)
-
-            def _worker(batch: list[Path], url: str, start_idx: int):
-                worker_llm_cfg = {**llm_config, "base_url": url} if llm_config else None
-                for j, pdf_path in enumerate(batch):
-                    idx = start_idx + j
-                    if start_callback:
-                        start_callback(index=idx, total=total, stem=pdf_path.stem)
-                    try:
-                        t0 = _time.time()
-                        ok, fail_reason = self._process_one_f1(
-                            pdf_path, llm_config=worker_llm_cfg, email=email,
-                            phase_callback=phase_callback,
-                            state_lock=_lock,
-                        )
-                        elapsed = _time.time() - t0
-
-                        with _lock:
-                            results[pdf_path.name] = ok
-                            times.append(elapsed)
-
-                            if progress_callback:
-                                paper_data = self.processed_papers.get(pdf_path.name, {})
-                                mc         = paper_data.get("detection", {}) or {}
-                                n_bib      = len(paper_data.get("references", []))
-                                n_para     = len(paper_data.get("paragraphs", []))
-                                n_crossref = sum(
-                                    1 for e in self.bibliography.values()
-                                    if e.get("_source_pdf") == pdf_path.name
-                                    and e.get("_resolution_method") == "crossref"
-                                )
-                                n_unres = sum(
-                                    1 for e in self.bibliography.values()
-                                    if e.get("_source_pdf") == pdf_path.name
-                                    and not e.get("_resolution_method")
-                                    and e.get("generation") != "P"
-                                )
-                                eta = (sum(times) / len(times)) * max(0, len(remaining) - len(times))
-                                progress_callback(
-                                    index          = idx,
-                                    total          = total,
-                                    stem           = pdf_path.stem,
-                                    success        = ok,
-                                    elapsed        = elapsed,
-                                    n_bib          = n_bib,
-                                    n_paragraphs   = n_para,
-                                    n_footnotes    = None,
-                                    detection      = mc,
-                                    n_crossref     = n_crossref,
-                                    n_unresolved   = n_unres,
-                                    language       = paper_data.get("language", ""),
-                                    ocr_applied    = paper_data.get("ocr_applied", False),
-                                    failure_reason = fail_reason if not ok else "",
-                                    eta            = eta,
-                                )
-                    except Exception as exc:
-                        logger.error("Error processing %s: %s", pdf_path.name, exc)
-                        with _lock:
-                            results[pdf_path.name] = False
-
-            # Assign start indices for progress reporting
-            start_indices = []
-            idx = len(already) + 1
-            for i in range(n_workers):
-                start_indices.append(idx)
-                idx += len(batches[i])
-
-            threads = [
-                _threading.Thread(
-                    target=_worker,
-                    args=(batches[i], llm_urls[i % n_workers], start_indices[i]),
-                    daemon=True,
+            results[pdf_path.name] = ok
+            if progress_callback:
+                paper = self.processed_papers.get(pdf_path.name, {})
+                progress_callback(
+                    index=len(already) + i + 1, total=total, stem=pdf_path.stem, success=ok,
+                    elapsed=_time.time() - t0, n_bib=len(paper.get("references", [])),
+                    n_paragraphs=len(paper.get("paragraphs", [])), n_footnotes=None,
+                    detection=paper.get("detection", {}) or {}, n_crossref=0, n_unresolved=0,
+                    language=paper.get("language", ""), ocr_applied=bool(paper.get("pages_ocr")),
+                    failure_reason=fail_reason if not ok else "", eta=None,
                 )
-                for i in range(n_workers)
-            ]
 
-            for t in threads:
-                t.start()
-            for t in threads:
-                t.join()
-
+        self.resolve_unmatched(llm_config=llm_config)
         return results
 
-    def _process_one_f1(
-        self,
-        pdf_path: Path,
-        llm_config: dict | None = None,
-        email: str = "",
-        prefetched_tei: str | None = None,
-        phase_callback=None,
-        state_lock=None,
-    ) -> tuple[bool, str]:
-        """Process one F1 paper. Returns (success, failure_reason)."""
+    # =========================================================================
+    # One F1 paper: extraction (no shared state) and integration (shared state)
+    # =========================================================================
+
+    def _extract_one(self, pdf_path: Path, llm_config: dict | None = None, phase_callback=None) -> dict | None:
+        """
+        GROBID, page text and all detection methods for one PDF. Touches no
+        shared state, so it can run in parallel. The result is cached in
+        output/detections/<pdf stem>.json.
+        """
+        import json as _json
         import time as _t
-        _cb = phase_callback  # shorthand
+        from .pagetext import page_texts
+
+        cache = self.output_dir / "detections" / f"{pdf_path.stem}.json"
+        if cache.exists():
+            return _json.loads(cache.read_text(encoding="utf-8"))
 
         def _fire(event: str, elapsed: float | None = None):
-            if _cb:
+            if phase_callback:
                 try:
-                    _cb(event=event, citekey=_citekey[0], elapsed=elapsed)
+                    phase_callback(event=event, citekey=pdf_path.stem[:22], elapsed=elapsed)
                 except Exception:
                     pass
 
-        # Derive a provisional citekey from Zotero map (filename lookup) so
-        # all events use a consistent identifier from the start.
-        _provisional = pdf_path.stem[:22]
-        if self.zotero_map:
-            from .zotero_csv import match_pdf_to_bibliography
-            _z = match_pdf_to_bibliography(pdf_path.name, self.zotero_map, self.bibliography)
-            if _z:
-                _provisional = _z
-        _citekey = [_provisional]
+        pt = page_texts(pdf_path, self.output_dir, self.ocr_config)
+        grobid_input = Path(pt["ocr_pdf"]) if pt.get("ocr_pdf") else pdf_path
 
-        # ── GROBID ──────────────────────────────────────────────────────────
-        if prefetched_tei is not None:
-            tei_xml = prefetched_tei
-        else:
-            _fire("grobid_start")
-            _t0 = _t.time()
-            tei_xml = self.grobid.process_fulltext(pdf_path)
-
-            # ── OCR fallback ─────────────────────────────────────────────────
-            if tei_xml and "[NO_BLOCKS]" in tei_xml:
-                _fire("grobid_done", _t.time() - _t0)
-                _fire("ocr_start")
-                _t0 = _t.time()
-                ocr_pdf = self.grobid._run_ocr(pdf_path, self.grobid.ocr_dir)
-                _fire("ocr_done", _t.time() - _t0)
-                if ocr_pdf:
-                    _fire("grobid_start")
-                    _t0 = _t.time()
-                    tei_xml = self.grobid.process_fulltext(ocr_pdf)
-                    _fire("grobid_done", _t.time() - _t0)
-                else:
-                    tei_xml = None
-            else:
-                if not prefetched_tei:
-                    _fire("grobid_done", _t.time() - _t0)
-
-            if tei_xml is None:
-                tei_xml = self.grobid.process_references_only(pdf_path)
-
+        _fire("grobid_start")
+        _t0 = _t.time()
+        tei_xml = self.grobid.process_fulltext(grobid_input)
+        if tei_xml is None:
+            tei_xml = self.grobid.process_references_only(grobid_input)
+        _fire("grobid_done", _t.time() - _t0)
         if not tei_xml:
-            return False, "GROBID returned no output"
-
-        # Save TEI
+            return None
         self.tei_dir.mkdir(parents=True, exist_ok=True)
         (self.tei_dir / f"{pdf_path.stem}.tei.xml").write_text(tei_xml, encoding="utf-8")
 
-        # Parse
         header = parse_tei_header(tei_xml)
         grobid_refs = parse_tei_references(tei_xml)
         paragraphs = parse_tei_body(tei_xml)
 
-        # Match this paper to existing bibliography entry
-        _lock_ctx = state_lock if state_lock else __import__('contextlib').nullcontext()
-
-        with _lock_ctx:
-            f1_citekey = self._match_to_existing(header, pdf_path.name)
-
-            if f1_citekey:
-                existing = self.bibliography[f1_citekey]
-                if header.get("abstract") and not existing.get("abstract"):
-                    existing["abstract"] = header["abstract"]
-                existing["_source_pdf"] = pdf_path.name
-                # Upgrade generation if this paper was first encountered as F2
-                # before its own PDF was processed
-                if existing.get("generation") == "F2":
-                    existing["generation"] = "F1"
-                # Ensure seed paper is in cited_by
-                if self.seed_citekey and self.seed_citekey not in existing.get("cited_by", []):
-                    existing.setdefault("cited_by", []).append(self.seed_citekey)
-            else:
-                f1_authors = header.get("author", [])
-                f1_year = _extract_year(header.get("date", ""))
-                f1_citekey = generate_citekey(f1_authors, f1_year)
-                self.bibliography[f1_citekey] = normalize_entry({
-                    "citekey": f1_citekey,
-                    "entry_type": "article",
-                    "title": header.get("title", ""),
-                    "author": f1_authors,
-                    "date": header.get("date", ""),
-                    "year": f1_year,
-                    "generation": "F1",
-                    "cited_by": [self.seed_citekey],
-                    "_source_pdf": pdf_path.name,
-                    "language": detect_language(paragraphs),
-                })
-
-            # Update citekey now that we know it
-            _citekey[0] = f1_citekey
-
-            # Collect refs that will need network-bound enrichment, to be
-            # enriched AFTER this lock is released (see below) — enrichment
-            # makes real external API calls (CrossRef/OpenAlex) and must
-            # never run while holding the shared state_lock, or every other
-            # worker thread blocks for as long as this one's enrichment
-            # calls take. A paper with hundreds of GROBID reference-list
-            # entries could hold the lock for many minutes this way,
-            # silently stalling every other paper's citekey-matching step
-            # with no error, no timeout, and no visible symptom beyond
-            # "nothing happens." Confirmed live: this is exactly what was
-            # causing only one of three parallel workers to ever complete
-            # its LLM step during F1 processing.
-            _refs_to_enrich = []
-
-            # Add GROBID refs as F2
-            for ref in grobid_refs:
-                ref["generation"] = "F2"
-                ref["cited_by"] = [f1_citekey]
-                ref["_source_pdf"] = pdf_path.name
-                ref = normalize_entry(ref)
-
-                # Skip entries that cannot be reconstructed as a minimal citation.
-                # This check is unconditional — a completely empty GROBID entry
-                # should never enter the bibliography regardless of LLM availability.
-                # When an LLM is configured, Method 6 will recover any legitimate
-                # reference from the raw reference div text. Checked before citekey
-                # generation so rejected entries don't consume a disambiguation
-                # slot in the citekey registry.
-                if not _is_reconstructible(ref):
-                    continue
-
-                authors = ref.get("author", [])
-                editors = ref.get("editor", [])
-                year = _extract_year(ref.get("date", ""))
-                citekey = generate_citekey(authors, year, editors=editors)
-                ref["citekey"] = citekey
-
-                # Compound citation splitting for GROBID entries that merge
-                # multiple references together is handled earlier, at parse
-                # time in tei_parser.py (regex, dash-year and author-boundary
-                # detection) and by Method 6 (LLM raw-text re-parse) — see
-                # docs/methods/deduplication-normalisation.md. An LLM-based
-                # inline splitting step used to run here as well, gated on
-                # a _possibly_compound flag that was never actually set
-                # anywhere in the codebase; that dead branch has been removed.
-                existing = self._find_duplicate(ref)
-                if existing:
-                    self._merge_into(existing, ref)
-                else:
-                    self.bibliography[ref["citekey"]] = ref
-                    if llm_config and llm_config.get("_email"):
-                        _refs_to_enrich.append(ref)
-
-                    gid = ref.get("_grobid_id", "")
-                    if gid:
-                        self.grobid_map[(pdf_path.name, gid)] = ref["citekey"]
-
-        # ── Enrichment (outside lock — network calls run in parallel) ─────────
-        # Deliberately outside the lock above: enrich_entry makes real
-        # external API calls (CrossRef/OpenAlex) per reference, and a paper
-        # with hundreds of GROBID entries could otherwise hold the shared
-        # lock for many minutes, blocking every other worker thread with no
-        # error or timeout. See the comment where _refs_to_enrich is built.
-        for ref in _refs_to_enrich:
-            _enrich_entry(ref, email=llm_config["_email"])
-
-        # ── Detection ────────────────────────────────────────────────────────
         _fire("llm_body_start")
         _t0 = _t.time()
         detection = detect_all_citations(
-            tei_xml=tei_xml,
-            source_pdf=pdf_path.name,
-            llm_config=llm_config,
-            grobid_refs=grobid_refs,
-            paragraphs=paragraphs,
+            tei_xml=tei_xml, source_pdf=pdf_path.name, llm_config=llm_config,
+            grobid_refs=grobid_refs, paragraphs=paragraphs, page_texts=pt["pages"],
         )
         _fire("llm_body_done", _t.time() - _t0)
 
-        # ── Integrate detections ──────────────────────────────────────────────
-        with _lock_ctx:
-            unmatched = {}
-            for key, info in detection["citations"].items():
-                existing_ck = self._find_by_author_year(key[0], key[1])
-                if existing_ck:
-                    self._add_cited_by(existing_ck, f1_citekey)
-                else:
-                    unmatched[key] = info
+        ex = {
+            "header": header,
+            "grobid_refs": grobid_refs,
+            "paragraphs": paragraphs,
+            "language": detect_language(paragraphs),
+            "pages_ocr": pt.get("pages_ocr", []),
+            "detection": {
+                # citation keys are (author, year) tuples; stored as lists
+                "citations": [[k[0], k[1], v] for k, v in detection["citations"].items()],
+                "rich_entries": detection["rich_entries"],
+                "method_counts": detection["method_counts"],
+                "completeness": detection.get("completeness", {}),
+            },
+        }
+        cache.parent.mkdir(parents=True, exist_ok=True)
+        cache.write_text(_json.dumps(ex, ensure_ascii=False), encoding="utf-8")
+        return ex
 
-            # Rich footnote entries
-            for rich in detection.get("rich_entries", []):
-                if not rich.get("_resolution_method"):
-                    continue
-                authors = rich.get("author", [])
-                editors = rich.get("editor", [])
-                year = _extract_year(rich.get("date", ""))
-                if not authors or not year:
-                    continue
-                citekey = generate_citekey(authors, year, editors=editors)
-                rich["citekey"] = citekey
-                rich["generation"] = "F2"
-                rich["cited_by"] = [f1_citekey]
-                rich["_source_pdf"] = pdf_path.name
-                rich = normalize_entry(rich)
-                existing = self._find_duplicate(rich)
-                if not existing:
-                    self.bibliography[citekey] = rich
+    def _integrate_one(self, pdf_path: Path, ex: dict, llm_config: dict | None = None,
+                       email: str = "") -> tuple[bool, str]:
+        """
+        Add one paper's extracted references to the bibliography and its
+        citation edges. Runs one paper at a time.
 
-        # ── Resolve (outside lock — LLM inference runs in parallel) ──────────
-        if unmatched:
-            _fire("resolve_start")
-            _t0 = _t.time()
-            resolved = resolve_citations(unmatched, email=email, llm_config=llm_config)
-            _fire("resolve_done", _t.time() - _t0)
+        Edges come from entries first: every reference-list, footnote,
+        re-parse and page-scan entry is matched to the bibliography by
+        _find_duplicate (DOI, title, author+year+title) and the paper is added
+        to that entry's cited_by, so two works by one author in one year stay
+        apart. Author-year citations (in-text, short references) are then
+        matched only when the paper has no entry for that author and year;
+        one candidate gives an edge, several are recorded as ambiguous, none
+        are kept for resolve_unmatched.
+        """
+        header = ex["header"]
+        grobid_refs = ex["grobid_refs"]
+        paragraphs = ex["paragraphs"]
+        det = ex["detection"]
 
-            with _lock_ctx:
-                for record in resolved:
-                    if record.get("_resolution_method") == "stub" and not record.get("title"):
-                        continue
-                    authors = record.get("author", [])
-                    editors = record.get("editor", [])
-                    year = _extract_year(record.get("date", ""))
-                    citekey = generate_citekey(authors, year, editors=editors)
-                    record["citekey"] = citekey
-                    record["generation"] = "F2"
-                    record["cited_by"] = [f1_citekey]
-                    record["_source_pdf"] = pdf_path.name
-                    record = normalize_entry(record)
-                    existing = self._find_duplicate(record)
-                    if not existing:
-                        self.bibliography[citekey] = record
+        f1_citekey = self._match_to_existing(header, pdf_path.name)
+        if f1_citekey:
+            existing = self.bibliography[f1_citekey]
+            if header.get("abstract") and not existing.get("abstract"):
+                existing["abstract"] = header["abstract"]
+            existing["_source_pdf"] = pdf_path.name
+            if existing.get("generation") == "F2":
+                existing["generation"] = "F1"
+            if self.seed_citekey and self.seed_citekey not in existing.get("cited_by", []):
+                existing.setdefault("cited_by", []).append(self.seed_citekey)
+        else:
+            if self.pdf_links is not None:
+                logger.warning("%s has no link in pdf_links.csv; not added to the graph.", pdf_path.name)
+                return False, "no PDF link"
+            f1_authors = header.get("author", [])
+            f1_year = _extract_year(header.get("date", ""))
+            f1_citekey = generate_citekey(f1_authors, f1_year)
+            self.bibliography[f1_citekey] = normalize_entry({
+                "citekey": f1_citekey, "entry_type": "article", "title": header.get("title", ""),
+                "author": f1_authors, "date": header.get("date", ""), "year": f1_year,
+                "generation": "F1", "cited_by": [self.seed_citekey], "_source_pdf": pdf_path.name,
+                "language": ex.get("language", ""),
+            })
 
-        # ── Store processed paper ─────────────────────────────────────────────
-        with _lock_ctx:
-            self.processed_papers[pdf_path.name] = {
-                "header": header,
-                "references": grobid_refs,
-                "paragraphs": paragraphs,
-                "source_pdf": pdf_path.name,
-                "language": detect_language(paragraphs),
-                "grobid_id_to_citekey": {
-                    gid: ck for (pdf, gid), ck in self.grobid_map.items()
-                    if pdf == pdf_path.name
-                },
-                "detection": detection["method_counts"],
-            }
+        linked_keys: set[tuple[str, str]] = set()
 
+        def _add_entry(ref: dict) -> str | None:
+            ref["generation"] = "F2"
+            ref["cited_by"] = [f1_citekey]
+            ref["_source_pdf"] = pdf_path.name
+            ref = normalize_entry(ref)
+            authors = ref.get("author", [])
+            year = _extract_year(ref.get("date", ""))
+            existing = self._find_duplicate(ref)
+            if existing == f1_citekey:
+                return None  # the paper's own entry (a self-reference in its header or list)
+            if existing:
+                self._merge_into(existing, ref)
+                ck = existing
+            else:
+                ck = self._new_citekey(authors, year, editors=ref.get("editor", []))
+                ref["citekey"] = ck
+                self.bibliography[ck] = ref
+                if llm_config and llm_config.get("_email"):
+                    _enrich_entry(ref, email=llm_config["_email"])
+            if authors and year:
+                linked_keys.add((_norm_author(authors[0].get("family", "")), year))
+            return ck
+
+        # GROBID reference list
+        for ref in grobid_refs:
+            ref = dict(ref)
+            if not _is_reconstructible(normalize_entry(dict(ref, generation="F2"))):
+                continue
+            ck = _add_entry(ref)
+            gid = ref.get("_grobid_id", "")
+            if gid and ck:
+                self.grobid_map[(pdf_path.name, gid)] = ck
+
+        # Entries from footnotes, the re-parse and the page scan
+        for rich in det.get("rich_entries", []):
+            if not rich.get("_resolution_method"):
+                continue
+            if not rich.get("author") or not _extract_year(rich.get("date", "")):
+                continue
+            _add_entry(dict(rich))
+
+        # Author-year citations not covered by one of this paper's entries
+        unmatched, ambiguous = [], []
+        for author, year, info in det.get("citations", []):
+            if (author, year[:4]) in linked_keys:
+                continue
+            cands = self._candidates_by_author_year(author, year)
+            cands = [c for c in cands if c != f1_citekey]
+            if len(cands) == 1:
+                self._add_cited_by(cands[0], f1_citekey)
+            elif len(cands) > 1:
+                ambiguous.append({"author": info.get("author", author), "year": year, "candidates": cands})
+            else:
+                unmatched.append({"author": info.get("author", author), "year": year,
+                                  "methods": info.get("methods", []), "contexts": info.get("contexts", [])})
+
+        self.processed_papers[pdf_path.name] = {
+            "header": header,
+            "references": grobid_refs,
+            "paragraphs": paragraphs,
+            "source_pdf": pdf_path.name,
+            "language": ex.get("language", ""),
+            "citekey": f1_citekey,
+            "grobid_id_to_citekey": {gid: ck for (pdf, gid), ck in self.grobid_map.items() if pdf == pdf_path.name},
+            "detection": det.get("method_counts", {}),
+            "completeness": det.get("completeness", {}),
+            "pages_ocr": ex.get("pages_ocr", []),
+            "unmatched": unmatched,
+            "ambiguous": ambiguous,
+        }
         return True, ""
+
+    def resolve_unmatched(self, llm_config: dict | None = None) -> dict:
+        """
+        After all papers are integrated, match each paper's unmatched
+        author-year citations against the whole bibliography, so a work whose
+        only full reference sits in a paper processed later is still found.
+        One candidate gives an edge; several are recorded as ambiguous. A
+        citation with no candidate becomes an author-year stub entry only
+        when two or more detection methods found it (one method alone is too
+        often a place name, a radiocarbon date or a word read as a name);
+        otherwise it stays recorded as unmatched.
+        """
+        counts = {"edges": 0, "ambiguous": 0, "stubs": 0, "unmatched": 0}
+        for pdf_name in sorted(self.processed_papers):
+            paper = self.processed_papers[pdf_name]
+            citer = paper.get("citekey")
+            if not citer:
+                continue
+            still = []
+            for u in paper.get("unmatched", []):
+                cands = [c for c in self._candidates_by_author_year(_norm_author(u["author"]), u["year"])
+                         if c != citer]
+                if len(cands) == 1:
+                    self._add_cited_by(cands[0], citer)
+                    counts["edges"] += 1
+                elif len(cands) > 1:
+                    paper.setdefault("ambiguous", []).append({**u, "candidates": cands})
+                    counts["ambiguous"] += 1
+                elif len(u.get("methods", [])) >= 2:
+                    stub = normalize_entry({
+                        "author": [{"family": u["author"], "given": ""}], "date": u["year"][:4],
+                        "year": u["year"][:4], "title": "", "entry_type": "misc", "generation": "F2",
+                        "cited_by": [citer], "_source_pdf": pdf_name,
+                        "_resolution_method": "stub", "_detection_methods": u.get("methods", []),
+                    })
+                    ck = self._new_citekey(stub["author"], stub["year"])
+                    stub["citekey"] = ck
+                    self.bibliography[ck] = stub
+                    counts["stubs"] += 1
+                else:
+                    still.append(u)
+                    counts["unmatched"] += 1
+            paper["unmatched"] = still
+        logger.info("Unmatched citations: %d edges added, %d ambiguous, %d stubs, %d left unmatched.",
+                    counts["edges"], counts["ambiguous"], counts["stubs"], counts["unmatched"])
+        return counts
 
     # =========================================================================
     # Matching and deduplication
@@ -1064,8 +922,11 @@ class CitationGraph:
                     r_fam = _norm_author(ref_authors[0].get("family", ""))
                     e_fam = _norm_author(ex_authors[0].get("family", ""))
                     if r_fam and e_fam and r_fam == e_fam:
-                        if ref_title and ex_title and _token_overlap(ref_title, ex_title) >= 0.6:
-                            return ck
+                        if ref_title and ex_title:
+                            # Both titled: the titles decide. Two different
+                            # titles are two works (1994a, 1994b).
+                            if _token_overlap(ref_title, ex_title) >= 0.6:
+                                return ck
                         elif ref_title or ex_title:
                             # Exactly one side has a title — safe to auto-merge.
                             # This covers the case where a Method 6 or enriched entry has a
@@ -1095,8 +956,9 @@ class CitationGraph:
                         if ex_fam_translit and ref_fam_translit == ex_fam_translit:
                             # Same transliterated author + year: flag as cross-script candidate
                             # and merge if titles also match or both lack titles
-                            if ref_title and ex_title and _token_overlap(ref_title, ex_title) >= 0.5:
-                                return ck
+                            if ref_title and ex_title:
+                                if _token_overlap(ref_title, ex_title) >= 0.5:
+                                    return ck
                             elif ref_title or ex_title:
                                 # Exactly one side has a title — safe to auto-merge, same
                                 # reasoning as Strategy 3 above.
@@ -1150,8 +1012,51 @@ class CitationGraph:
                 return ck
         return None
 
+    def _new_citekey(self, authors, year, editors=None) -> str:
+        """generate_citekey, skipping keys already in the bibliography (seed
+        bibliography citekeys are not in the registry)."""
+        while True:
+            ck = generate_citekey(authors, year, editors=editors)
+            if ck not in self.bibliography:
+                return ck
+
+    def _candidates_by_author_year(self, author_norm: str, year: str) -> list[str]:
+        """
+        Every live entry whose first author and year match (same rules as
+        _find_by_author_year), in citekey order. Several candidates mean the
+        author published more than one work that year, and the citation alone
+        cannot say which.
+        """
+        year4 = year[:4]
+        out = []
+        for ck in sorted(self.bibliography):
+            entry = self.bibliography[ck]
+            if entry.get("_deleted") or entry.get("year", "") != year4 or entry.get("generation") == "P":
+                continue
+            ex_authors = entry.get("author", [])
+            ex_norm = _norm_author(ex_authors[0].get("family", "")) if ex_authors else ""
+            if not ex_norm:
+                continue
+            if author_norm == ex_norm:
+                out.append(ck)
+                continue
+            min_len = min(len(author_norm), len(ex_norm))
+            if min_len >= 5 and author_norm[:min_len] == ex_norm[:min_len]:
+                out.append(ck)
+        # several stubs or near-copies of one work are one candidate when a
+        # titled entry exists: prefer entries with a title
+        titled = [ck for ck in out if (self.bibliography[ck].get("title") or "").strip()]
+        return titled or out
+
     def _match_to_existing(self, header: dict, pdf_name: str) -> str | None:
-        """Match an F1 paper's header to an existing bibliography entry."""
+        """Match an F1 paper to its bibliography entry.
+
+        When the --link-pdfs stage has run, its content-based link decides
+        (output/pdf_links.csv); filenames and headers are not used.
+        """
+        if self.pdf_links is not None:
+            ck = self.pdf_links.get(pdf_name)
+            return ck if ck in self.bibliography else None
         # Tier 0: Zotero CSV — verify match against header author+year
         if self.zotero_map:
             from .zotero_csv import match_pdf_to_bibliography
@@ -1256,6 +1161,35 @@ class CitationGraph:
 # =============================================================================
 # Module-level helpers
 # =============================================================================
+
+_ZOTERO_TYPES = {
+    "journalArticle": "article", "bookSection": "incollection", "book": "book",
+    "thesis": "thesis", "report": "report", "conferencePaper": "inproceedings",
+}
+
+
+def _seed_row_to_entry(row: dict, seed_citekey: str | None, seed_pdf: str) -> dict:
+    """One row of the seed bibliography file as an F1 bibliography entry."""
+    etype = _ZOTERO_TYPES.get(row.get("entry_type", ""), row.get("entry_type") or "misc")
+    entry = {
+        "citekey": row["citekey"],
+        "entry_type": etype,
+        "title": row.get("title", ""),
+        "author": row.get("author", []),
+        "date": row.get("date", ""),
+        "year": row.get("year", ""),
+        "doi": row.get("doi", ""),
+        "pages": row.get("pages", ""),
+        "generation": "F1",
+        "cited_by": [seed_citekey] if seed_citekey else [],
+        "_source_pdf": seed_pdf,
+        "_resolution_method": "seed_bibliography",
+    }
+    venue = row.get("venue", "")
+    if venue:
+        entry["journaltitle" if etype == "article" else "booktitle"] = venue
+    return normalize_entry(entry)
+
 
 def _extract_year(date_str: str) -> str:
     """Delegates to utils.extract_year."""

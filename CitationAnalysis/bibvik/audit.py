@@ -133,10 +133,14 @@ def _compute_completeness(bib: dict) -> dict:
     For each detection method, count entries missing each required field.
     Returns a dict suitable for table rendering.
     """
-    methods = ["grobid", "llm_bib_reparse", "llm_from_footnote", "crossref", "other"]
+    methods = ["seed_bibliography", "grobid", "llm_bib_reparse", "llm_from_footnote", "llm_page_scan",
+               "crossref", "stub", "other"]
     method_labels = {
+        "seed_bibliography": "Seed bibliography file",
         "grobid":           "GROBID",
         "llm_bib_reparse":  "Method 6",
+        "llm_page_scan":    "Method 7",
+        "stub":             "Author-year stub",
         "llm_from_footnote":"Footnote extraction",
         "crossref":         "CrossRef",
         "other":            "Other / unknown",
@@ -246,15 +250,27 @@ def _compute_coverage(bib: dict, processed_papers: dict) -> list[dict]:
         if pdf_name not in paper_counts:
             paper_counts[pdf_name] = {"name": pdf_name, "count": 0, "methods": set()}
 
-    result = [
-        {
+    def _completeness(pdf_name):
+        c = (processed_papers.get(pdf_name) or {}).get("completeness") or {}
+        ps = c.get("page_scan") or {}
+        return c.get("intext_coverage"), ps.get("short_coverage"), len((processed_papers.get(pdf_name) or {}).get("unmatched", []))
+
+    result = []
+    for v in paper_counts.values():
+        intext, short, n_unmatched = _completeness(v["name"])
+        result.append({
             "name": v["name"].replace(".pdf", ""),
             "count": v["count"],
             "methods": ", ".join(sorted(v["methods"])) or "—",
-        }
-        for v in paper_counts.values()
-    ]
-    result.sort(key=lambda x: x["count"])
+            "intext_coverage": intext,
+            "short_coverage": short,
+            "unmatched": n_unmatched,
+        })
+    # lowest coverage first: the share of a paper's own in-text citations
+    # that its extracted entries account for is the direct measure of a
+    # missed or broken reference list; papers without a measure follow,
+    # sorted by count
+    result.sort(key=lambda x: (x["intext_coverage"] is None, x["intext_coverage"] or 0, x["count"]))
     return result
 
 
@@ -267,13 +283,17 @@ def _compute_provenance(bib: dict) -> dict:
         None:               "GROBID (unresolved)",
         "":                 "GROBID (unresolved)",
         "crossref":         "CrossRef",
+        "seed_bibliography": "Seed bibliography file",
         "llm_bib_reparse":  "Method 6",
+        "llm_page_scan":    "Method 7",
         "llm_from_footnote":"Footnote extraction",
         "llm_from_context": "Citation context",
+        "stub":             "Author-year stub",
     }
     generations = ["P", "F1", "F2"]
     methods_order = [
-        None, "crossref", "llm_bib_reparse", "llm_from_footnote", "llm_from_context"
+        None, "seed_bibliography", "crossref", "llm_bib_reparse", "llm_page_scan",
+        "llm_from_footnote", "llm_from_context", "stub",
     ]
 
     data: dict = {m: {g: 0 for g in generations} for m in methods_order}
@@ -538,7 +558,10 @@ def _method_label(entry: dict) -> str:
     m = entry.get("_resolution_method") or ""
     labels = {
         "crossref":          "CrossRef",
+        "seed_bibliography": "Seed file",
         "llm_bib_reparse":   "Method 6",
+        "llm_page_scan":     "Method 7",
+        "stub":              "Stub",
         "llm_from_footnote": "Footnote",
         "llm_from_context":  "Context",
     }
@@ -686,10 +709,13 @@ def _render_html(
         cov_rows += f"""<tr>
   <td>{_h(row["name"])}</td>
   <td class="num">{row["count"]}</td>
+  <td class="num">{"—" if row["intext_coverage"] is None else f'{row["intext_coverage"]:.2f}'}</td>
+  <td class="num">{"—" if row["short_coverage"] is None else f'{row["short_coverage"]:.2f}'}</td>
+  <td class="num">{row["unmatched"]}</td>
   <td>{_h(row["methods"])}</td>
 </tr>"""
     coverage_table = f"""<table>
-<thead><tr><th>Paper</th><th class="num">Citations extracted</th><th>Methods used</th></tr></thead>
+<thead><tr><th>Paper</th><th class="num">Entries</th><th class="num">In-text coverage</th><th class="num">Short-reference coverage</th><th class="num">Unmatched citations</th><th>Methods used</th></tr></thead>
 <tbody>{cov_rows}</tbody>
 </table>"""
 
@@ -765,9 +791,10 @@ factually incorrect record.</p>
 {dup_details}
 
 <h2>4. Coverage</h2>
-<p>Papers with the fewest citations extracted. Low counts may indicate a
-bibliography the pipeline failed to process — check whether the paper has
-a substantive reference list that should have been extracted.</p>
+<p>The 20 papers with the lowest in-text coverage: the share of the paper's
+own in-text citations (Methods 2–4) that its extracted entries account for.
+Short-reference coverage is the same measure for footnote papers (Method 7).
+Low values point to a reference list the pipeline missed or broke.</p>
 
 {coverage_table}
 

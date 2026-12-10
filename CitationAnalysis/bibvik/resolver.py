@@ -33,7 +33,7 @@ from typing import Any
 import requests
 from unidecode import unidecode
 
-from .utils import extract_year, norm_author
+from .utils import extract_year, norm_author, llm_request, parse_llm_json, llm_settings
 
 logger = logging.getLogger(__name__)
 
@@ -68,8 +68,13 @@ def resolve_citations(
         year     = info.get("year", key[1])
         contexts = info.get("contexts", [])
 
-        # LLM resolution — only attempted when contexts are available
-        if llm_config and contexts:
+        # LLM resolution infers a title from the citation's context. It is off
+        # unless llm.resolver_infer_titles is true: an inferred title is a
+        # guess, and guesses entered the graph as works (see Decision_log,
+        # 2026-12-10). Without it the citation is kept as an author-year stub,
+        # which graph.py matches against the whole bibliography after all
+        # papers are read.
+        if llm_config and contexts and llm_config.get("resolver_infer_titles", False):
             record = _try_llm(author, year, contexts, llm_config)
             if record:
                 resolved.append(record)
@@ -113,10 +118,7 @@ def _try_llm(
     llm_config: dict,
 ) -> dict | None:
     """Ask the LLM to infer bibliographic metadata from citation contexts."""
-    base_url = llm_config.get("base_url", "http://localhost:11434")
-    model    = llm_config.get("model", "qwen2.5:7b")
-    timeout  = llm_config.get("timeout", 120)
-    backend  = llm_config.get("backend", "ollama")
+    st = llm_settings(llm_config)
 
     ctx_text = "\n---\n".join(contexts[:3])
     prompt = _LLM_RESOLVE_PROMPT.format(
@@ -124,51 +126,10 @@ def _try_llm(
     )
 
     try:
-        if backend == "llama_server":
-            resp = requests.post(
-                f"{base_url}/v1/chat/completions",
-                json={
-                    "model": model,
-                    "messages": [{"role": "user", "content": prompt}],
-                    "stream": False,
-                    "temperature": 0.2,
-                    "max_tokens": 512,
-                },
-                timeout=timeout,
-            )
-            if resp.status_code != 200:
-                return None
-            choices = resp.json().get("choices", [])
-            raw = choices[0].get("message", {}).get("content", "").strip() if choices else ""
-        else:
-            resp = requests.post(
-                f"{base_url}/api/generate",
-                json={
-                    "model": model,
-                    "prompt": prompt,
-                    "stream": False,
-                    "think": False,
-                    "options": {"temperature": 0.2, "num_predict": 512},
-                },
-                timeout=timeout,
-            )
-            if resp.status_code != 200:
-                return None
-            raw = resp.json().get("response", "").strip()
-
-        raw = re.sub(r"<think>[\s\S]*?</think>", "", raw).strip()
-
-        # Parse JSON object
-        parsed = None
-        try:
-            parsed = json.loads(raw)
-        except json.JSONDecodeError:
-            m = re.search(r"\{[\s\S]*\}", raw)
-            if m:
-                try:
-                    parsed = json.loads(m.group(0))
-                except json.JSONDecodeError:
-                    pass
+        answer = llm_request(prompt, st["base_url"], st["model"], backend=st["backend"],
+                             timeout=st["timeout"], max_tokens=512,
+                             temperature=st["temperature"], seed=st["seed"])
+        parsed = parse_llm_json(answer, dict)
 
         if not parsed or not isinstance(parsed, dict):
             return None

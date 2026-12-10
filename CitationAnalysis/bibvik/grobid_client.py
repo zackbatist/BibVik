@@ -31,11 +31,14 @@ the marker [NO_BLOCKS], meaning it found no text to process.
 
 When this happens, process_fulltext() automatically:
   1. Detects the [NO_BLOCKS] marker in the response.
-  2. Runs ocrmypdf on the original PDF, writing output to a temporary file.
-  3. Moves the original to output/ocr/originals/<filename> as a backup.
-  4. Moves the OCR'd version into the original's place under the original name.
-  5. Retries the GROBID request with the now-replaced file.
-  6. Reports the outcome (success or persistent failure) at INFO level.
+  2. Runs ocrmypdf (pagetext.run_ocr) into output/ocr/<filename>. The
+     original PDF is never changed.
+  3. Retries the GROBID request with the OCR copy.
+  4. Reports the outcome (success or persistent failure) at INFO level.
+
+Most scanned or garbled PDFs never reach this fallback: Stage 2 reads each
+PDF's page text first (pagetext.py), OCRs it when the text fails its checks,
+and sends the OCR copy to GROBID.
 
 Alternate OCR fallback (pdftoppm + Tesseract)
 ----------------------------------------------
@@ -70,10 +73,11 @@ This requires pdftoppm (from poppler) and tesseract on PATH:
     apt install poppler-utils tesseract-ocr tesseract-ocr-nor tesseract-ocr-swe
     brew install poppler tesseract
 
-The original is preserved in output/ocr/originals/ as with the ocrmypdf path.
+The original PDF is never changed; the result is output/ocr/<stem>.pdftoppm_ocr.pdf.
 """
 
 import logging
+import re
 import shutil
 import subprocess
 import tempfile
@@ -124,6 +128,8 @@ class GrobidClient:
         self.base_url       = base_url.rstrip("/")
         self.timeout        = timeout
         self.ocr_dir        = Path(ocr_dir) if ocr_dir else Path("output/ocr")
+        # ocr section of config.yaml (command, languages); set by CitationGraph
+        self.ocr_config: dict = {}
         self.container_name = container_name
         # Set by _submit_to_grobid when [BAD_INPUT_DATA] is detected,
         # so process_fulltext() knows to attempt the pdftoppm+Tesseract fallback.
@@ -319,7 +325,7 @@ class GrobidClient:
 
         # ocrmypdf failed or produced no text — try pdftoppm+Tesseract
         logger.info("Attempting pdftoppm+Tesseract fallback for %s", pdf_path.name)
-        alt_pdf = self._run_pdftoppm_tesseract(pdf_path)
+        alt_pdf = self._run_pdftoppm_tesseract(pdf_path, self.ocr_dir)
         if alt_pdf is None:
             logger.error("pdftoppm+Tesseract fallback failed for %s — skipping.", pdf_path.name)
             return None
@@ -455,8 +461,11 @@ class GrobidClient:
         characters exceeds the threshold, we conclude font encoding has failed
         and attempt alternate OCR.
         """
-        # Sample the first 5000 chars to avoid scanning huge TEI files
-        sample = tei_xml[:5000]
+        # Sample the body text, not the TEI header: the header (title,
+        # authors, often in a normal font) would dilute a garbled body.
+        body_at = tei_xml.find("<body")
+        start = body_at if body_at >= 0 else 0
+        sample = re.sub(r"<[^>]+>", "", tei_xml[start:start + 40000])
         if not sample:
             return False
         private_use = sum(1 for c in sample if '\uE000' <= c <= '\uF8FF')
@@ -478,8 +487,6 @@ class GrobidClient:
 
         Returns the path to the OCR'd PDF on success, or None on failure.
         """
-        backup_dir = ocr_dir / "originals"
-        backup_path = backup_dir / pdf_path.name
         alt_tag = pdf_path.stem + ".pdftoppm_ocr.pdf"
         alt_path = ocr_dir / alt_tag
 
@@ -594,111 +601,26 @@ class GrobidClient:
         )
         return alt_path
 
-    @staticmethod
-    def _run_ocr(pdf_path: Path, ocr_dir: Path) -> "Path | None":
+    def _run_ocr(self, pdf_path: Path, ocr_dir: Path) -> "Path | None":
         """
-        Run ocrmypdf on pdf_path and write the result back to the original path.
-
-        The original is moved to ocr_dir/originals/<filename> before being
-        replaced, so it can be recovered if needed. If a backup already exists
-        (from a previous run), the original is assumed to have already been
-        replaced and the current file at pdf_path is used directly.
-
-        Returns pdf_path on success (now pointing to the OCR'd version), or
-        None if ocrmypdf failed or is not installed.
+        OCR pdf_path into ocr_dir/<filename> with pagetext.run_ocr (local
+        ocrmypdf, or the command in the ocr section of config.yaml). The
+        original PDF is never changed. An OCR copy from an earlier run is
+        reused. Returns the copy's path, or None if OCR failed.
         """
-        backup_dir = ocr_dir / "originals"
-        backup_path = backup_dir / pdf_path.name
-
-        if backup_path.exists():
-            # Already processed on a previous run — pdf_path is already OCR'd.
-            logger.debug("OCR backup already exists, reusing current file: %s", pdf_path.name)
-            return pdf_path
-
-        if not shutil.which("ocrmypdf"):
-            logger.error(
-                "ocrmypdf is not installed or not on PATH. "
-                "Install it with: pip install ocrmypdf  (or brew/apt install ocrmypdf). "
-                "Cannot apply OCR fallback for %s.",
-                pdf_path.name,
-            )
-            return None
-
-        logger.info(
-            "Scanned PDF detected (no text layer): %s — running OCR...",
-            pdf_path.name,
-        )
-
-        # Write OCR output to a temporary file first so we never leave
-        # pdf_path in a half-written state if something goes wrong.
-        tmp_path = pdf_path.with_suffix(".ocr_tmp.pdf")
-
-        # --skip-text: don't fail on pages that already have some text
-        #   (some PDFs are mixed: scanned body with a text-layer title page)
-        # --rotate-pages: auto-correct page orientation, common in scanned PDFs
-        # --deskew: straighten skewed pages before recognition
-        # --output-type pdf: plain PDF, not PDF/A (simpler, no colour profile needed)
-        # --quiet: suppress progress output; errors still go to stderr
-        cmd = [
-            "ocrmypdf",
-            "--skip-text",
-            "--rotate-pages",
-            "--deskew",
-            "--output-type", "pdf",
-            "--quiet",
-            str(pdf_path),
-            str(tmp_path),
-        ]
-
+        from .pagetext import run_ocr
+        out = ocr_dir / pdf_path.name
+        if out.exists():
+            return out
+        ocr_dir.mkdir(parents=True, exist_ok=True)
+        src = ocr_dir / f"_in_{pdf_path.name}"
+        shutil.copy2(pdf_path, src)
+        logger.info("No text layer in %s; running OCR into %s", pdf_path.name, ocr_dir)
         try:
-            result = subprocess.run(
-                cmd,
-                capture_output=True,
-                text=True,
-                timeout=300,
-            )
-        except subprocess.TimeoutExpired:
-            logger.error("ocrmypdf timed out after 300s for %s.", pdf_path.name)
-            tmp_path.unlink(missing_ok=True)
-            return None
-        except FileNotFoundError:
-            logger.error("ocrmypdf not found on PATH for %s.", pdf_path.name)
-            return None
-
-        if result.returncode not in (0, 5):
-            logger.error(
-                "ocrmypdf failed (exit %d) for %s:\n%s",
-                result.returncode,
-                pdf_path.name,
-                (result.stderr or result.stdout or "(no output)").strip()[:500],
-            )
-            tmp_path.unlink(missing_ok=True)
-            return None
-
-        if not tmp_path.exists():
-            logger.error("ocrmypdf produced no output for %s.", pdf_path.name)
-            return None
-
-        # Back up the original, then replace it with the OCR'd version.
-        # Use Path.rename() rather than shutil.move() — on POSIX, rename() is
-        # atomic when source and destination are on the same filesystem, closing
-        # the window where pdf_path could be empty if the process is interrupted
-        # between the two operations. shutil.move() is used as a fallback for
-        # the backup step only, in case the Zotero directory and output/ are on
-        # different volumes (cross-device rename raises OSError).
-        backup_dir.mkdir(parents=True, exist_ok=True)
-        try:
-            pdf_path.rename(backup_path)
-        except OSError:
-            # Cross-device move — not atomic, but unavoidable in this case.
-            shutil.move(str(pdf_path), str(backup_path))
-        tmp_path.rename(pdf_path)  # same directory, always atomic
-
-        logger.info(
-            "OCR complete: %s (original backed up to output/ocr/originals/)",
-            pdf_path.name,
-        )
-        return pdf_path
+            ok = run_ocr(src, out, self.ocr_config)
+        finally:
+            src.unlink(missing_ok=True)
+        return out if ok else None
 
     # =========================================================================
     # Reference-only processing

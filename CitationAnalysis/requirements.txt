@@ -32,6 +32,17 @@ tqdm>=4.66.0
 # closely related Scandinavian languages, better short-text performance.
 lingua-language-detector>=2.0.0
 
+# Page text and page images of PDFs (pagetext.py: per-page text checks, OCR
+# page swaps, the text the linker and Method 7 read)
+pymupdf>=1.24.0
+
+# Fuzzy title matching in the PDF linker (linker.py)
+rapidfuzz>=3.6.0
+
+# One-to-one assignment of PDFs to seed bibliography entries (linker.py)
+scipy>=1.11.0
+numpy>=1.26.0
+
 # ---------------------------------------------------------------------------
 # Optional: OCR support
 # ---------------------------------------------------------------------------

@@ -20,6 +20,8 @@ import logging
 import re
 from pathlib import Path
 
+from .utils import llm_request, parse_llm_json, llm_settings
+
 logger = logging.getLogger(__name__)
 
 
@@ -85,8 +87,6 @@ _LLM_AUTHOR_RECOVERY = (
 
 
 def recover_authors_from_raw(bib: dict, llm_config: dict | None = None) -> int:
-    import json as _json
-    import requests
     if not llm_config:
         return 0
     count = 0
@@ -102,24 +102,11 @@ def recover_authors_from_raw(bib: dict, llm_config: dict | None = None) -> int:
             continue
         prompt = _LLM_AUTHOR_RECOVERY.format(raw=raw)
         try:
-            base_url = llm_config.get("base_url", "http://localhost:11434")
-            model    = llm_config.get("model", "qwen2.5:7b")
-            timeout  = llm_config.get("timeout", 60)
-            backend  = llm_config.get("backend", "ollama")
-            if backend == "ollama":
-                resp = requests.post(f"{base_url}/api/generate",
-                    json={"model": model, "prompt": prompt, "stream": False,
-                          "think": False, "options": {"temperature": 0.0, "num_predict": 200}},
-                    timeout=timeout)
-                raw_resp = resp.json().get("response", "").strip()
-            else:
-                resp = requests.post(f"{base_url}/v1/chat/completions",
-                    json={"model": model, "messages": [{"role": "user", "content": prompt}],
-                          "stream": False, "temperature": 0.0, "max_tokens": 200},
-                    timeout=timeout)
-                raw_resp = resp.json()["choices"][0]["message"]["content"].strip()
-            raw_resp = re.sub(r"^```(?:json)?\s*|\s*```$", "", raw_resp, flags=re.MULTILINE).strip()
-            authors = _json.loads(raw_resp)
+            st = llm_settings(llm_config)
+            answer = llm_request(prompt, st["base_url"], st["model"], backend=st["backend"],
+                                 timeout=st["timeout"], max_tokens=200,
+                                 temperature=st["temperature"], seed=st["seed"])
+            authors = parse_llm_json(answer, list)
             if isinstance(authors, list) and authors:
                 valid = [a for a in authors if isinstance(a, dict) and a.get("family", "").strip()]
                 if valid:
@@ -148,7 +135,6 @@ _LLM_TITLE_RECOVERY = (
 
 
 def recover_titles_from_raw(bib: dict, llm_config: dict | None = None) -> int:
-    import requests
     if not llm_config:
         return 0
     count = 0
@@ -162,22 +148,10 @@ def recover_titles_from_raw(bib: dict, llm_config: dict | None = None) -> int:
             continue
         prompt = _LLM_TITLE_RECOVERY.format(raw=raw)
         try:
-            base_url = llm_config.get("base_url", "http://localhost:11434")
-            model    = llm_config.get("model", "qwen2.5:7b")
-            timeout  = llm_config.get("timeout", 60)
-            backend  = llm_config.get("backend", "ollama")
-            if backend == "ollama":
-                resp = requests.post(f"{base_url}/api/generate",
-                    json={"model": model, "prompt": prompt, "stream": False,
-                          "think": False, "options": {"temperature": 0.0, "num_predict": 100}},
-                    timeout=timeout)
-                title = resp.json().get("response", "").strip()
-            else:
-                resp = requests.post(f"{base_url}/v1/chat/completions",
-                    json={"model": model, "messages": [{"role": "user", "content": prompt}],
-                          "stream": False, "temperature": 0.0, "max_tokens": 100},
-                    timeout=timeout)
-                title = resp.json()["choices"][0]["message"]["content"].strip()
+            st = llm_settings(llm_config)
+            title = llm_request(prompt, st["base_url"], st["model"], backend=st["backend"],
+                                timeout=st["timeout"], max_tokens=100,
+                                temperature=st["temperature"], seed=st["seed"]) or ""
             title = title.strip('"\'').strip()
             if title and len(title) > 3:
                 entry["title"] = title
