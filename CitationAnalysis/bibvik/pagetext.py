@@ -109,6 +109,10 @@ def _read_pages(pdf_path: Path) -> list[tuple[str, bool]]:
     return out
 
 
+# OCR languages in use; narrowed to the installed ones after the first failure
+_LANGS: str | None = None
+
+
 def run_ocr(in_pdf: Path, out_pdf: Path, ocr_config: dict) -> bool:
     """
     OCR in_pdf into out_pdf with ocrmypdf --force-ocr, either installed
@@ -118,31 +122,51 @@ def run_ocr(in_pdf: Path, out_pdf: Path, ocr_config: dict) -> bool:
     "docker run --rm --user {uid}:{gid} -v {dir}:/w jbarlow83/ocrmypdf").
     """
     import os
-    langs = ocr_config.get("languages", "eng")
-    args = ["--force-ocr", "--output-type", "pdf", "--optimize", "0", "-q", "-l", langs]
+    global _LANGS
+    if _LANGS is None:
+        _LANGS = ocr_config.get("languages", "eng")
     template = ocr_config.get("command", "")
-    if template:
-        if in_pdf.parent != out_pdf.parent:
-            raise ValueError("run_ocr: input and output must share a folder")
-        cmd = shlex.split(template.format(dir=str(in_pdf.parent), uid=os.getuid(), gid=os.getgid()))
-        cmd += args + [f"/w/{in_pdf.name}", f"/w/{out_pdf.name}"]
-    else:
-        if not shutil.which("ocrmypdf"):
-            logger.error("ocrmypdf not found and ocr.command not set; cannot OCR %s", in_pdf.name)
-            return False
-        cmd = ["ocrmypdf"] + args + [str(in_pdf), str(out_pdf)]
-    try:
-        r = subprocess.run(cmd, capture_output=True, text=True, timeout=ocr_config.get("timeout", 1800))
-    except (subprocess.TimeoutExpired, FileNotFoundError) as e:
-        logger.error("OCR failed for %s: %s", in_pdf.name, e)
+    if template and in_pdf.parent != out_pdf.parent:
+        raise ValueError("run_ocr: input and output must share a folder")
+    if not template and not shutil.which("ocrmypdf"):
+        logger.error("ocrmypdf not found and ocr.command not set; cannot OCR %s", in_pdf.name)
         return False
+
+    def _cmd(langs):
+        args = ["--force-ocr", "--output-type", "pdf", "--optimize", "0", "-q", "-l", langs]
+        if template:
+            return (shlex.split(template.format(dir=str(in_pdf.parent), uid=os.getuid(), gid=os.getgid()))
+                    + args + [f"/w/{in_pdf.name}", f"/w/{out_pdf.name}"])
+        return ["ocrmypdf"] + args + [str(in_pdf), str(out_pdf)]
+
+    while True:
+        try:
+            r = subprocess.run(_cmd(_LANGS), capture_output=True, text=True,
+                               timeout=ocr_config.get("timeout", 1800))
+        except (subprocess.TimeoutExpired, FileNotFoundError) as e:
+            logger.error("OCR failed for %s: %s", in_pdf.name, e)
+            return False
+        # exit 3: a requested language is not installed. Fall back to the
+        # installed ones named in ocrmypdf's message, else English, once.
+        if r.returncode == 3 and "language" in (r.stdout + r.stderr).lower() and _LANGS != "eng":
+            missing = set(re.findall(r"\b([a-z]{3}(?:_[a-z]+)?)\b", (r.stdout + r.stderr).split("installed")[0]))
+            keep = [l for l in _LANGS.split("+") if l not in missing] or ["eng"]
+            if "+".join(keep) == _LANGS:
+                keep = ["eng"]
+            logger.warning("OCR languages %s not all installed; using %s. Install the Tesseract "
+                           "language packs (or use an image that has them) to OCR with all of them.",
+                           _LANGS, "+".join(keep))
+            _LANGS = "+".join(keep)
+            continue
+        break
     if r.returncode not in (0, 6) or not out_pdf.exists():
         logger.error("OCR failed for %s (exit %d): %s", in_pdf.name, r.returncode, (r.stderr or "")[-300:])
         return False
     return True
 
 
-def _ocr_page(pdf_path: Path, index: int, rotation: int, ocr_config: dict) -> str:
+def _ocr_page(pdf_path: Path, index: int, rotation: int, ocr_config: dict) -> str | None:
+    """OCR text of one page at a rotation, or None when OCR failed."""
     import pymupdf
     with tempfile.TemporaryDirectory() as tmp:
         tmp = Path(tmp)
@@ -153,7 +177,7 @@ def _ocr_page(pdf_path: Path, index: int, rotation: int, ocr_config: dict) -> st
             one[0].set_rotation((one[0].rotation + rotation) % 360)
             one.save(src)
         if not run_ocr(src, dst, ocr_config):
-            return ""
+            return None
         with pymupdf.open(dst) as d:
             return d[0].get_text(clip=pymupdf.INFINITE_RECT())
 
@@ -178,6 +202,7 @@ def page_texts(pdf_path: str | Path, output_dir: str | Path, ocr_config: dict | 
     n_fail = sum(c["fails"] for c in checks)
     result = {"source": pdf_path.name, "pages": texts, "checks": checks, "ocr_pdf": None,
               "pages_ocr": [], "missing_digit_traces": missing_digits}
+    ocr_failed = False
 
     if ocr_config.get("enabled", True) and (missing_digits >= 3 or n_fail > 0.3 * max(len(pages), 1)):
         # OCR the whole paper into a copy; GROBID reads this copy too
@@ -186,7 +211,9 @@ def page_texts(pdf_path: str | Path, output_dir: str | Path, ocr_config: dict | 
         with tempfile.TemporaryDirectory(dir=ocr_dir) as tmp:
             tmp = Path(tmp)
             shutil.copy2(pdf_path, tmp / "in.pdf")
-            if run_ocr(tmp / "in.pdf", tmp / "out.pdf", ocr_config):
+            ok = run_ocr(tmp / "in.pdf", tmp / "out.pdf", ocr_config)
+            ocr_failed |= not ok
+            if ok:
                 ocr_pdf = ocr_dir / pdf_path.name
                 shutil.move(str(tmp / "out.pdf"), str(ocr_pdf))
                 new = _read_pages(ocr_pdf)
@@ -206,6 +233,9 @@ def page_texts(pdf_path: str | Path, output_dir: str | Path, ocr_config: dict | 
             best, best_rot = texts[i], None
             for rot in (0, 180, 90, 270):
                 t = _ocr_page(pdf_path, i, rot, ocr_config)
+                if t is None:
+                    ocr_failed = True
+                    break
                 if _quality(t) > _quality(best):
                     best, best_rot = t, rot
                 if t and not _page_checks(t, True)["fails"]:
@@ -221,6 +251,8 @@ def page_texts(pdf_path: str | Path, output_dir: str | Path, ocr_config: dict | 
     result["pages_ocr"] = sorted(set(result["pages_ocr"]))
     if result["pages_ocr"]:
         logger.info("%s: OCR text used on pages %s", pdf_path.name, result["pages_ocr"])
-    cache.parent.mkdir(parents=True, exist_ok=True)
-    cache.write_text(json.dumps(result, ensure_ascii=False), encoding="utf-8")
+    # a reading with a failed OCR run is not cached, so the next run retries it
+    if not ocr_failed:
+        cache.parent.mkdir(parents=True, exist_ok=True)
+        cache.write_text(json.dumps(result, ensure_ascii=False), encoding="utf-8")
     return result
