@@ -683,7 +683,7 @@ corrections_labels <- c(
   split  = "split (single entries separated into multiple genuine works)"
 )
 
-corrections <- read_yaml(here("CitationAnalysis/corrections.yaml"))
+corrections <- read_yaml(here("CitationAnalysis/corrections_archive.yaml"))
 corrections_df <- tibble(
   action = map_chr(corrections, ~ .x$action %||% NA_character_),
   field  = map_chr(corrections, ~ .x$field %||% NA_character_)
