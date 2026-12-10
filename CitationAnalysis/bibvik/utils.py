@@ -287,6 +287,18 @@ def clean_control_chars(value):
     return value
 
 
+_llm_errors_seen: set[str] = set()
+
+
+def _llm_failed(msg: str) -> None:
+    """Log each distinct LLM failure once as a warning, so a wrong URL, model
+    name or backend shows up instead of silently empty results."""
+    short = msg[:160]
+    if short not in _llm_errors_seen:
+        _llm_errors_seen.add(short)
+        logging.getLogger(__name__).warning("LLM request failed: %s", msg)
+
+
 def llm_request(
     prompt: str,
     base_url: str,
@@ -325,6 +337,7 @@ def llm_request(
                 body["seed"] = seed
             resp = requests.post(f"{base_url}/v1/chat/completions", json=body, timeout=timeout)
             if resp.status_code != 200:
+                _llm_failed(f"{base_url}: HTTP {resp.status_code} {resp.text[:200]}")
                 return None
             choices = resp.json().get("choices", [])
             answer = choices[0].get("message", {}).get("content", "") if choices else ""
@@ -338,10 +351,11 @@ def llm_request(
                 timeout=timeout,
             )
             if resp.status_code != 200:
+                _llm_failed(f"{base_url}: HTTP {resp.status_code} {resp.text[:200]}")
                 return None
             answer = resp.json().get("response", "")
     except Exception as e:
-        logging.getLogger(__name__).debug("LLM request error: %s", e)
+        _llm_failed(f"{base_url}: {e}")
         return None
 
     answer = re.sub(r"<think>[\s\S]*?</think>", "", answer or "")

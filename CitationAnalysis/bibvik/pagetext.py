@@ -146,17 +146,21 @@ def run_ocr(in_pdf: Path, out_pdf: Path, ocr_config: dict) -> bool:
         except (subprocess.TimeoutExpired, FileNotFoundError) as e:
             logger.error("OCR failed for %s: %s", in_pdf.name, e)
             return False
-        # exit 3: a requested language is not installed. Fall back to the
-        # installed ones named in ocrmypdf's message, else English, once.
-        if r.returncode == 3 and "language" in (r.stdout + r.stderr).lower() and _LANGS != "eng":
-            missing = set(re.findall(r"\b([a-z]{3}(?:_[a-z]+)?)\b", (r.stdout + r.stderr).split("installed")[0]))
-            keep = [l for l in _LANGS.split("+") if l not in missing] or ["eng"]
-            if "+".join(keep) == _LANGS:
-                keep = ["eng"]
-            logger.warning("OCR languages %s not all installed; using %s. Install the Tesseract "
+        # exit 3: a requested language is not installed. Try each language
+        # on its own once and keep the ones that run.
+        if r.returncode == 3 and "language" in (r.stdout + r.stderr).lower() and "+" in _LANGS:
+            keep = []
+            for lang in _LANGS.split("+"):
+                t = subprocess.run(_cmd(lang), capture_output=True, text=True,
+                                   timeout=ocr_config.get("timeout", 1800))
+                if t.returncode != 3:
+                    keep.append(lang)
+            out_pdf.unlink(missing_ok=True)
+            missing = [l for l in _LANGS.split("+") if l not in keep]
+            logger.warning("OCR languages not installed: %s; using %s. Install the Tesseract "
                            "language packs (or use an image that has them) to OCR with all of them.",
-                           _LANGS, "+".join(keep))
-            _LANGS = "+".join(keep)
+                           "+".join(missing), "+".join(keep) or "eng")
+            _LANGS = "+".join(keep) or "eng"
             continue
         break
     if r.returncode not in (0, 6) or not out_pdf.exists():
