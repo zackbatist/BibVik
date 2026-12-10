@@ -639,7 +639,51 @@ class CitationGraph:
                 )
 
         self.resolve_unmatched(llm_config=llm_config)
+        self.finalize_citekeys()
         return results
+
+    def finalize_citekeys(self) -> dict[str, str]:
+        """
+        Give every work its final citekey from its own metadata (see
+        utils.assign_citekeys) and rewrite every reference to the old keys.
+        Keys from the seed bibliography file and the seed paper's own key stay
+        as they are. Run after all papers are integrated, so a key depends on
+        the set of works and never on the order they were found.
+        """
+        from .utils import assign_citekeys
+        fixed = {ck for ck, e in self.bibliography.items()
+                 if e.get("_resolution_method") == "seed_bibliography" or e.get("generation") == "P"}
+        mapping = assign_citekeys(self.bibliography, fixed=fixed)
+        changed = {o: n for o, n in mapping.items() if o != n}
+        if not changed:
+            return {}
+        ren = lambda ck: changed.get(ck, ck)
+        new_bib = {}
+        for old, e in self.bibliography.items():
+            nk = ren(old)
+            e["citekey"] = nk
+            if old != nk:
+                e.setdefault("_provisional_citekey", old)
+            e["cited_by"] = [ren(c) for c in e.get("cited_by", [])]
+            for fl in ("_titleless_duplicate_candidate", "_cross_script_duplicate_candidate",
+                       "_near_duplicate_candidate"):
+                if e.get(fl):
+                    e[fl] = [ren(c) for c in e[fl]]
+            new_bib[nk] = e
+        self.bibliography = new_bib
+        self.grobid_map = {k: ren(v) for k, v in self.grobid_map.items()}
+        self.seed_citekey = ren(self.seed_citekey) if self.seed_citekey else self.seed_citekey
+        if self.pdf_links:
+            self.pdf_links = {p: ren(c) for p, c in self.pdf_links.items()}
+        for paper in self.processed_papers.values():
+            if paper.get("citekey"):
+                paper["citekey"] = ren(paper["citekey"])
+            if paper.get("grobid_id_to_citekey"):
+                paper["grobid_id_to_citekey"] = {g: ren(c) for g, c in paper["grobid_id_to_citekey"].items()}
+            for a in paper.get("ambiguous", []):
+                a["candidates"] = [ren(c) for c in a.get("candidates", [])]
+        logger.info("Final citekeys: %d of %d works renamed", len(changed), len(self.bibliography))
+        return changed
 
     # =========================================================================
     # One F1 paper: extraction (no shared state) and integration (shared state)

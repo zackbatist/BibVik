@@ -138,6 +138,105 @@ def reset_citekey_registry():
     _citekey_registry = {}
 
 
+# Title words left out of a citekey: articles, prepositions and conjunctions
+# in the corpus languages, and the "re" of "Re-thinking". The same rule gave
+# the F1 citekeys in references.csv.
+_CITEKEY_STOPWORDS = set("""
+a an the of in on at to for from with by and or re
+der die das des den dem ein eine einer eines und von zu zum zur im am auf aus mit uber
+en ett et den det de i pa av och om til till af fra med for ved under over
+le la les l du un une et au aux sur dans par pour
+""".split())
+
+
+def _slug(s: str) -> str:
+    return re.sub(r"[^a-z]", "", unidecode(str(s or "")).lower())
+
+
+def citekey_parts(entry: dict) -> tuple[str, list[str]]:
+    """
+    A work's citekey base (first author's surname, or first editor's, plus
+    year) and its significant title words, in order. Words with digits and
+    stop words are left out.
+    """
+    names = entry.get("author") or []
+    if not (names and isinstance(names[0], dict) and names[0].get("family")):
+        names = entry.get("editor") or []
+    fam = _slug(names[0].get("family", "")) if names and isinstance(names[0], dict) else ""
+    year = str(entry.get("year") or entry.get("date") or "")[:4]
+    year = year if re.fullmatch(r"\d{4}", year) else "nd"
+    words = [w for w in re.findall(r"[a-z0-9]+", unidecode(str(entry.get("title") or "")).lower())
+             if w not in _CITEKEY_STOPWORDS and not re.search(r"\d", w) and len(w) > 1]
+    return (fam or "anon") + year, words
+
+
+def assign_citekeys(entries: dict[str, dict], fixed: set[str] = frozenset()) -> dict[str, str]:
+    """
+    Citekeys for a whole bibliography, from each work's own metadata:
+    surname, year and first significant title word (price2018distant). Works
+    whose keys collide get their next title word added, as many times as it
+    takes (skre2011inhabitantsorigins, skre2011inhabitantsactivities). Works
+    whose titles run out still collide, and get a, b, c in order of their
+    full titles. The keys depend only on the set of works, never on the order
+    they were found. Keys in `fixed` stay as they are.
+
+    Returns {current key: new key}.
+    """
+    taken = set(fixed)
+    parts = {ck: citekey_parts(e) for ck, e in entries.items() if ck not in fixed}
+    out = {ck: ck for ck in fixed if ck in entries}
+    # group by base; within a group extend with title words until unique
+    groups: dict[str, list[str]] = {}
+    for ck, (base, _) in parts.items():
+        groups.setdefault(base, []).append(ck)
+    for base in sorted(groups):
+        members = groups[base]
+        n = {ck: 1 for ck in members}
+        while True:
+            keys = {}
+            for ck in members:
+                words = parts[ck][1]
+                keys[ck] = base + "".join(words[:n[ck]])
+            counts: dict[str, int] = {}
+            for k in keys.values():
+                counts[k] = counts.get(k, 0) + (1 if k not in taken else 2)
+            clash = [ck for ck in members if counts[keys[ck]] > 1]
+            grow = [ck for ck in clash if n[ck] < len(parts[ck][1])]
+            if not grow:
+                break
+            for ck in grow:
+                n[ck] += 1
+        # what still collides (same title, no title, or a fixed key) gets a suffix
+        by_key: dict[str, list[str]] = {}
+        for ck in members:
+            by_key.setdefault(keys[ck], []).append(ck)
+        for k, cks in sorted(by_key.items()):
+            cks.sort(key=lambda c: (str(entries[c].get("title") or ""), json.dumps(entries[c].get("author") or [], sort_keys=True), c))
+            if len(cks) == 1 and k not in taken:
+                out[cks[0]] = k
+                taken.add(k)
+                continue
+            i = 0
+            for ck in cks:
+                while True:
+                    i += 1
+                    cand = k + _suffix(i)
+                    if cand not in taken:
+                        break
+                out[ck] = cand
+                taken.add(cand)
+    return out
+
+
+def _suffix(i: int) -> str:
+    """1 → a, 26 → z, 27 → aa."""
+    s = ""
+    while i > 0:
+        i, r = divmod(i - 1, 26)
+        s = chr(97 + r) + s
+    return s
+
+
 def generate_citekey(authors: list[dict], year: str | None, editors: list[dict] | None = None) -> str:
     """
     Generate a biblatex-style citekey with disambiguation.
