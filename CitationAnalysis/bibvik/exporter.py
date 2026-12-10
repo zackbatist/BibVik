@@ -311,6 +311,32 @@ def export_edgelist(bib: dict, output_path: Path):
     return len(edges)
 
 
+def export_edge_texts(bib: dict, output_path: Path):
+    """
+    Export every edge with the text the citing paper used for the reference
+    and how it was found: source,target,method,page,text. An edge can have
+    several rows when the paper cites the work in several places or several
+    methods found it; an edge with no recorded text has one row with empty
+    text.
+    """
+    import csv
+    rows = []
+    for ck, entry in bib.items():
+        texts = entry.get("_citations") or {}
+        for citing_ck in entry.get("cited_by", []):
+            if citing_ck not in bib:
+                continue
+            recs = texts.get(citing_ck) or [{"method": "", "text": ""}]
+            for r in recs:
+                rows.append([citing_ck, ck, r.get("method", ""), r.get("page", ""), r.get("text", "")])
+    with output_path.open("w", newline="", encoding="utf-8") as f:
+        w = csv.writer(f)
+        w.writerow(["source", "target", "method", "page", "text"])
+        w.writerows(rows)
+    logger.info("Edge texts written to %s  (%d rows)", output_path, len(rows))
+    return len(rows)
+
+
 # ── Node table CSV export ─────────────────────────────────────────────────────
 
 def export_node_table(bib: dict, output_path: Path):
@@ -392,6 +418,9 @@ def run_export(bib: dict, output_dir: Path) -> dict:
 
     n = export_node_table(export_set, output_dir / "citation_nodes.csv")
     results["nodes_csv"] = {"nodes": n}
+
+    e = export_edge_texts(export_set, output_dir / "citation_edge_texts.csv")
+    results["edge_texts"] = {"rows": e}
 
     return results
 

@@ -384,7 +384,10 @@ class CitationGraph:
 
         if seed_bibliography:
             for row in seed_bibliography:
-                self.bibliography[row["citekey"]] = _seed_row_to_entry(row, self.seed_citekey, pdf_path.name)
+                e = _seed_row_to_entry(row, self.seed_citekey, pdf_path.name)
+                if self.seed_citekey:
+                    _add_citation_text(e, self.seed_citekey, "seed_bibliography", _reference_text(e))
+                self.bibliography[row["citekey"]] = e
             for ref in grobid_refs:
                 ref = normalize_entry(dict(ref, generation="F1"))
                 match = self._find_duplicate(ref)
@@ -665,6 +668,8 @@ class CitationGraph:
             if old != nk:
                 e.setdefault("_provisional_citekey", old)
             e["cited_by"] = [ren(c) for c in e.get("cited_by", [])]
+            if e.get("_citations"):
+                e["_citations"] = {ren(c): v for c, v in e["_citations"].items()}
             for fl in ("_titleless_duplicate_candidate", "_cross_script_duplicate_candidate",
                        "_near_duplicate_candidate"):
                 if e.get(fl):
@@ -804,6 +809,9 @@ class CitationGraph:
             ref["generation"] = "F2"
             ref["cited_by"] = [f1_citekey]
             ref["_source_pdf"] = pdf_path.name
+            cite_text = _reference_text(ref)
+            cite_method = ref.get("_resolution_method") or "grobid"
+            cite_page = ref.get("_source_page")
             ref = normalize_entry(ref)
             authors = ref.get("author", [])
             year = _extract_year(ref.get("date", ""))
@@ -819,6 +827,7 @@ class CitationGraph:
                 self.bibliography[ck] = ref
                 if llm_config and llm_config.get("_email"):
                     _enrich_entry(ref, email=llm_config["_email"])
+            _add_citation_text(self.bibliography[ck], f1_citekey, cite_method, cite_text, cite_page)
             if authors and year:
                 linked_keys.add((_norm_author(authors[0].get("family", "")), year))
             return ck
@@ -850,6 +859,10 @@ class CitationGraph:
             cands = [c for c in cands if c != f1_citekey]
             if len(cands) == 1:
                 self._add_cited_by(cands[0], f1_citekey)
+                _add_citation_text(self.bibliography[cands[0]], f1_citekey,
+                                   "author-year: " + "+".join(info.get("methods", [])),
+                                   " | ".join((info.get("contexts") or [])[:2])
+                                   or f"{info.get('author', author)} {year}")
             elif len(cands) > 1:
                 ambiguous.append({"author": info.get("author", author), "year": year, "candidates": cands})
             else:
@@ -895,6 +908,9 @@ class CitationGraph:
                          if c != citer]
                 if len(cands) == 1:
                     self._add_cited_by(cands[0], citer)
+                    _add_citation_text(self.bibliography[cands[0]], citer,
+                                       "author-year, final pass: " + "+".join(u.get("methods", [])),
+                                       " | ".join((u.get("contexts") or [])[:2]) or f"{u['author']} {u['year']}")
                     counts["edges"] += 1
                 elif len(cands) > 1:
                     paper.setdefault("ambiguous", []).append({**u, "candidates": cands})
@@ -906,6 +922,8 @@ class CitationGraph:
                         "cited_by": [citer], "_source_pdf": pdf_name,
                         "_resolution_method": "stub", "_detection_methods": u.get("methods", []),
                     })
+                    _add_citation_text(stub, citer, "author-year stub: " + "+".join(u.get("methods", [])),
+                                       " | ".join((u.get("contexts") or [])[:2]) or f"{u['author']} {u['year']}")
                     ck = self._new_citekey(stub["author"], stub["year"])
                     stub["citekey"] = ck
                     self.bibliography[ck] = stub
@@ -1168,9 +1186,12 @@ class CitationGraph:
         if len(new_ref.get("author", [])) > len(existing.get("author", [])):
             existing["author"] = new_ref["author"]
 
-        # Merge cited_by
+        # Merge cited_by, with the citation texts
         for cb in new_ref.get("cited_by", []):
             self._add_cited_by(existing_ck, cb)
+        for cb, recs in (new_ref.get("_citations") or {}).items():
+            for r in recs:
+                _add_citation_text(existing, cb, r["method"], r["text"], r.get("page"))
 
         # Keep lowest generation
         gen_order = {"P": 0, "F1": 1, "F2": 2, "F3": 3}
@@ -1205,6 +1226,36 @@ class CitationGraph:
 # =============================================================================
 # Module-level helpers
 # =============================================================================
+
+def _reference_text(ref: dict) -> str:
+    """
+    The text a citing paper used for a reference: GROBID's raw reference
+    string or the footnote text when there is one, otherwise the reference
+    as the LLM read it, written out from its fields.
+    """
+    raw = (ref.get("_raw_citation") or ref.get("_source_footnote") or "").strip()
+    if raw:
+        return raw
+    names = "; ".join(f"{a.get('family', '')}, {a.get('given', '')}".strip(", ")
+                      for a in (ref.get("author") or []) if isinstance(a, dict))
+    parts = [names, f"({_extract_year(ref.get('date', '') or ref.get('year', ''))})",
+             ref.get("title", ""), ref.get("journaltitle") or ref.get("booktitle") or "",
+             ref.get("pages", "")]
+    return ". ".join(p for p in parts if p)
+
+
+def _add_citation_text(entry: dict, citer: str, method: str, text: str, page=None) -> None:
+    """Record, on the cited work, the text citer used and how it was found."""
+    recs = entry.setdefault("_citations", {}).setdefault(citer, [])
+    text = (text or "").strip()[:600]
+    for r in recs:
+        if r["text"] == text and r["method"] == method:
+            return
+    rec = {"method": method, "text": text}
+    if page:
+        rec["page"] = page
+    recs.append(rec)
+
 
 _ZOTERO_TYPES = {
     "journalArticle": "article", "bookSection": "incollection", "book": "book",
