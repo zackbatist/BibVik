@@ -302,6 +302,10 @@ class CitationGraph:
         self.grobid.ocr_config = self.ocr_config
         # {pdf filename: citekey} from the --link-pdfs stage, or None
         self.pdf_links: dict[str, str] | None = pdf_links
+        # {book pdf: [chapter citekeys]} from the --link-pdfs stage, and the
+        # references read from each book's bibliography, by chapter citekey
+        self.book_links: dict[str, list[str]] = {}
+        self.book_refs: dict[str, list[dict]] = {}
 
         self.bibliography: dict[str, dict] = {}
         self.grobid_map: dict[tuple[str, str], str] = {}
@@ -622,6 +626,9 @@ class CitationGraph:
         for t in threads:
             t.join()
 
+        if self.book_links:
+            self._read_books(Path(f1_dir), llm_config, llm_urls)
+
         # ── Phase 2: integration, one paper at a time, in filename order ─────
         for i, pdf_path in enumerate(sorted(remaining, key=lambda p: p.name)):
             t0 = _time.time()
@@ -700,6 +707,62 @@ class CitationGraph:
     # =========================================================================
     # One F1 paper: extraction (no shared state) and integration (shared state)
     # =========================================================================
+
+    def _read_books(self, f1_dir: Path, llm_config: dict | None, llm_urls: list[str]) -> None:
+        """
+        Read the bibliography of every book linked to F1 chapters (see
+        linker.link_books): the pages that hold a reference list go to the
+        page scan (Method 7) in runs of five pages, spread over the LLM
+        endpoints. The full references found become a lookup for the
+        chapters' in-text citations in _integrate_one. Results are cached in
+        output/books/<book>.json.
+        """
+        import json as _json
+        from concurrent.futures import ThreadPoolExecutor
+        from .pagetext import page_texts
+        from .linker import reference_pages
+        from .detector import _method_llm_page_scan
+
+        for pdf, chapters in sorted(self.book_links.items()):
+            cache = self.output_dir / "books" / f"{Path(pdf).stem}.json"
+            if cache.exists():
+                refs = _json.loads(cache.read_text(encoding="utf-8"))
+            else:
+                if not llm_config:
+                    continue
+                pages = page_texts(f1_dir / pdf, self.output_dir, self.ocr_config)["pages"]
+                idx = reference_pages(pages)
+                runs, run = [], []
+                for i in idx:
+                    if run and (i != run[-1] + 1 or len(run) == 5):
+                        runs.append(run)
+                        run = []
+                    run.append(i)
+                if run:
+                    runs.append(run)
+                urls = llm_urls or [llm_config.get("base_url", "")]
+
+                def _scan(k_run):
+                    k, r = k_run
+                    cfg = {**llm_config, "base_url": urls[k % len(urls)]}
+                    _, rich, _ = _method_llm_page_scan([pages[i] for i in r], cfg)
+                    return rich
+
+                with ThreadPoolExecutor(max_workers=len(urls)) as ex:
+                    found = [e for rich in ex.map(_scan, enumerate(runs)) for e in rich]
+                seen, refs = set(), []
+                for e in found:
+                    a = (e.get("author") or [{}])[0]
+                    key = (_norm_author(a.get("family", "") if isinstance(a, dict) else ""),
+                           _extract_year(e.get("date", "")), _norm_title(e.get("title", "")))
+                    if key not in seen:
+                        seen.add(key)
+                        refs.append(e)
+                cache.parent.mkdir(parents=True, exist_ok=True)
+                cache.write_text(_json.dumps(refs, ensure_ascii=False), encoding="utf-8")
+                logger.info("Book %s: %d reference pages, %d references", pdf, len(idx), len(refs))
+            for ck in chapters:
+                self.book_refs[ck] = refs
 
     def _extract_one(self, pdf_path: Path, llm_config: dict | None = None, phase_callback=None) -> dict | None:
         """
@@ -862,6 +925,15 @@ class CitationGraph:
         unmatched, ambiguous = [], []
         for author, year, info in det.get("citations", []):
             if (author, year[:4]) in linked_keys:
+                continue
+            # A chapter whose book's bibliography was read: the book's list
+            # says which work an author and year mean, as the chapter's own
+            # list would.
+            in_book = [r for r in self.book_refs.get(f1_citekey, [])
+                       if _extract_year(r.get("date", "")) == year[:4]
+                       and _norm_author(((r.get("author") or [{}])[0] or {}).get("family", "")) == author]
+            if len(in_book) == 1:
+                _add_entry(dict(in_book[0], _resolution_method="book_bibliography"))
                 continue
             cands = self._candidates_by_author_year(author, year)
             cands = [c for c in cands if c != f1_citekey]

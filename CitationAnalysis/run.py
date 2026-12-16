@@ -333,6 +333,10 @@ def main():
         linked = set(links.values())
         print(f"   {len(links)}/{len(pdfs)} PDFs linked  ·  "
               f"{len(entries) - len(linked)} entries without a PDF  →  {links_path}", flush=True)
+        from bibvik.linker import link_books
+        books = link_books(entries, pages, set(links), output_dir / "book_links.csv")
+        for b, cks in sorted(books.items()):
+            print(f"   book {b}: {', '.join(cks)}", flush=True)
 
     # =========================================================================
     # Stage 2: F1 papers → citation graph
@@ -344,8 +348,10 @@ def main():
                 print("ERROR: Run --extract first.", flush=True)
                 sys.exit(1)
         if links_path.exists():
-            from bibvik.linker import read_links
+            from bibvik.linker import read_links, read_book_links
             graph.pdf_links = read_links(links_path)
+            if (output_dir / "book_links.csv").exists():
+                graph.book_links = read_book_links(output_dir / "book_links.csv")
         elif config.get("seed_bibliography"):
             print("ERROR: Run --link-pdfs first.", flush=True)
             sys.exit(1)

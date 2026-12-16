@@ -15,7 +15,9 @@ entry of the seed's reference list by what its first pages say:
   - first_page: the entry's first page number appears in the head of page 1
 
 A pair is eligible when doi, or head >= 0.9, or (share >= 0.6 and surname),
-or (surname and year and first_page). Eligible pairs are scored and assigned
+or (surname and year and first_page), and the PDF is not far longer than the
+entry's page range (more than twice the range plus 20 pages), so a whole
+book is never linked as one of its chapters. Eligible pairs are scored and assigned
 one to one with linear_sum_assignment, in two rounds: pairs with strong
 evidence (doi or head >= 0.9) first, then the remaining PDFs and entries.
 
@@ -86,6 +88,7 @@ def _prepare(pages: list[str]) -> dict:
         "text2": _sq(" ".join(pages[:2])),
         "years2": " ".join(pages[:2]),
         "head1": (pages[0] if pages else "")[:1500],
+        "npages": len(pages),
     }
 
 
@@ -110,10 +113,24 @@ def _evidence(entry: dict, prep: dict) -> dict:
         "surname": bool(fam) and fam in prep["text2"],
         "year": bool(entry["year"]) and entry["year"] in prep["years2"],
         "first_page": bool(first_page) and re.search(rf"(?<!\d){first_page.group(1)}(?!\d)", prep["head1"]) is not None,
+        "length_ok": _length_ok(entry.get("pages") or "", prep["npages"]),
     }
 
 
+def _length_ok(pages: str, npages: int) -> bool:
+    """False when the PDF is far longer than the entry's page range, as a
+    whole book is next to one of its chapters."""
+    m = re.match(r"\s*(\d+)\s*[-–]\s*(\d+)", pages)
+    if not m:
+        return True
+    a, b = int(m.group(1)), int(m.group(2))
+    n = b - a + 1 if b >= a else 0
+    return n <= 0 or npages <= 2 * n + 20
+
+
 def _eligible(e: dict) -> bool:
+    if not e.get("length_ok", True):
+        return False
     return e["doi"] or e["head"] >= 0.9 or (e["share"] >= 0.6 and e["surname"]) or (e["surname"] and e["year"] and e["first_page"])
 
 
@@ -181,3 +198,71 @@ def read_links(path: str | Path) -> dict[str, str]:
     """Read output/pdf_links.csv into {pdf filename: citekey}."""
     with open(path, encoding="utf-8") as f:
         return {r["pdf"]: r["citekey"] for r in csv.DictReader(f)}
+
+
+# =============================================================================
+# Books: whole volumes whose bibliography serves their chapters
+# =============================================================================
+
+def link_books(entries: list[dict], pdf_pages: dict[str, list[str]], linked_pdfs: set[str],
+               out_csv: str | Path) -> dict[str, list[str]]:
+    """
+    Link each PDF left without a paper to the F1 chapters printed in it. An
+    unlinked PDF of 60 pages or more is a book; a book chapter in
+    references.csv belongs to it when the chapter's venue (the book title,
+    before any colon) appears in the head of one of the book's first five
+    pages, where the title page and the contents sit. Returns
+    {book pdf: [chapter citekeys]} and writes out_csv.
+    """
+    from rapidfuzz import fuzz
+    books: dict[str, list[str]] = {}
+    rows = []
+    for pdf in sorted(set(pdf_pages) - set(linked_pdfs)):
+        pages = pdf_pages[pdf]
+        if len(pages) < 60:
+            continue
+        heads = [_sq(p[:3000]) for p in pages[:5]]
+        for e in entries:
+            if e.get("entry_type") != "bookSection":
+                continue
+            venue = (e.get("venue") or "").split(":")[0]
+            v = _sq(venue)
+            if len(re.findall(r"[a-z]{4,}", _fold(venue))) < 2 or len(v) < 12:
+                continue
+            score = max((fuzz.partial_ratio(v, h) / 100 for h in heads if h), default=0.0)
+            if score >= 0.9:
+                books.setdefault(pdf, []).append(e["citekey"])
+                rows.append([pdf, e["citekey"], round(score, 3), venue])
+    with open(out_csv, "w", newline="", encoding="utf-8") as f:
+        w = csv.writer(f)
+        w.writerow(["book_pdf", "citekey", "score", "venue"])
+        w.writerows(rows)
+    for pdf, cks in books.items():
+        logger.info("Book %s holds %d F1 chapters: %s", pdf, len(cks), ", ".join(cks))
+    return books
+
+
+def read_book_links(path: str | Path) -> dict[str, list[str]]:
+    """Read output/book_links.csv into {book pdf: [chapter citekeys]}."""
+    out: dict[str, list[str]] = {}
+    with open(path, encoding="utf-8") as f:
+        for r in csv.DictReader(f):
+            out.setdefault(r["book_pdf"], []).append(r["citekey"])
+    return out
+
+
+_REF_LINE = re.compile(r"^\s*[A-ZÆØÅÄÖÜÉ][^\s,]{1,30},\s")
+_YEAR = re.compile(r"\b(1[5-9]\d\d|20[0-3]\d)[a-z]?\b")
+
+
+def reference_pages(pages: list[str]) -> list[int]:
+    """
+    Indices of the pages that hold a reference list: six or more lines that
+    start with a surname and a comma, and six or more lines with a year.
+    """
+    out = []
+    for i, t in enumerate(pages):
+        lines = [l for l in t.splitlines() if l.strip()]
+        if sum(bool(_REF_LINE.match(l)) for l in lines) >= 6 and sum(bool(_YEAR.search(l)) for l in lines) >= 6:
+            out.append(i)
+    return out
