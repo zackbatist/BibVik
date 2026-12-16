@@ -55,6 +55,9 @@ _CYRILLIC_TO_LATIN = str.maketrans({
 })
 
 
+_CYRILLIC = re.compile(r"[\u0400-\u04ff]")
+
+
 def _transliterate_author(name: str) -> str:
     """Transliterate a Cyrillic family name to Latin using ALA-LC via domovyk.
     Falls back to hand-rolled table if domovyk is not installed."""
@@ -1148,9 +1151,14 @@ class CitationGraph:
                             if ref.get("citekey") and ref["citekey"] not in existing["_titleless_duplicate_candidate"]:
                                 existing["_titleless_duplicate_candidate"].append(ref.get("citekey", ""))
 
-                    # 4. Cross-script: transliterate both sides and compare
-                    if ref_fam_translit:
-                        ex_fam_raw = ex_authors[0].get("family", "")
+                    # 4. Cross-script: transliterate both sides and compare.
+                    # Only when one of the two names is written in Cyrillic:
+                    # for two Latin names this step repeated Strategy 3 with a
+                    # lower bar (0.5), so two works by one author in one year
+                    # merged on a half overlap ("Viking Age tar production"
+                    # took the citations of "Whalebone gaming pieces").
+                    ex_fam_raw = ex_authors[0].get("family", "") if ex_authors else ""
+                    if ref_fam_translit and (_CYRILLIC.search(ref_fam_raw) or _CYRILLIC.search(ex_fam_raw)):
                         ex_fam_translit = _transliterate_author(ex_fam_raw)
                         if ex_fam_translit and ref_fam_translit == ex_fam_translit:
                             # Same transliterated author + year: flag as cross-script candidate
