@@ -655,9 +655,66 @@ class CitationGraph:
                     failure_reason=fail_reason if not ok else "", eta=None,
                 )
 
+        self.merge_duplicates()
         self.resolve_unmatched(llm_config=llm_config)
         self.finalize_citekeys()
         return results
+
+    def merge_duplicates(self) -> int:
+        """
+        Merge works stored twice (see find_duplicate_sets): the copies' edges
+        and citation texts move to one entry, every reference to the dropped
+        keys is rewritten, and an ambiguous citation whose candidates were all
+        copies of one work becomes an edge. Returns the number of entries
+        dropped.
+        """
+        sets = find_duplicate_sets(self.bibliography)
+        ren = {}
+        for ks in sets:
+            gen = {"P": 0, "F1": 1}
+            keep = min(ks, key=lambda k: (gen.get(self.bibliography[k].get("generation"), 2),
+                                          -len(self.bibliography[k].get("cited_by") or []), k))
+            for k in ks:
+                if k != keep:
+                    ren[k] = keep
+        for old, keep in ren.items():
+            e = self.bibliography.pop(old)
+            self._merge_into(keep, e)
+        if not ren:
+            return 0
+        r = lambda ck: ren.get(ck, ck)
+        for e in self.bibliography.values():
+            if ren.keys() & set(e.get("cited_by") or []):
+                e["cited_by"] = list(dict.fromkeys(r(c) for c in e["cited_by"]))
+            if e.get("_citations") and ren.keys() & e["_citations"].keys():
+                merged = {}
+                for c, recs in e["_citations"].items():
+                    merged.setdefault(r(c), []).extend(recs)
+                e["_citations"] = merged
+            for fl in ("_titleless_duplicate_candidate", "_cross_script_duplicate_candidate",
+                       "_near_duplicate_candidate"):
+                if e.get(fl):
+                    e[fl] = list(dict.fromkeys(r(c) for c in e[fl]))
+        self.grobid_map = {k: r(v) for k, v in self.grobid_map.items()}
+        n_edges = 0
+        for paper in self.processed_papers.values():
+            if paper.get("grobid_id_to_citekey"):
+                paper["grobid_id_to_citekey"] = {g: r(c) for g, c in paper["grobid_id_to_citekey"].items()}
+            still = []
+            for a in paper.get("ambiguous", []):
+                cands = list(dict.fromkeys(r(c) for c in a.get("candidates", [])))
+                if len(cands) == 1 and paper.get("citekey") and cands[0] in self.bibliography:
+                    self._add_cited_by(cands[0], paper["citekey"])
+                    _add_citation_text(self.bibliography[cands[0]], paper["citekey"],
+                                       "author-year, after merging duplicates",
+                                       f"{a.get('author', '')} {a.get('year', '')}")
+                    n_edges += 1
+                else:
+                    still.append({**a, "candidates": cands})
+            paper["ambiguous"] = still
+        logger.info("Duplicates: %d entries merged into %d works; %d ambiguous citations became edges.",
+                    len(ren), len(sets), n_edges)
+        return len(ren)
 
     def finalize_citekeys(self) -> dict[str, str]:
         """
@@ -1253,17 +1310,23 @@ class CitationGraph:
     def _merge_into(self, existing_ck: str, new_ref: dict) -> None:
         """Merge metadata from new_ref into the existing entry."""
         existing = self.bibliography[existing_ck]
+        # An F1 entry from the seed bibliography file keeps its title and
+        # authors: they come from references.csv, and a longer title from a
+        # citing paper's copy is not a better one.
+        fixed = existing.get("_resolution_method") == "seed_bibliography" or existing.get("generation") == "P"
 
         # Merge scalar fields: prefer longer/more complete
         for field in ["title", "journaltitle", "booktitle", "publisher",
                        "location", "doi", "volume", "number", "pages", "series"]:
+            if fixed and field == "title":
+                continue
             new_val = new_ref.get(field, "")
             old_val = existing.get(field, "")
             if new_val and (not old_val or len(str(new_val)) > len(str(old_val))):
                 existing[field] = new_val
 
         # Merge authors: prefer longer list
-        if len(new_ref.get("author", [])) > len(existing.get("author", [])):
+        if not fixed and len(new_ref.get("author", [])) > len(existing.get("author", [])):
             existing["author"] = new_ref["author"]
 
         # Merge cited_by, with the citation texts
@@ -1306,6 +1369,93 @@ class CitationGraph:
 # =============================================================================
 # Module-level helpers
 # =============================================================================
+
+def _squash(t: str) -> str:
+    """Letters and digits only, lower case, accents removed: "spa ¨nnbucklor",
+    "spännbucklor" and "spänn bucklor" all become "spannbucklor"."""
+    import unicodedata
+    t = unicodedata.normalize("NFKD", (t or "").lower())
+    return "".join(c for c in t if c.isalnum() and not unicodedata.combining(c))
+
+
+def _title_numbers(t: str) -> set[str]:
+    """Numbers in a title, Roman numerals of two letters or more included
+    (Part III, Band VIII)."""
+    return set(re.findall(r"\d+", t or "")) | {m.lower() for m in re.findall(r"\b[IVXLC]{2,}\b", t or "")}
+
+
+def find_duplicate_sets(bibliography: dict[str, dict]) -> list[list[str]]:
+    """
+    Sets of entries that are one work stored more than once. Two entries are
+    the same work when they share first author and year and their titles
+    agree once squashed (_squash): the shorter title matches the start of
+    the longer one at 90% or more, so split words, separated accents, OCR
+    damage and text run on from the next reference do not keep them apart.
+    Never merged: two F1 entries (separate rows of references.csv), a title
+    under four letters, and titles whose numbers differ (Part III, Part VIII).
+    """
+    from collections import defaultdict
+    from rapidfuzz import fuzz
+    groups = defaultdict(list)
+    for k, e in bibliography.items():
+        au = (e.get("author") or [{}])[0]
+        fam = _norm_author(au.get("family", "")) if isinstance(au, dict) else ""
+        y = _extract_year(str(e.get("date") or e.get("year") or ""))
+        if fam and y and len(_squash(e.get("title"))) >= 4:
+            groups[(fam, y)].append(k)
+    parent: dict[str, str] = {}
+
+    def find(x):
+        while parent.get(x, x) != x:
+            x = parent[x]
+        return x
+
+    def f1(k):
+        e = bibliography[k]
+        return e.get("_resolution_method") == "seed_bibliography" or e.get("generation") in ("P", "F1")
+
+    for ks in groups.values():
+        pairs = []
+        for i in range(len(ks)):
+            for j in range(i + 1, len(ks)):
+                a, b = ks[i], ks[j]
+                if f1(a) and f1(b):
+                    continue
+                ta, tb = bibliography[a].get("title") or "", bibliography[b].get("title") or ""
+                na, nb = _title_numbers(ta[:90]), _title_numbers(tb[:90])
+                if na and nb and not (na <= nb or nb <= na):
+                    continue
+                s, l = sorted((_squash(ta), _squash(tb)), key=len)
+                if len(s) < 12:
+                    same = s == l
+                else:
+                    n = min(len(s), 60)
+                    same = fuzz.ratio(s[:n], l[:n]) >= 90
+                if same:
+                    pairs.append((a, b))
+        # an entry that matches two F1 entries could be either: leave it alone
+        n_f1 = defaultdict(int)
+        for a, b in pairs:
+            if f1(a):
+                n_f1[b] += 1
+            if f1(b):
+                n_f1[a] += 1
+        for a, b in pairs:
+            if n_f1[a] > 1 or n_f1[b] > 1:
+                continue
+            ra, rb = find(a), find(b)
+            # a set may hold at most one F1 entry
+            if ra != rb and not (any(f1(k) for k in ks if find(k) == ra)
+                                 and any(f1(k) for k in ks if find(k) == rb)):
+                parent[rb] = ra
+    sets = defaultdict(list)
+    for k in parent:
+        sets[find(k)].append(k)
+    for root in list(sets):
+        if root not in sets[root]:
+            sets[root].append(root)
+    return [sorted(v) for v in sets.values() if len(v) > 1]
+
 
 def _reference_text(ref: dict) -> str:
     """
