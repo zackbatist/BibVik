@@ -309,6 +309,9 @@ class CitationGraph:
         # references read from each book's bibliography, by chapter citekey
         self.book_links: dict[str, list[str]] = {}
         self.book_refs: dict[str, list[dict]] = {}
+        # Lookup for _find_duplicate during integration (see _dup_index_build)
+        self._dup_idx = None
+        self._dup_pos: dict[str, int] = {}
 
         self.bibliography: dict[str, dict] = {}
         self.grobid_map: dict[tuple[str, str], str] = {}
@@ -658,6 +661,7 @@ class CitationGraph:
                     failure_reason=fail_reason if not ok else "", eta=None,
                 )
 
+        self._dup_idx = None
         self.merge_duplicates()
         self.resolve_unmatched(llm_config=llm_config)
         self.finalize_citekeys()
@@ -933,6 +937,7 @@ class CitationGraph:
                 "language": ex.get("language", ""),
             })
 
+        self._dup_index_build()
         linked_keys: set[tuple[str, str]] = set()
 
         def _add_entry(ref: dict) -> str | None:
@@ -958,6 +963,7 @@ class CitationGraph:
                 # No CrossRef lookup here: one request per new work made
                 # integration take hours. The --enrich stage does the lookups
                 # afterwards, for the whole bibliography at once.
+            self._dup_index_add(ck)
             _add_citation_text(self.bibliography[ck], f1_citekey, cite_method, cite_text, cite_page)
             if authors and year:
                 linked_keys.add((_norm_author(authors[0].get("family", "")), year))
@@ -1080,6 +1086,47 @@ class CitationGraph:
     # Matching and deduplication
     # =========================================================================
 
+    def _dup_keys(self, e: dict) -> list[tuple]:
+        """The lookup keys under which _find_duplicate can match entry e."""
+        keys = []
+        doi = (e.get("doi") or "").strip().lower()
+        if doi:
+            keys.append(("doi", doi))
+        t = _norm_title(e.get("title", ""))
+        if len(t) >= 10:
+            keys.append(("t", t))
+        au = e.get("author") or []
+        if au and isinstance(au[0], dict):
+            fam = au[0].get("family", "")
+            y = e.get("year", "") or ""
+            keys.append(("fy", _norm_author(fam), y))
+            if y:
+                keys.append(("ty", _transliterate_author(fam), y))
+        return keys
+
+    def _dup_index_build(self) -> None:
+        """
+        Index the bibliography for _find_duplicate: by DOI, by title, by
+        first author and year, and by transliterated first author and year.
+        Without it every lookup reads all entries, which made integration
+        take most of an hour and a half. Built again for each paper; entries
+        the paper adds or changes are indexed as they are written.
+        """
+        from collections import defaultdict
+        self._dup_idx = defaultdict(set)
+        self._dup_pos = {}
+        for i, (ck, e) in enumerate(self.bibliography.items()):
+            self._dup_pos[ck] = i
+            for k in self._dup_keys(e):
+                self._dup_idx[k].add(ck)
+
+    def _dup_index_add(self, ck: str) -> None:
+        if self._dup_idx is None or ck not in self.bibliography:
+            return
+        self._dup_pos.setdefault(ck, len(self._dup_pos))
+        for k in self._dup_keys(self.bibliography[ck]):
+            self._dup_idx[k].add(ck)
+
     def _find_duplicate(self, ref: dict) -> str | None:
         """Check if a reference already exists. Returns existing citekey or None.
 
@@ -1105,7 +1152,24 @@ class CitationGraph:
         ref_fam_raw = ref_authors[0].get("family", "") if ref_authors else ""
         ref_fam_translit = _transliterate_author(ref_fam_raw)
 
-        for ck, existing in self.bibliography.items():
+        if self._dup_idx is None:
+            items = self.bibliography.items()
+        else:
+            # Only the entries one of the strategies below can match, in the
+            # order the full scan would meet them, so the result is the same.
+            cands = set()
+            if ref_doi:
+                cands |= self._dup_idx.get(("doi", ref_doi), set())
+            if len(ref_title) >= 10:
+                cands |= self._dup_idx.get(("t", ref_title), set())
+            if ref_authors and isinstance(ref_authors[0], dict):
+                cands |= self._dup_idx.get(("fy", _norm_author(ref_fam_raw), ref_year), set())
+                if ref_year:
+                    cands |= self._dup_idx.get(("ty", ref_fam_translit, ref_year), set())
+            items = [(c, self.bibliography[c]) for c in sorted(cands, key=self._dup_pos.get)
+                     if c in self.bibliography]
+
+        for ck, existing in items:
             # 1. DOI match
             ex_doi = (existing.get("doi") or "").strip().lower()
             if ref_doi and ex_doi and ref_doi == ex_doi:
