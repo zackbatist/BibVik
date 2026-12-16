@@ -210,7 +210,7 @@ def link_books(entries: list[dict], pdf_pages: dict[str, list[str]], linked_pdfs
     Link each PDF left without a paper to the F1 chapters printed in it. An
     unlinked PDF of 60 pages or more is a book; a book chapter in
     references.csv belongs to it when the chapter's venue (the book title,
-    before any colon) appears in the head of one of the book's first five
+    before any colon, or the whole venue when that is too short) appears in the head of one of the book's first five
     pages, where the title page and the contents sit. Returns
     {book pdf: [chapter citekeys]} and writes out_csv.
     """
@@ -225,10 +225,16 @@ def link_books(entries: list[dict], pdf_pages: dict[str, list[str]], linked_pdfs
         for e in entries:
             if e.get("entry_type") != "bookSection":
                 continue
+            # the book title before any colon; when that is too short to
+            # be safe ("Avaldsnes"), the whole venue with its subtitle
+            def _ok(t):
+                return len(re.findall(r"[a-z]{4,}", _fold(t))) >= 2 and len(_sq(t)) >= 12
             venue = (e.get("venue") or "").split(":")[0]
+            if not _ok(venue):
+                venue = e.get("venue") or ""
+                if not _ok(venue):
+                    continue
             v = _sq(venue)
-            if len(re.findall(r"[a-z]{4,}", _fold(venue))) < 2 or len(v) < 12:
-                continue
             score = max((fuzz.partial_ratio(v, h) / 100 for h in heads if h), default=0.0)
             if score >= 0.9:
                 books.setdefault(pdf, []).append(e["citekey"])
