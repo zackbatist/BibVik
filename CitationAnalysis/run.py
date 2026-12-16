@@ -29,7 +29,7 @@ from bibvik.utils import (
 )
 from bibvik.grobid_client import GrobidClient
 from bibvik.graph import CitationGraph
-from bibvik.normalize import normalize_titles_in_bibliography, normalize_authors_in_bibliography
+from bibvik.normalize import normalize_titles_in_bibliography
 from bibvik.metadata import build_contexts_metadata, build_clusters_metadata
 
 
@@ -89,12 +89,17 @@ Examples:
 
 
 def _save_bibliography(bibliography: dict, path: Path, config: dict, log: logging.Logger) -> None:
-    """Normalize and save bibliography as flat citekey→entry dict."""
+    """Normalize titles and save bibliography as flat citekey→entry dict.
+
+    Author names are saved as each citing paper wrote them. The corpus-wide
+    given-name expansion (normalize_authors_in_bibliography) is not run: it
+    replaced initials with the longest given name found anywhere for the same
+    surname, which merged different people and spread misread names.
+    """
     from bibvik.biblatex_model import add_completeness_scores
     n_t = normalize_titles_in_bibliography(bibliography)
-    n_a = normalize_authors_in_bibliography(bibliography)
-    if n_t or n_a:
-        log.debug("Normalization: %d titles, %d author forms updated.", n_t, n_a)
+    if n_t:
+        log.debug("Normalization: %d titles updated.", n_t)
     add_completeness_scores(bibliography)
     write_json(bibliography, path)
 
