@@ -43,8 +43,9 @@ for k, e in old.items():
     how["no counterpart"] += 1
 f1 = {k for k, e in new.items() if e.get("generation") in ("P", "F1")}
 # October filed some citing papers under another work's key (Anchukaitis et
-# al. 2017 as "harrison2016"): find each citing paper through the PDF it was
-# read from, as linked in this run's pdf_links.csv.
+# al. 2017 as "harrison2016"). A citer whose key is an F1 key here stays as
+# it is; any other is traced through the PDF its October entry was read
+# from, as linked in this run's pdf_links.csv.
 import csv
 links = {}
 lp = NEW.parent / "pdf_links.csv"
@@ -54,7 +55,7 @@ if lp.exists():
 cmap, chow = {}, Counter()
 for c in {c for e in old.values() for c in e.get("cited_by") or []}:
     pdf = (old.get(c) or {}).get("_source_pdf", "")
-    if c in f1 and (pdf not in links or links[pdf] == c):
+    if c in f1:
         cmap[c] = c; chow["same key"] += 1
     elif pdf in links:
         cmap[c] = links[pdf]; chow["other key, same PDF"] += 1
