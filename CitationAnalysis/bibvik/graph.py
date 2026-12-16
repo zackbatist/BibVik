@@ -832,8 +832,9 @@ class CitationGraph:
                 ck = self._new_citekey(authors, year, editors=ref.get("editor", []))
                 ref["citekey"] = ck
                 self.bibliography[ck] = ref
-                if llm_config and llm_config.get("_email"):
-                    _enrich_entry(ref, email=llm_config["_email"])
+                # No CrossRef lookup here: one request per new work made
+                # integration take hours. The --enrich stage does the lookups
+                # afterwards, for the whole bibliography at once.
             _add_citation_text(self.bibliography[ck], f1_citekey, cite_method, cite_text, cite_page)
             if authors and year:
                 linked_keys.add((_norm_author(authors[0].get("family", "")), year))
