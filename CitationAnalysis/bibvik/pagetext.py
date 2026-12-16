@@ -230,9 +230,17 @@ def page_texts(pdf_path: str | Path, output_dir: str | Path, ocr_config: dict | 
         checks = [_page_checks(t, pages[i][1]) for i, t in enumerate(texts)]
 
     if ocr_config.get("enabled", True):
-        # pages still failing: OCR each on its own, trying each rotation
+        # pages still failing: OCR each on its own, trying each rotation. In
+        # a document of 60 pages or more (a book) that mostly reads fine, a
+        # page failing only for having no text and an image is a plate or a
+        # figure, and is left alone: OCR finds nothing there to read.
+        book = len(texts) >= 60
         for i, c in enumerate(checks):
             if not c["fails"]:
+                continue
+            only_image = c["chars"] < 50 and not (
+                c["private_use"] > 0.05 or c["oldstyle_digits"] > 3)
+            if book and only_image:
                 continue
             best, best_rot = texts[i], None
             for rot in (0, 180, 90, 270):

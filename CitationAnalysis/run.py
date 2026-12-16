@@ -82,7 +82,7 @@ Examples:
                         help="Override LLM model from config.yaml.")
 
     args = parser.parse_args()
-    if not any([args.all, args.extract, args.iterate_f1, args.contexts, args.cluster, args.coverage, args.audit, args.enrich, args.enrich_bib_only, args.enrich_auth_only, args.postprocess, args.export]):
+    if not any([args.all, args.extract, args.link_pdfs, args.iterate_f1, args.contexts, args.cluster, args.coverage, args.audit, args.enrich, args.enrich_bib_only, args.enrich_auth_only, args.postprocess, args.export]):
         parser.print_help()
         sys.exit(1)
     return args
