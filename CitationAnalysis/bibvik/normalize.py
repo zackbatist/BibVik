@@ -245,6 +245,35 @@ def _capitalize_word(word: str) -> str:
     return word[0].upper() + word[1:].lower()
 
 
+# A hyphen kept before a conjunction is a suspended hyphen ("gude- og
+# heltesagn", "Bronze- und Eisenzeit") and stays as printed.
+_SUSPENDED = {"og", "och", "und", "oder", "and", "or", "eller", "samt", "et", "ou", "bzw"}
+_LINE_HYPHEN = re.compile(r"([^\W\d_])- ([^\W\d_]+)")
+_YEAR_PREFIX = re.compile(r"^\s*(\d{4})[a-z]?\s*[.,:]\s*")
+
+
+def repair_title(title: str, year: str = "") -> str:
+    """
+    Undo two traces of the reference line left in a title: a word split by a
+    line-break hyphen ("settle- ment" becomes "settlement"; before a capital,
+    "Viking- Age" becomes "Viking-Age"), and the entry's own year at the start
+    ("2007a. The Small World" becomes "The Small World", but only when that
+    year is within one of the entry's year).
+    """
+    def _join(m):
+        nxt = m.group(2)
+        if nxt.lower() in _SUSPENDED:
+            return m.group(0)
+        if nxt[0].isupper():
+            return f"{m.group(1)}-{nxt}"
+        return m.group(1) + nxt
+    t = _LINE_HYPHEN.sub(_join, title)
+    m = _YEAR_PREFIX.match(t)
+    if m and year[:4].isdigit() and abs(int(m.group(1)) - int(year[:4])) <= 1 and t[m.end():].strip():
+        t = t[m.end():]
+    return t
+
+
 def normalize_titles_in_bibliography(bibliography: dict[str, dict]) -> int:
     """
     Apply title normalization to all entries in the bibliography dict in-place.
@@ -259,7 +288,7 @@ def normalize_titles_in_bibliography(bibliography: dict[str, dict]) -> int:
         if not raw:
             continue
         langid = entry.get("langid", "")
-        normalized = normalize_title(raw, langid)
+        normalized = normalize_title(repair_title(raw, str(entry.get("date") or entry.get("year") or "")), langid)
         if normalized != raw:
             logger.debug(
                 "Title normalized for %s:\n  before: %s\n  after:  %s",
