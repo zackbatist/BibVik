@@ -41,18 +41,43 @@ for k, e in old.items():
     if best and oc & set(new[best].get("cited_by") or []):
         omap[k] = best; how["author, year and a shared citer"] += 1; continue
     how["no counterpart"] += 1
+f1 = {k for k, e in new.items() if e.get("generation") in ("P", "F1")}
+# October filed some citing papers under another work's key (Anchukaitis et
+# al. 2017 as "harrison2016"): find each citing paper through the PDF it was
+# read from, as linked in this run's pdf_links.csv.
+import csv
+links = {}
+lp = NEW.parent / "pdf_links.csv"
+if lp.exists():
+    with open(lp, newline="", encoding="utf-8") as fh:
+        links = {r["pdf"]: r["citekey"] for r in csv.DictReader(fh)}
+cmap, chow = {}, Counter()
+for c in {c for e in old.values() for c in e.get("cited_by") or []}:
+    pdf = (old.get(c) or {}).get("_source_pdf", "")
+    if c in f1 and (pdf not in links or links[pdf] == c):
+        cmap[c] = c; chow["same key"] += 1
+    elif pdf in links:
+        cmap[c] = links[pdf]; chow["other key, same PDF"] += 1
+    else:
+        cmap[c] = None; chow["not an F1 paper in this run"] += 1
+renamed = {c: n for c, n in cmap.items() if n and n != c}
+for o in old.values():
+    if o.get("cited_by"):
+        o["cited_by"] = [cmap.get(c) or f"[not F1] {c}" for c in o["cited_by"]]
 back = defaultdict(set)
 for o, n in omap.items():
     back[n].add(o)
-f1 = {k for k, e in new.items() if e.get("generation") in ("P", "F1")}
 def title(b, k): return (b.get(k, {}).get("title") or "")[:80]
 def texts(c, n): return " || ".join((r.get("text") or "")[:120] for r in (new[n].get("_citations") or {}).get(c, []))[:250]
 # October edges
-both, lost_nowork, lost = 0, [], []
+both, lost_nowork, lost, notf1, seed_lost = 0, [], [], [], []
+seed = next((k for k, e in new.items() if e.get("generation") == "P"), None)
 for o, e in old.items():
     for c in e.get("cited_by") or []:
         n = omap.get(o)
-        if n is None: lost_nowork.append((c, o))
+        if c.startswith("[not F1]"): notf1.append((c, o))
+        elif c == seed and (n is None or n not in f1) and c not in (new.get(n, {}).get("cited_by") or []): seed_lost.append((c, o))
+        elif n is None: lost_nowork.append((c, o))
         elif c in (new[n].get("cited_by") or []): both += 1
         else: lost.append((c, o, n))
 # this run's edges October lacks
@@ -66,15 +91,21 @@ removed = set()
 for a in yaml.safe_load(CORR.read_text()) or []:
     if a.get("action") == "set" and a.get("field") == "cited_by":
         for c in re.findall(r"Removing (\S+) from cited_by", a.get("note") or ""):
-            removed.add((c, a.get("citekey")))
+            if cmap.get(c, c):
+                removed.add((cmap.get(c, c), a.get("citekey")))
 back_in = [(c, o, omap[o]) for c, o in removed if o in omap and c in (new[omap[o]].get("cited_by") or [])]
 n_old = sum(len(e.get("cited_by") or []) for e in old.values())
 n_new = sum(len(e.get("cited_by") or []) for e in new.values())
 ff = lambda L, i, j: sum(1 for x in L if x[i] in f1 and x[j] in f1)
 print(f"October: {len(old)} works, {n_old} edges | this run: {len(new)} works, {n_new} edges")
 print("October works matched to this run:", dict(how))
+print("October citing papers:", dict(chow))
+print("   filed under another key in October:", ", ".join(f"{c} -> {n}" for c, n in sorted(renamed.items())))
+print(f"October edges from citing papers that are not F1 papers here: {len(notf1)}",
+      Counter(c for c, _ in notf1).most_common(10))
+print(f"October edges from the seed paper to works that are not F1 papers: {len(seed_lost)}")
 print(f"October edges also in this run: {both}")
-print(f"October edges missing here: {len(lost) + len(lost_nowork)} ({len(lost_nowork)} whose work has no counterpart; {ff(lost, 0, 2)} between two F1 papers)")
+print(f"other October edges missing here: {len(lost) + len(lost_nowork)} ({len(lost_nowork)} whose work has no counterpart; {ff(lost, 0, 2)} between two F1 papers)")
 print(f"edges here that October lacks: {len(added)} ({sum(1 for x in added if not x[2])} to works October lacks; {ff(added, 0, 1)} between two F1 papers)")
 print(f"edges October removed by correction: {len(removed)} | back in this run: {len(back_in)}")
 print("missing here, by citing paper (top 10):", Counter(c for c, *_ in lost + lost_nowork).most_common(10))
