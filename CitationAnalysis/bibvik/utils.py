@@ -389,9 +389,23 @@ def clean_control_chars(value):
 _llm_errors_seen: set[str] = set()
 
 
+import threading as _threading
+_llm_tls = _threading.local()
+
+
+def llm_failures(reset: bool = False) -> int:
+    """LLM requests that failed in this thread since the last reset. Each
+    worker extracts one paper at a time, so the count belongs to that paper."""
+    n = getattr(_llm_tls, "failed", 0)
+    if reset:
+        _llm_tls.failed = 0
+    return n
+
+
 def _llm_failed(msg: str) -> None:
     """Log each distinct LLM failure once as a warning, so a wrong URL, model
     name or backend shows up instead of silently empty results."""
+    _llm_tls.failed = getattr(_llm_tls, "failed", 0) + 1
     short = msg[:160]
     if short not in _llm_errors_seen:
         _llm_errors_seen.add(short)

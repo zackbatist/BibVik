@@ -285,6 +285,10 @@ def detect_all_citations(
     """
     Apply all detection methods to one paper and return merged results.
 
+    method_counts["llm_failed_requests"] counts the LLM requests for this
+    paper that got no usable answer (a timeout, an error). Failed answers are
+    not cached, so a rerun sends only those requests again.
+
     Args:
         tei_xml:      Raw TEI-XML string from GROBID.
         source_pdf:   PDF filename (for logging and provenance).
@@ -305,6 +309,8 @@ def detect_all_citations(
           Method 7's page statistics
         - source_pdf: the PDF filename
     """
+    from .utils import llm_failures
+    llm_failures(reset=True)
     stem = source_pdf.replace(".pdf", "")[:50]
 
     # Parse TEI if we haven't already
@@ -398,6 +404,7 @@ def detect_all_citations(
         "llm_page_scan": len(m7_citations),
         "merged_total": len(merged),
         "intext_coverage": coverage,
+        "llm_failed_requests": llm_failures(),
     }
 
     logger.info(

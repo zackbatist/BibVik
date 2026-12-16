@@ -568,6 +568,13 @@ class CitationGraph:
             logger.info("Limiting to %d of %d F1 PDFs.", limit, len(pdfs))
             pdfs = pdfs[:limit]
 
+        if self.pdf_links is not None:
+            unlinked = [p.name for p in pdfs if p.name not in self.pdf_links]
+            if unlinked:
+                logger.info("Skipping %d PDFs with no link in pdf_links.csv: %s",
+                            len(unlinked), ", ".join(unlinked))
+            pdfs = [p for p in pdfs if p.name in self.pdf_links]
+
         already = [p for p in pdfs if p.name in self.processed_papers]
         remaining = [p for p in pdfs if p.name not in self.processed_papers]
         if already:
