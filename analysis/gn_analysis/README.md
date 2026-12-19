@@ -53,7 +53,7 @@ A file named `STOP` in the graph's folder ends `gn` after the current round. The
 
 `labels` sends its requests to every GPU at once. A batch with clusters missing from the answer splits in half for a second request, and a single missing cluster gets a request of its own. Clusters still without a label get up to `label_passes` more passes. Titles go to the model with straight double quotes turned into single quotes.
 
-`check` sends its first verdicts to every GPU at once and then works through the pairs in order of cluster number. A pair that includes a cluster renamed earlier gets a new verdict on the current labels. A failed verdict or rename gets up to `rename_tries` tries.
+`check` sends its first verdicts to every GPU at once and then works through the pairs in order of cluster number. A pair that includes a cluster renamed earlier gets a new verdict on the current labels. A failed verdict or rename gets up to `rename_tries` tries. New labels can flag new pairs, so another pass follows while any flagged pair lacks a verdict on its current labels, up to `label_passes` more passes.
 
 For `labels` and `check`, the program stops the containers that match `llama_servers` and starts one Ollama container per GPU. Each Ollama container takes one request at a time. At the end of a run, on an error and on Ctrl-C, the program removes the Ollama containers and restarts the stopped containers. The same clean-up runs at the start of every run.
 
@@ -71,7 +71,7 @@ The settings come from the `gn_analysis` section of `CitationAnalysis/config.yam
 | `ollama_image`, `ollama_name`, `models_dir`, `port0` | The Ollama containers: image, name prefix, model folder, and the port on the first GPU |
 | `llama_servers` | A Docker name pattern for containers to stop while `labels` and `check` hold the GPUs; empty for none |
 | `top_n`, `hub_ratio`, `min_size` | Representatives: works per cluster, hub threshold, smallest cluster |
-| `batch_size`, `label_passes`, `rename_tries` | Clusters per request, extra passes for clusters without a label, tries per rename |
+| `batch_size`, `label_passes`, `rename_tries` | Clusters per request, extra passes in `labels` and `check`, tries per verdict or rename |
 
 ## Outputs
 
@@ -85,4 +85,4 @@ The settings come from the `gn_analysis` section of `CitationAnalysis/config.yam
 | `labels/representatives.csv` | `community_id, name, title, rank, within_cluster_degree, cluster_size` |
 | `labels/cluster_labels_unresolved.csv` | One row per cluster, with the labels before `check` |
 | `labels/cluster_labels.csv` | The same columns after `check`: `community_id, label, description, secondary_label, secondary_description, unaccounted_titles, groups_json, titles_missing_from_groups, secondary_group_size` |
-| `labels/duplicate_resolution.csv` | One row per flagged pair: `cluster_a, label_a, cluster_b, label_b, verdict, reasoning` |
+| `labels/duplicate_resolution.csv` | One row per judged pair, with its last verdict: `cluster_a, label_a, cluster_b, label_b, verdict, reasoning` |

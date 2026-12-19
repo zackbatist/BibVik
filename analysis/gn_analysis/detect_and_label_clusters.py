@@ -1235,14 +1235,17 @@ def labels(reps_csv, out_csv, servers):
 # ===================== check step =====================
 
 def check(unresolved_csv, reps_csv, out_dir, servers):
-    """resolve_duplicate_labels.py's main(), one pass. The pairs come from
-    check_agreement() over the labels as labelling wrote them, and are
-    resolved in that order; a pair judged "same" gets two new labels, and
-    later pairs see them. To use every GPU, every verdict is asked first in
-    parallel against those labels; going through the pairs in order, a pair
-    one of whose clusters an earlier pair renamed is judged again against
-    the current labels, so every verdict sees exactly what it would one at a
-    time. Writes cluster_labels.csv, then duplicate_resolution.csv, and never
+    """resolve_duplicate_labels.py's main(), in passes. Each pass takes the
+    pairs check_agreement() flags over the current labels and has not yet
+    judged with those labels, and resolves them in order; a pair judged
+    "same" gets two new labels, and later pairs see them. To use every GPU,
+    every verdict of a pass is asked first in parallel; going through the
+    pairs in order, a pair one of whose clusters an earlier pair renamed is
+    judged again against the current labels, so every verdict sees exactly
+    what it would one at a time. Renames can flag new pairs, so a pass
+    follows while any flagged pair is unjudged, up to LABEL_PASSES passes
+    after the first. Writes cluster_labels.csv, then
+    duplicate_resolution.csv with the last verdict for each pair, and never
     changes its input."""
     all_rows = read_rows(unresolved_csv)
     labels_ = load_labels(unresolved_csv)
@@ -1262,35 +1265,49 @@ def check(unresolved_csv, reps_csv, out_dir, servers):
         say(f"no verdict for {pair[0]}/{pair[1]} after {RENAME_TRIES} tries")
         return None
 
-    first = servers.map(judge, pairs)
-    results, renamed, n_rejudged = [], set(), 0
-    for (a, b), verdict in zip(pairs, first):
-        if a in renamed or b in renamed:
-            verdict = servers.call(judge, (a, b)); n_rejudged += 1
-        if verdict is None:
-            continue
-        results.append(verdict)
-        if verdict["verdict"] != "same":
-            continue
-        diff = None
-        for _ in range(RENAME_TRIES):
-            diff = servers.call(lambda url: differentiate_pair(a, b, labels_, titles, verdict["reasoning"], url, MODEL,
-                                                               TEMPERATURE, CHECK_TIMEOUT, CHECK_NUM_CTX, CHECK_NUM_PREDICT))
-            if diff is not None:
+    results, judged, renamed_all, n_rejudged = {}, set(), set(), 0
+    for attempt in range(1 + LABEL_PASSES):
+        if attempt:
+            pairs = [p for p in find_flagged_pairs(labels_)
+                     if (p, labels_[p[0]]["label"], labels_[p[1]]["label"]) not in judged]
+            if not pairs:
                 break
-        if diff is None:
-            say(f"rename failed {RENAME_TRIES} times for {a}/{b}; their labels stay")
-            continue
-        for cid, k in ((a, "a"), (b, "b")):
-            for target in (all_rows[cid], labels_[cid]):
-                target["label"], target["description"] = diff[f"label_{k}"], diff[f"description_{k}"]
-            renamed.add(cid)
+            say(f"check: pass {attempt + 1}, {len(pairs)} flagged pair(s) not yet judged with their current labels")
+        first = servers.map(judge, pairs)
+        renamed = set()
+        for (a, b), verdict in zip(pairs, first):
+            if a in renamed or b in renamed:
+                verdict = servers.call(judge, (a, b)); n_rejudged += 1
+            if verdict is None:
+                continue
+            judged.add(((a, b), labels_[a]["label"], labels_[b]["label"]))
+            results[(a, b)] = verdict
+            if verdict["verdict"] != "same":
+                continue
+            diff = None
+            for _ in range(RENAME_TRIES):
+                diff = servers.call(lambda url: differentiate_pair(a, b, labels_, titles, verdict["reasoning"], url, MODEL,
+                                                                   TEMPERATURE, CHECK_TIMEOUT, CHECK_NUM_CTX, CHECK_NUM_PREDICT))
+                if diff is not None:
+                    break
+            if diff is None:
+                say(f"rename failed {RENAME_TRIES} times for {a}/{b}; their labels stay")
+                continue
+            for cid, k in ((a, "a"), (b, "b")):
+                for target in (all_rows[cid], labels_[cid]):
+                    target["label"], target["description"] = diff[f"label_{k}"], diff[f"description_{k}"]
+                renamed.add(cid)
+            renamed_all |= renamed
+    left = [p for p in find_flagged_pairs(labels_) if (p, labels_[p[0]]["label"], labels_[p[1]]["label"]) not in judged]
+    if left:
+        say(f"check: {len(left)} flagged pair(s) still unjudged after {1 + LABEL_PASSES} passes")
+    results = [results[p] for p in sorted(results, key=lambda p: (int(p[0]), int(p[1])))]
     out = Path(out_dir)
     write_csv_atomic(out / "cluster_labels.csv", LABEL_FIELDS, [all_rows[c] for c in sorted(all_rows, key=int)])
     write_csv_atomic(out / "duplicate_resolution.csv",
                      ["cluster_a", "label_a", "cluster_b", "label_b", "verdict", "reasoning"], results)
     n_same = sum(r["verdict"] == "same" for r in results)
-    say(f"check: {len(results)} of {len(pairs)} verdicts, {n_same} same, {len(renamed)} clusters renamed, "
+    say(f"check: {len(results)} pairs judged, {n_same} same, {len(renamed_all)} clusters renamed, "
         f"{n_rejudged} pairs judged again after an earlier rename")
 
 
