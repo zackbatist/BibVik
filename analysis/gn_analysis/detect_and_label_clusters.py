@@ -1355,6 +1355,8 @@ def run_cpu(graph, out_root, steps, test):
     """gn, cut and representatives for one graph, in its own process."""
     global _graph_default
     _graph_default = graph
+    for sig in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):  # the main process does the clean-up
+        signal.signal(sig, signal.SIG_DFL)
     src, d = HERE / "results" / graph, out_root / graph
     if "gn" in steps:
         if test:
@@ -1407,15 +1409,22 @@ def main():
     out_root.mkdir(parents=True, exist_ok=True)
     _log_file = open(out_root / "detect_and_label_clusters.log", "a")
     sys.stdout, sys.stderr = Tee(sys.__stdout__), Tee(sys.__stderr__)
+    stopping = threading.Event()
+
     def on_signal(signum, _frame):
         # Clean up straight away and exit, without waiting for requests or
-        # model loads still in progress in other threads.
+        # model loads still in progress in other threads. SIGHUP comes when
+        # the terminal or tmux window closes; a second signal during the
+        # clean-up is ignored, so the clean-up always finishes.
+        if stopping.is_set():
+            return
+        stopping.set()
         say(f"stopped by signal {signum}")
         stop_gpus()
         os._exit(1)
 
-    signal.signal(signal.SIGTERM, on_signal)
-    signal.signal(signal.SIGINT, on_signal)
+    for sig in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):
+        signal.signal(sig, on_signal)
     say(f"started{' (test)' if a.test else ''}{' from ' + a.step if a.step else ''}")
     try:
         stop_gpus()  # repairs a run that was killed before it could hand the GPUs back
