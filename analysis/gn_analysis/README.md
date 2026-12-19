@@ -44,8 +44,8 @@ The steps are `gn`, `cut`, `representatives`, `labels` and `check`, in that orde
 | Step | Inputs | Outputs in `results/<graph>/` |
 |---|---|---|
 | `gn` | the edge list | `removal_log.csv`, `modularity_trace.csv`, `communities.csv`, `final_edgelist.csv` |
-| `cut` | the edge list, `removal_log.csv` | `multi_cut/communities_round_<N>.csv`, `multi_cut/multi_cut_summary.csv` |
-| `representatives` | the cut, `titles`, `full_edgelist` | `labels/representatives.csv` |
+| `cut` | the edge list, `removal_log.csv` | `cut.csv` |
+| `representatives` | `cut.csv`, `titles`, `full_edgelist` | `labels/representatives.csv` |
 | `labels` | `labels/representatives.csv` | `labels/cluster_labels_unresolved.csv` |
 | `check` | `labels/cluster_labels_unresolved.csv`, `labels/representatives.csv` | `labels/cluster_labels.csv`, `labels/duplicate_resolution.csv` |
 
@@ -81,8 +81,7 @@ The settings come from the `gn_analysis` section of `CitationAnalysis/config.yam
 | `modularity_trace.csv` | `round, edges_removed, n_components, modularity`; the modularity comes from the shrinking graph, so late rounds score too high |
 | `communities.csv` | `node_id, community_id` at the round with the highest modularity, which the same scoring inflates |
 | `final_edgelist.csv` | The edge list of the run |
-| `multi_cut/communities_round_<N>.csv` | `node_id, community_id` for the clusters |
-| `multi_cut/multi_cut_summary.csv` | `round, n_communities, n_singletons, largest_community` |
+| `cut.csv` | `node_id, community_id, round` for the clusters, with the round of the cut in every row |
 | `labels/representatives.csv` | `community_id, name, title, rank, within_cluster_degree, cluster_size` |
 | `labels/cluster_labels_unresolved.csv` | One row per cluster, with the labels before `check` |
 | `labels/cluster_labels.csv` | The same columns after `check`: `community_id, label, description, secondary_label, secondary_description, unaccounted_titles, groups_json, titles_missing_from_groups, secondary_group_size` |

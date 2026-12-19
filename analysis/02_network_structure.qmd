@@ -63,7 +63,7 @@ graph_edgelists <- c(
 # render (see analysis/README.md). Each run is one folder with identical
 # contents:
 #   communities.csv, modularity_trace.csv, removal_log.csv, final_edgelist.csv
-#   multi_cut/    communities_round_<N>.csv and multi_cut_summary.csv
+#   cut.csv       node_id, community_id and the round of the cut
 #   dendrogram/   gn_dendrogram.png
 #   subclusters/  subcluster_summary.csv
 #   labels/       representatives.csv, cluster_labels.csv (after the duplicate-label check)
@@ -194,25 +194,25 @@ metrics <- map(graphs, graph_metrics)
 #| results: hide
 # One list per graph holding that graph's Girvan-Newman run, or just
 # available = FALSE when the run has not been installed. The working
-# partition is the cut before the first single-work detachment, selected by sorting
-# rather than a hardcoded round number, in case a future re-run shifts
-# which rounds qualify.
+# partition is cut.csv, the cut before the first single-work detachment;
+# its round column gives the round.
 gn_load <- function(key) {
-  dir <- gn_path(key, "multi_cut")
-  files <- if (dir.exists(dir)) {
-    list.files(dir, pattern = "^communities_round_[0-9]+\\.csv$", full.names = TRUE)
-  } else character(0)
-  summary_path <- file.path(dir, "multi_cut_summary.csv")
-  out <- list(key = key, available = length(files) > 0 && file.exists(summary_path))
+  cut_path <- gn_path(key, "cut.csv")
+  out <- list(key = key, available = file.exists(cut_path))
   if (!out$available) return(out)
 
-  rounds <- as.integer(gsub(".*communities_round_([0-9]+)\\.csv$", "\\1", files))
-  out$cut_file <- files[which.min(rounds)]
-  out$summary <- read_csv(summary_path, show_col_types = FALSE) |>
-    mutate(pct_singleton = n_singletons / n_communities) |>
-    arrange(round)
-  out$earliest <- slice(out$summary, 1)
-  out$partition <- read_csv(out$cut_file, show_col_types = FALSE) |>
+  out$cut_file <- cut_path
+  cut_rows <- read_csv(cut_path, show_col_types = FALSE)
+  sizes <- count(cut_rows, community_id)$n
+  out$summary <- tibble(
+    round = cut_rows$round[1],
+    n_communities = length(sizes),
+    n_singletons = sum(sizes == 1),
+    largest_community = max(sizes)
+  ) |>
+    mutate(pct_singleton = n_singletons / n_communities)
+  out$earliest <- out$summary
+  out$partition <- cut_rows |>
     mutate(community_gn = as.character(community_id)) |>
     select(node_id, community_gn)
 
@@ -999,7 +999,7 @@ gn_subcluster_thresholds <- sort(unique(c(2L, 3L, gn_substantial_size, 10L)))
 
 # Replays the removal log inside every community of gn_subcluster_min or more papers,
 # from the cut onwards, and records each round where removing an edge divides the piece
-# that held it. The starting groups come straight from the cut's communities_round_N.csv,
+# that held it. The starting groups come straight from cut.csv,
 # so the replay cannot drift from the partition. One row per community goes to splits_csv.
 # For each community with a substantial division, the two largest pieces of its first
 # one go to pieces_csv, with the paper that has the most citation ties inside the community.

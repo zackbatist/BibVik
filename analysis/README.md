@@ -36,12 +36,12 @@ Documents read committed files, so a render never needs a pipeline run. The expo
 ```bash
 cd ~/models/BibVik
 git pull
-git add analysis/gn_analysis/results/*/communities.csv analysis/gn_analysis/results/*/final_edgelist.csv analysis/gn_analysis/results/*/modularity_trace.csv analysis/gn_analysis/results/*/removal_log.csv analysis/gn_analysis/results/*/multi_cut analysis/gn_analysis/results/*/labels/representatives.csv analysis/gn_analysis/results/*/labels/cluster_labels_unresolved.csv analysis/gn_analysis/results/*/labels/cluster_labels.csv analysis/gn_analysis/results/*/labels/duplicate_resolution.csv
+git add analysis/gn_analysis/results/*/communities.csv analysis/gn_analysis/results/*/final_edgelist.csv analysis/gn_analysis/results/*/modularity_trace.csv analysis/gn_analysis/results/*/removal_log.csv analysis/gn_analysis/results/*/cut.csv analysis/gn_analysis/results/*/labels/representatives.csv analysis/gn_analysis/results/*/labels/cluster_labels_unresolved.csv analysis/gn_analysis/results/*/labels/cluster_labels.csv analysis/gn_analysis/results/*/labels/duplicate_resolution.csv
 git commit -m "Add the finished Girvan-Newman runs and their labels"
 git push
 ```
 
-Then pull on the machine that renders and render 02 and 03, or `index.qmd`. 02 selects the earliest cut by sorting, so it needs no round number. For each graph it builds the dendrogram image and the two subcluster files when they are missing or older than the cut file. `.gitignore` excludes every `*.png` and the subcluster files, so none is committed, and all are built on the first render.
+Then pull on the machine that renders and render 02 and 03, or `index.qmd`. 02 reads the round from `cut.csv`, so it needs no round number. For each graph it builds the dendrogram image and the two subcluster files when they are missing or older than the cut file. `.gitignore` excludes every `*.png` and the subcluster files, so none is committed, and all are built on the first render.
 
 If the runs are later copied into `data/` instead, change `gn_root` in the `gn-paths` chunk of 02 to `here("data", "gn")` and nothing else.
 

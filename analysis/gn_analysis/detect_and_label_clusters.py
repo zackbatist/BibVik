@@ -198,10 +198,9 @@ def r_graph(edges):
 
 
 def cut_file(d):
-    """The working cut: the communities_round_<N>.csv with the smallest N."""
-    files = sorted(Path(d, "multi_cut").glob("communities_round_*.csv"),
-                   key=lambda p: int(re.search(r"_(\d+)\.csv$", p.name).group(1)))
-    return files[0] if files else None
+    """The graph's cut.csv, or None before `cut` has run."""
+    f = Path(d, "cut.csv")
+    return f if f.exists() else None
 
 
 # ===================== gn (from run_gn_analysis.R) =====================
@@ -287,10 +286,10 @@ def gn(graph, src_dir, out_dir, max_rounds=None):
 
 # ===================== cut (from generate_multi_cut_communities.R) =====================
 
-def cut(edges_file, removal_log, out_dir):
+def cut(edges_file, removal_log, out_file):
     """Replays the removal log and stops at the first removal where either
     end of the edge has no other edge left; writes the components one round
-    earlier as communities_round_<N>.csv, and multi_cut_summary.csv."""
+    earlier to cut.csv, with that round in every row."""
     g = r_graph(read_edges(edges_file))
     with open(removal_log, "r", encoding="utf-8", newline="") as f:
         log = sorted(csv.DictReader(f), key=lambda r: int(r["round"]))
@@ -309,15 +308,10 @@ def cut(edges_file, removal_log, out_dir):
         raise RuntimeError("the first removal already detaches a single work")
     comp = g.connected_components()
     sizes = comp.sizes()
-    tmp = Path(str(out_dir) + ".tmp")
-    shutil.rmtree(tmp, ignore_errors=True); tmp.mkdir(parents=True)
-    write_csv_atomic(tmp / f"communities_round_{cut_round}.csv", ["node_id", "community_id"],
-                     [{"node_id": n, "community_id": m + 1} for n, m in zip(g.vs["name"], comp.membership)], r_style=True)
+    write_csv_atomic(out_file, ["node_id", "community_id", "round"],
+                     [{"node_id": n, "community_id": m + 1, "round": cut_round}
+                      for n, m in zip(g.vs["name"], comp.membership)], r_style=True)
     n_single = sum(1 for m in comp.membership if sizes[m] == 1)
-    write_csv_atomic(tmp / "multi_cut_summary.csv", ["round", "n_communities", "n_singletons", "largest_community"],
-                     [{"round": cut_round, "n_communities": len(comp), "n_singletons": n_single, "largest_community": max(sizes)}], r_style=True)
-    shutil.rmtree(out_dir, ignore_errors=True)
-    os.replace(tmp, out_dir)
     say(f"cut at round {cut_round}: {len(comp)} communities, {n_single} singletons, largest {max(sizes)}")
     return cut_round
 
@@ -1364,7 +1358,7 @@ def plan(graph, out_root, forced):
     done = (src / "run.log").exists() and "Done." in (src / "run.log").read_text(errors="ignore")
     checks = {
         "gn": (done and up_to_date([rlog], [edges]), "finished"),
-        "cut": (cutf is not None and up_to_date([d / "multi_cut" / "multi_cut_summary.csv"], [edges, rlog]), "up to date"),
+        "cut": (cutf is not None and up_to_date([cutf], [edges, rlog]), "up to date"),
         "representatives": (cutf is not None and up_to_date([lab / "representatives.csv"], [cutf, TITLES, FULL_EDGELIST]), "up to date"),
         "labels": (up_to_date([lab / "cluster_labels_unresolved.csv"], [lab / "representatives.csv"])
                    and set(read_rows(lab / "representatives.csv")) <= set(read_rows(lab / "cluster_labels_unresolved.csv"))
@@ -1405,7 +1399,8 @@ def run_cpu(graph, out_root, steps, test):
         if not gn(graph, src, src):
             return False
     if "cut" in steps:
-        cut(GRAPHS[graph], src / "removal_log.csv", d / "multi_cut")
+        d.mkdir(parents=True, exist_ok=True)
+        cut(GRAPHS[graph], src / "removal_log.csv", d / "cut.csv")
     if "representatives" in steps:
         (d / "labels").mkdir(parents=True, exist_ok=True)
         representatives(cut_file(d), d / "labels" / "representatives.csv", max_clusters=3 if test else None)
