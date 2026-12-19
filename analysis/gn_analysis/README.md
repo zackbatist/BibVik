@@ -33,11 +33,11 @@ The run writes its output to the terminal and to `results/detect_and_label_clust
 | Command | Effect |
 |---|---|
 | `python detect_and_label_clusters.py` | Runs each step that is missing or out of date, for every graph |
-| `python detect_and_label_clusters.py <step>` | Runs that step and every later step, finished or not |
+| `python detect_and_label_clusters.py <step>` | Starts at that step: skips the steps before it, and runs it and every later step, finished or not |
 | `python detect_and_label_clusters.py --dry-run` | Lists each step as run or skip, with the reason, and runs nothing |
 | `python detect_and_label_clusters.py --test` | Runs `cut` to `check` on the three largest clusters of each graph, into `results/test/`, on two GPUs |
 
-The steps are `gn`, `cut`, `representatives`, `labels` and `check`, in that order. A step runs when its output is missing or older than one of its inputs, and every step after a step that runs also runs.
+The steps are `gn`, `cut`, `representatives`, `labels` and `check`, in that order. With no step named, a step runs when its output is missing or older than one of its inputs, and every step after a step that runs also runs. A named step runs with every step after it, and the steps before it never run.
 
 ## Steps
 

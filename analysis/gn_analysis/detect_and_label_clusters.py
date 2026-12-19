@@ -1353,9 +1353,10 @@ def stop_gpus():
 # ===================== running =====================
 
 def plan(graph, out_root, forced):
-    """For each step: (step, run?, reason, function). A step runs when it is
-    forced, when an earlier step runs, or when its output is missing or
-    older than its inputs."""
+    """For each step: (step, run?, reason). With a step named, the steps
+    before it never run, and it and every step after it run. With none
+    named, a step runs when an earlier step runs or when its output is
+    missing or older than its inputs."""
     src, d = RESULTS / graph, out_root / graph
     edges, rlog = GRAPHS[graph], src / "removal_log.csv"
     lab = d / "labels"
@@ -1374,7 +1375,9 @@ def plan(graph, out_root, forced):
     out, earlier = [], None
     for s in STEPS:
         fresh, why = checks[s]
-        if forced is not None and STEPS.index(s) >= STEPS.index(forced):
+        if forced is not None and STEPS.index(s) < STEPS.index(forced):
+            out.append((s, False, f"before {forced}" + ("" if fresh else ", out of date")))
+        elif forced is not None:
             out.append((s, True, "asked for" if s == forced else f"after {earlier}")); earlier = s
         elif earlier:
             out.append((s, True, f"after {earlier}")); earlier = s
@@ -1421,7 +1424,7 @@ def run_gpu(graph, out_root, steps, servers):
 def main():
     global _log_file
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("step", nargs="?", choices=STEPS, help="run this step and every step after it, even if up to date")
+    p.add_argument("step", nargs="?", choices=STEPS, help="start at this step: skip the steps before it, and run it and every step after it")
     p.add_argument("--dry-run", action="store_true", help="list each step as run or skip; run nothing")
     p.add_argument("--test", action="store_true", help="cut to check on the 3 largest clusters, in results/test/, on 2 GPUs")
     a = p.parse_args()
