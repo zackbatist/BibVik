@@ -1,6 +1,6 @@
 # Girvan-Newman and cluster labelling
 
-`detect_and_label_clusters.py` holds every step from the Girvan-Newman runs to the final cluster labels, for the with-seed and the no-seed graph. You run it on the server. `02_network_structure.qmd` and `03_joined_descriptions.qmd` read its finished outputs from `results/<run>/`.
+`detect_and_label_clusters.py` runs Girvan-Newman on the with-seed and the no-seed graph, cuts each run at the working partition, and labels the clusters. `02_network_structure.qmd` and `03_joined_descriptions.qmd` read its outputs from `results/<run>/`.
 
 ## Graphs
 
@@ -13,11 +13,11 @@
 | Components at the start | 1 | 1 |
 | Run folder | `results/annotated` | `results/annotated_no_seed` |
 
-The no-seed list is the with-seed list minus the seed paper (`lund2021`) and its outgoing edges. Both lists have a `source,target` header. Representative selection draws on the full edge list, `data/citation_edgelist.csv`, and on the titles in `data/bibliography.json`.
+The no-seed list is the with-seed list without the seed paper (`lund2021`) and its outgoing edges. Both lists have a `source,target` header. `representatives` uses the full edge list, `data/citation_edgelist.csv`, and the titles in `data/bibliography.json`.
 
 ## Running it
 
-On the server, inside one tmux session:
+In one tmux session:
 
 ```bash
 tmux new -s bibvik
@@ -26,7 +26,7 @@ python detect_and_label_clusters.py --dry-run   # each step for each graph, as r
 python detect_and_label_clusters.py             # every step that is missing or out of date
 ```
 
-Detach with `Ctrl+b`, `d`, and attach again with `tmux attach -t bibvik`. `results/detect_and_label_clusters.log` holds every line of output, each with a timestamp and the name of its graph. The venv needs `igraph` and `requests` (`pip install igraph requests`).
+Detach with `Ctrl+b`, `d`, and attach again with `tmux attach -t bibvik`. All output also goes to `results/detect_and_label_clusters.log`, with a timestamp and graph name on each line. The venv needs `igraph` and `requests` (`pip install igraph requests`).
 
 | Command | Steps it runs |
 |---|---|
@@ -45,21 +45,21 @@ Detach with `Ctrl+b`, `d`, and attach again with `tmux attach -t bibvik`. `resul
 | `labels` | `labels/representatives.csv` | `labels/cluster_labels_unresolved.csv` | |
 | `check` | `labels/cluster_labels_unresolved.csv`, `labels/representatives.csv` | `labels/cluster_labels.csv`, `labels/duplicate_resolution.csv` | |
 
-A step is due when its output is missing or older than one of its inputs, when you name it on the command line, or when an earlier step is due. Each output takes its real name only once complete.
+Each step runs if its output is missing or older than one of its inputs, if you name it on the command line, or if an earlier step runs. Outputs get their final names only when complete.
 
-**`gn`.** In each round, the edge with the highest betweenness comes off the graph, and on a tie the first such edge in the graph's edge order. `removal_log.csv` records each removed edge, and `state.pkl` holds the state after every round. The rounds go on until the graph has no edges left. A file named `STOP` in the run folder ends the run after its current round, and the next start resumes from `state.pkl`. `communities.csv` holds the partition at the best-modularity round.
+**`gn`.** Each round removes the edge with the highest betweenness; on a tie, the first such edge in edge order. Each removal goes into `removal_log.csv`, and the state into `state.pkl`. Rounds continue until no edges remain. A file named `STOP` in the run folder ends the run after the current round, and the next start resumes from `state.pkl`. `communities.csv` holds the partition at the round with the highest modularity.
 
-**`cut`.** The working partition is the graph one round before the first removal that leaves a work with no edges. It has no singletons: round 10,137 in the with-seed graph, with 261 communities, and round 9,735 in the no-seed graph, with 260.
+**`cut`.** The working partition is the graph one round before the first removal that leaves a work with no edges. It has no singletons. In the December runs it falls at round 10,137 in the with-seed graph (261 communities) and round 9,735 in the no-seed graph (260 communities).
 
-**`representatives`.** For every cluster of three or more titled works, the ten works with the highest within-cluster degree. A cluster is hub-dominated when its top work's within-cluster degree is at least five times the second's, and then the places after the top work go first to works with no direct connection to it.
+**`representatives`.** For each cluster of three or more titled works, the ten works with the highest within-cluster degree. In a hub-dominated cluster, where the top work's within-cluster degree is at least five times the second's, the remaining places go first to works with no direct link to the top work.
 
-**`labels`.** Each request to the model, `qwen3.5:35b` on Ollama, carries ten clusters, and the answer holds a label and a description for each. The requests go to every GPU at once. A batch with clusters missing from its answer splits in half for a second request, and a single leftover cluster gets a request of its own. Clusters still without a label get up to three more passes. Titles reach the model with straight double quotes turned into single quotes.
+**`labels`.** `qwen3.5:35b` on Ollama labels ten clusters per request, with a label and description for each, and the requests run on every GPU at once. If clusters are missing from an answer, the batch splits in half and goes again, and a single missing cluster gets its own request. Clusters still unlabelled get up to three more passes. Straight double quotes in titles become single quotes in the requests.
 
-**`check`.** A pair of labels that share enough words counts as flagged, and the model judges each flagged pair from the two clusters' titles, in pair order. For a pair it judges to be one theme, the model writes two new labels and descriptions that set the clusters apart. Later pairs see the new labels. The first round of verdicts goes to every GPU at once, and a pair with a cluster renamed by an earlier pair gets a fresh verdict against the current labels. A rename has room for 1,000 tokens and up to three tries.
+**`check`.** A word-overlap test flags pairs of labels, and the model gives a verdict on each pair from the two clusters' titles, in pair order. For a pair it judges to be one theme, it writes two new labels and descriptions that tell the clusters apart, and later pairs use the new labels. The first verdicts run on every GPU at once; a pair that includes a cluster renamed earlier gets a new verdict on the current labels. Each rename allows 1,000 tokens and up to three tries.
 
 ## GPUs
 
-`labels` and `check` need Ollama. For them, the llama servers `bibvik_llm_11451` to `bibvik_llm_11460` stop, and `ollama_gpu0` to `ollama_gpu9` start, one per GPU, from `ollama/ollama` with `/home/zack/models` mounted, on ports 11440 to 11449. Each Ollama server takes one request at a time, from either graph. At the end of a run, after an error and on Ctrl-C, the Ollama containers go and the llama servers start again. The same clean-up also runs at the start of every run.
+`labels` and `check` use Ollama. Before them, `bibvik_llm_11451` to `bibvik_llm_11460` stop and `ollama_gpu0` to `ollama_gpu9` start, one per GPU (`ollama/ollama`, `/home/zack/models` mounted, ports 11440 to 11449). Each Ollama server takes one request at a time. At the end of a run, on an error and on Ctrl-C, the program removes the Ollama containers and restarts the llama servers. The same clean-up runs at the start of every run.
 
 ## Output
 
