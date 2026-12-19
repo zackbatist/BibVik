@@ -654,8 +654,8 @@ a bug: `citation_edgelist.csv` correctly contains all 24,416 directed edges
 with no duplicates, but 3 pairs of papers cite each other directly
 (`price2012`↔`frei2012`, `raffield2019`↔`raffield2016`,
 `richards2018`↔`hadley2018` — all plausible real mutual citations, not
-extraction errors). `run_gn_analysis.R` collapses the directed graph to
-undirected via `as.undirected(g, mode = "collapse")` before running GN
+extraction errors). `detect_and_label_clusters.py` collapses the directed graph to
+undirected (`mode="collapse"`, as R's `as.undirected`) before running GN
 (Girvan-Newman needs an undirected graph); collapsing merges each reciprocal
 directed pair into a single undirected edge, accounting for exactly the
 3-edge difference. The 41 self-loops present in the same edge list (an

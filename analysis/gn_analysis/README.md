@@ -1,48 +1,67 @@
-# Girvan-Newman
+# Girvan-Newman and cluster labelling
 
-This reimplements Girvan-Newman's outer loop by hand instead of calling `igraph::cluster_edge_betweenness()`. The betweenness computation itself is still igraph's C implementation (`edge_betweenness()`, Brandes' algorithm). The custom part is just the loop around it: remove one edge, checkpoint, repeat. `cluster_edge_betweenness()` runs that same loop internally in one call that R can't interrupt, and only returns once the full dendrogram is done. This script gives that up in exchange for being able to checkpoint: R gets control back after every single edge removal, so state can be written to disk and a long-duration run survives being killed, disconnected, or paused on purpose.
+`detect_and_label_clusters.py` runs every step from the Girvan-Newman runs to the final cluster labels, for the with-seed and the no-seed graph, in one program. A render never runs it: Girvan-Newman takes about 26 hours, and labelling needs the GPUs. `02_network_structure.qmd` and `03_joined_descriptions.qmd` read its finished outputs from `results/<run>/`.
 
-It keeps two things beyond the best-modularity partition: `modularity_trace.csv` (modularity and component count per round) and `removal_log.csv` (which edge got removed each round, in order). The removal log is enough to rebuild the full dendrogram afterward; replay removals 1..k against the original graph and you get the exact component structure at k removals, for any k, not just the one best-modularity cut in `communities.csv`. It's not stored as an igraph `communities` object, so there's no `plot_dendrogram()` for free, but the same information is in `removal_log.csv` if you need to build one.
+## Graphs
 
-A render never runs Girvan-Newman. GN on this graph takes a long time (several hours, and in earlier iterations, more than one full day), so it runs unattended on the remote server, separate from document rendering. `02_network_structure.qmd` reads finished runs from `results/<run>/` and builds the dendrogram and the subcluster files itself, only when they are missing or older than the removal log or the cut file.
-
-Starting both graphs together, waiting for them, and running every step after them is covered in `../README.md`. This file describes the scripts, their arguments and their outputs.
-
-## Scripts
-
-| Script | Purpose | Arguments |
+| | With seed | No seed |
 |---|---|---|
-| `run_gn_analysis.R` | The Girvan-Newman loop, with checkpoints, logging and a `STOP` file | `<edgelist_csv> <checkpoint_dir>` |
-| `start_gn.sh` | Starts one run in the tmux session `girvan_newman` | `<edgelist_csv> <checkpoint_dir>` |
-| `start_gn_annotated_noseed.sh` | The same launcher, in the session `girvan_newman_annotated_noseed` | `<edgelist_csv> <checkpoint_dir>` |
-| `generate_multi_cut_communities.R` | Replays the removal log, finds the first round that leaves a work with no edges, and writes the partition one round earlier, the working partition | `<edgelist_csv> <removal_log_csv> <output_dir>` |
-| `inspect_cuts.R` | Manual inspection. `scan` prints component sizes at rounds you choose. `subclusters` tracks the largest components forward to their first split. | `scan <edgelist_csv> <removal_log_csv> <round> ...` or `subclusters <edgelist_csv> <removal_log_csv> <start_round> <n_components> <max_rounds_ahead>` |
+| Edge list | `data/citation_edgelist_annotated.csv` | `analysis/gn_analysis/edgelist_annotated_no_seed.csv` |
+| Directed edges | 30,155 | 29,786 |
+| Undirected edges Girvan-Newman sees | 30,153 | 29,784 |
+| Nodes | 18,936 | 18,935 |
+| Components at the start | 1 | 1 |
+| Run folder | `results/annotated` | `results/annotated_no_seed` |
 
-## Input format
+The no-seed list drops the seed paper (`lund2021`) and its outgoing edges. Both lists have a `source,target` header. Representative selection reads the full edge list, `data/citation_edgelist.csv`, and the titles in `data/bibliography.json`.
 
-Reads a plain two-column edge list CSV (header: `source,target`), not GraphML. Some igraph builds ship with GraphML support compiled out (missing `libxml2` at build time), and that can't always be fixed without root access, e.g., on a professionally maintained shared server.
+## Running it
 
-Two lists are used.
-
-- `../../data/citation_edgelist_annotated.csv` is the annotated graph with the seed paper (`lund2021`).
-- `edgelist_annotated_no_seed.csv`, in this directory and committed, is the same list without the seed and its outgoing edges. It has 21,368 rows against 21,737.
-
-Both keep Windows line endings.
-
-## Running one graph by hand
+On the server, inside one tmux session:
 
 ```bash
-cd analysis/gn_analysis
-./start_gn.sh ../../data/citation_edgelist_annotated.csv results/annotated/
+tmux new -s bibvik
+cd ~/models/BibVik/CitationAnalysis && source .venv/bin/activate && cd ../analysis/gn_analysis
+python detect_and_label_clusters.py --dry-run   # each step for each graph, as run or skip, with the reason
+python detect_and_label_clusters.py             # every step that is missing or out of date
 ```
 
-- Detach: `Ctrl+b`, `d`
-- Reattach: `tmux attach -t girvan_newman`
-- Stop cleanly (checkpoints, removes the file, then exits): `touch results/annotated/STOP`
-- Resume after a stop or crash: rerun the same command. It picks up from `results/annotated/state.rds`.
-- Progress: `cat results/annotated/run.log`
+Detach with `Ctrl+b`, `d`, and attach again with `tmux attach -t bibvik`. Every line the program prints also goes to `results/detect_and_label_clusters.log`, with a timestamp and the graph it belongs to.
 
-`start_gn.sh` uses one fixed session name, and tmux matches session names by prefix. It therefore reports "already running" and starts nothing whenever another session whose name begins with `girvan_newman` exists, such as `girvan_newman_noseed`. Use the launch command in `../README.md` to run both graphs.
+| Command | What it does |
+|---|---|
+| `python detect_and_label_clusters.py` | Every step that is missing or out of date, for both graphs side by side |
+| `python detect_and_label_clusters.py <step>` | That step and every step after it, even if up to date; the steps are `gn`, `cut`, `representatives`, `labels`, `check` |
+| `python detect_and_label_clusters.py --dry-run` | Each step as run or skip, with the reason; runs nothing |
+| `python detect_and_label_clusters.py --test` | `cut` to `check` on the 3 largest clusters of each graph, from the finished Girvan-Newman runs, into `results/test/`, on 2 GPUs |
+
+The venv needs `igraph` and `requests` (`pip install igraph requests`).
+
+## Steps
+
+| Step | Reads | Writes | Time |
+|---|---|---|---|
+| `gn` | the edge list | `removal_log.csv`, `modularity_trace.csv`, `communities.csv`, `final_edgelist.csv`, `run.log` | about 26 h on one CPU core per graph |
+| `cut` | the edge list, `removal_log.csv` | `multi_cut/communities_round_<N>.csv`, `multi_cut/multi_cut_summary.csv` | seconds |
+| `representatives` | the cut, `data/bibliography.json`, `data/citation_edgelist.csv` | `labels/representatives.csv` | seconds |
+| `labels` | `labels/representatives.csv` | `labels/cluster_labels_unresolved.csv` | about 3 min on 10 GPUs |
+| `check` | `labels/cluster_labels_unresolved.csv`, `labels/representatives.csv` | `labels/cluster_labels.csv`, `labels/duplicate_resolution.csv` | about 5 to 20 min on 10 GPUs |
+
+A step runs when its output is missing or older than one of its inputs, when it is named on the command line, or when an earlier step runs. Every output is written under a temporary name and renamed when complete, so an interrupted step never leaves a file that looks finished. No step modifies its own input.
+
+**`gn`.** Each round removes the edge with the highest betweenness, taking the first such edge when several tie, and records it in `removal_log.csv`. The run continues until no edges are left, because 02 replays the removal order past the cut for its subclusters. The state is saved to `state.pkl` after every round. A file named `STOP` in the run folder stops the run cleanly after its current round, and running the program again resumes it. `communities.csv` holds the best-modularity round, which the project does not use as its cut (see Hazards).
+
+**`cut`.** The removal log is replayed against the graph until the first removal where either end of the edge has no other edge left. The components one round earlier are the working partition. Up to that round, every split divides a component into two pieces of at least two works each. After it, nearly every split detaches one work from a component made of a citing paper and works cited only by that paper. The working partition has no singletons: round 10,137 in the with-seed graph (261 communities) and round 9,735 in the no-seed graph (260 communities).
+
+**`representatives`.** For every cluster of at least 3 works with a title, the 10 works with the highest within-cluster degree. When the top work's within-cluster degree is at least 5 times the second's, the cluster is hub-dominated, and the remaining places go first to works not directly connected to the top work.
+
+**`labels`.** The model, `qwen3.5:35b` on Ollama, gets 10 clusters per request and writes a label and description for each. The batches are spread over every GPU. A batch with clusters missing from the answer is split in half and asked again, and a single cluster left over gets a request of its own. Clusters still without a label get up to 3 more passes. Straight double quotes in titles become single quotes before the model sees them, because a stray quote mark breaks the model's answer.
+
+**`check`.** Pairs of labels that share enough words are flagged, and the model judges each pair from the clusters' titles, in pair order. For a pair judged the same theme, the model writes two new, distinct labels and descriptions; the clusters themselves never merge. Later pairs see the new labels. All verdicts are first asked in parallel, and a pair whose cluster an earlier pair renamed is judged again against the current labels. A rename gets up to 1,000 tokens and up to 3 tries.
+
+## GPUs
+
+`labels` and `check` call Ollama. Before them, the program stops the `bibvik_llm_*` containers, starts `ollama_gpu0`, `ollama_gpu1` and so on (`ollama/ollama`, with `/home/zack/models` mounted, ports 11440 and up) on every GPU, and loads the model on each. Each server handles one request at a time, from either graph. On exit, on an error or on Ctrl-C, the program removes the Ollama containers and starts every stopped `bibvik_llm_*` container. It does the same at startup, which repairs a run that was killed before it could. It does not check whether anything else is using the llama servers.
 
 ## Output
 
@@ -50,49 +69,37 @@ Each run writes one folder, `results/<run>/`.
 
 | File | Content | Read by |
 |---|---|---|
-| `communities.csv` | `node_id, community_id` at the best-scoring round. Modularity is scored against the shrinking graph, so this is not the cut the project uses. | 02, for the share of singleton communities at that cut |
+| `removal_log.csv` | `round, from, to`, the full removal order | `cut`, 02 (dendrogram and subclusters) |
 | `modularity_trace.csv` | `round, edges_removed, n_components, modularity` | 02 |
-| `removal_log.csv` | `round, from, to`. The full removal order. Replay it to get the partition at any cut point. | cut detection, 02 (dendrogram and subclusters), `inspect_cuts.R` |
-| `final_edgelist.csv` | The edge list the run used, copied through unchanged | reference |
-| `state.rds`, `run.log`, `session_stdout.log` | Working files | the run itself |
-| `multi_cut/communities_round_<N>.csv` | `node_id, community_id` at the working partition, round N | 02, representative selection |
+| `communities.csv` | `node_id, community_id` at the best-modularity round | 02, for the share of singletons at that round |
+| `final_edgelist.csv` | The edge list the run used, unchanged | reference |
+| `state.pkl`, `run.log` | Working files | the run itself |
+| `multi_cut/communities_round_<N>.csv` | `node_id, community_id` at the working partition | `representatives`, 02 |
 | `multi_cut/multi_cut_summary.csv` | `round, n_communities, n_singletons, largest_community` | 02 |
-| `dendrogram/gn_dendrogram.png`, `.rds`, `split_events.csv` | The tree, up to the working partition. Built by 02 when it renders. | 02 |
-| `subclusters/subcluster_splits.csv`, `subcluster_pieces.csv` | The removal log replayed inside every community of 10 or more papers. `subcluster_splits.csv` has one row per community and `subcluster_pieces.csv` one row per piece, with its size and top paper. Built by 02 when it renders. | 02 |
-| `labels/` | `representatives.csv`, `cluster_labels.csv`, `node_labels.csv` from `../cluster_labelling/` | 02 |
+| `labels/representatives.csv` | `community_id, name, title, rank, within_cluster_degree, cluster_size` | `labels`, `check`, 02 |
+| `labels/cluster_labels_unresolved.csv` | One row per cluster, the labels before the check | `check` |
+| `labels/cluster_labels.csv` | The same columns after the check: `community_id, label, description, secondary_label, secondary_description, unaccounted_titles, groups_json, titles_missing_from_groups, secondary_group_size` | 02, 03 |
+| `labels/duplicate_resolution.csv` | One row per flagged pair: `cluster_a, label_a, cluster_b, label_b, verdict, reasoning` | reference |
+| `dendrogram/`, `subclusters/` | Built by 02 when it renders | 02 |
 
-02 reads each run from its folder. The files to commit are listed in `../README.md`.
+## Testing
 
-## After a run, by hand
-
-These are the steps the chain runs for each graph. Set `D` and `E` for the graph you want.
-
-```bash
-cd analysis/gn_analysis
-D=results/annotated; E=../../data/citation_edgelist_annotated.csv
-# or: D=results/annotated_no_seed; E=edgelist_annotated_no_seed.csv
-rm -rf $D/multi_cut $D/dendrogram $D/subclusters
-Rscript generate_multi_cut_communities.R $E $D/removal_log.csv $D/multi_cut
-N=$(ls $D/multi_cut/communities_round_*.csv | sed -E 's/.*_round_([0-9]+)\.csv$/\1/' | sort -n | head -1); echo "earliest cut: $N"
-```
-
-The `rm -rf` matters. Detection never removes old `communities_round_<N>.csv` files, and a leftover file with a smaller round number would be taken as the earliest cut. 02 rebuilds the dendrogram and the subcluster files on its next render. Labelling continues in `../cluster_labelling/cluster_labelling_README.md`.
-
-## Environment
-
-- The server has igraph 1.6.0. These scripts call `get.edge.ids` and `as.undirected`, which that version has. The newer names `get_edge_ids` and `as_undirected` came in igraph 2.0 and do not exist there.
-- `STOP` is a file in the run folder. The run checks for it after every round, checkpoints, deletes it and exits.
-- Run each graph from this directory, because the scripts and the example paths are relative to it.
+The program was tested against the runs committed in bb8c239, made with the R scripts it replaces. From those runs' removal logs, `cut` writes cut files byte-identical to the committed ones (round 8,498 with 284 communities, and round 8,103 with 274). `gn` removed the same edges in the same order as the committed removal log over the first 12 rounds and over 40 rounds from each of rounds 8,481, 15,001 and 21,001, including 110 rounds where several edges tied for the highest betweenness. `labels` and `check` were run end to end against stand-in model servers.
 
 ## Keep out of git
 
-The checkpoint, the logs and the files 02 rebuilds stay out of git. `.gitignore` covers them with these lines, and its `*.log` lines cover the logs.
-
 ```
-analysis/gn_analysis/results/**/state.rds
+analysis/gn_analysis/results/**/state.pkl
+analysis/gn_analysis/results/**/run.log
 analysis/gn_analysis/results/**/subclusters/*.csv
 analysis/gn_analysis/results/**/gn_dendrogram.rds
 analysis/gn_analysis/results/**/split_events.csv
+analysis/gn_analysis/results/**/*.tmp
+analysis/gn_analysis/results/test/
 ```
 
-The files to track are listed in `../README.md`.
+## Hazards
+
+- **Modularity.** Girvan-Newman scores modularity against the shrinking graph, so late rounds can score very high. The cut comes from the removal log, so it is unaffected. The best-scoring partition in `communities.csv` and any modularity figure quoted from the traces are unreliable.
+- **igraph in R.** 02 calls `as_undirected()`, which igraph added in 2.0. The server has igraph 1.6.0, so render 02 locally.
+- **Commits.** The program writes results; committing them stays manual.

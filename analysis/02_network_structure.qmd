@@ -66,7 +66,7 @@ graph_edgelists <- c(
 #   multi_cut/    communities_round_<N>.csv and multi_cut_summary.csv
 #   dendrogram/   gn_dendrogram.png
 #   subclusters/  subcluster_summary.csv
-#   labels/       representatives.csv, cluster_labels.csv, node_labels.csv
+#   labels/       representatives.csv, cluster_labels.csv (after the duplicate-label check)
 #
 # gn_root is the one place this document looks for them: the pipelines'
 # own results folder. If finished runs are later copied into data/, the
@@ -1147,7 +1147,7 @@ gn_ncomm_text <- function(key) {
 }
 
 # One row per Girvan-Newman round (round, edges_removed, n_components,
-# modularity), written by run_gn_analysis.R. Two series on one plot with
+# modularity), written by detect_and_label_clusters.py. Two series on one plot with
 # different scales (modularity is roughly 0-1, component count runs into the
 # thousands), so component count is rescaled onto modularity's range and given
 # its own right-hand axis with the real numbers.
@@ -1563,7 +1563,7 @@ gn_cluster_labels_table <- function(key) {
   labels_full <- read_csv(gn_path(key, "labels", "cluster_labels.csv"), show_col_types = FALSE)
 
   # representatives.csv carries the within-cluster degree of each sampled
-  # paper, in rank order (see select_representatives.py), reused here to derive
+  # paper, in rank order (see detect_and_label_clusters.py), reused here to derive
   # the same hub-dominated classification that script computes internally and
   # only prints to the console: rank-1's within-cluster degree at least
   # --hub-ratio-threshold (5.0, the script's own default) times rank-2's.
@@ -2172,15 +2172,15 @@ label and description from their titles, independent of the F1
 annotation codebook. Comparing these labels against the codebook
 happens separately, in `03_joined_descriptions.qmd`.
 
-For each cluster, `select_representatives.py` ranks the cluster's own
+For each cluster, `detect_and_label_clusters.py` ranks the cluster's own
 papers by how many other members of that cluster cite them, and takes
-the top few as a representative sample. `label_clusters.py` sends
+the top few as a representative sample. It then sends
 those titles to a language model, which sorts them into named groups
 and writes a label and description from the largest group; a second
 label is written only when a real second group exists with enough
 titles behind it. Full detail on both steps, including the
 hub-independence rule and the mechanical checks run on the model's
-output, is in `cluster_labelling/README.md`.
+output, is in `gn_analysis/README.md`.
 
 Each row is one cluster.
 

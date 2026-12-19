@@ -96,10 +96,13 @@ analysis/gn_analysis/results/**/gn_dendrogram.rds
 analysis/gn_analysis/results/**/split_events.csv
 analysis/gn_analysis/results/interactive/gn_interactive.json
 
-# BibVik cluster labelling standalone run #
+# detect_and_label_clusters.py working files #
 ############################################
 
-analysis/cluster_labelling/results/title_embeddings.npz
+analysis/gn_analysis/results/**/state.pkl
+analysis/gn_analysis/results/**/run.log
+analysis/gn_analysis/results/**/*.tmp
+analysis/gn_analysis/results/test/
 
 # 01_annotation.qmd render outputs #
 ############################################

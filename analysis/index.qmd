@@ -28,8 +28,7 @@ It is executed through a series of included files:
 
 The analysis also depends on a few toolsets that operate outside the Quarto render chain:
 
-- `gn_analysis/` — Girvan-Newman community detection runs standalone due to the relatively long duration required to complete
-- `cluster_labelling/` - Derives cluster names and descriptions from the titles of papers in each Girvan-Newman group
+- `gn_analysis/` — Girvan-Newman community detection and the naming of its clusters from the titles of their papers, run standalone because of the long duration required to complete
 
 {{< include 00_overview.qmd >}}
 
