@@ -167,7 +167,7 @@ gn_analysis:
   # Each graph: its name, which is also its folder in analysis/gn_analysis/results/, and its edge list.
   graphs:
     annotated: "data/citation_edgelist_annotated.csv"
-    annotated_no_seed: "analysis/gn_analysis/edgelist_annotated_no_seed.csv"
+    annotated_no_seed: "data/citation_edgelist_annotated_no_seed.csv"
   # Titles for representatives: bibvik_json (bibliography.json) or csv (columns id,title).
   titles_format: "bibvik_json"
   titles: "data/bibliography.json"

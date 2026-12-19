@@ -56,7 +56,7 @@ graph_keys   <- c("annotated", "seed_filtered")
 graph_labels <- c(annotated = "Annotated", seed_filtered = "Annotated, seed filtered")
 graph_edgelists <- c(
   annotated     = here("data", "citation_edgelist_annotated.csv"),
-  seed_filtered = here("analysis", "gn_analysis", "edgelist_annotated_no_seed.csv")
+  seed_filtered = here("data", "citation_edgelist_annotated_no_seed.csv")
 )
 
 # Girvan-Newman and cluster-labelling outputs are produced outside this
