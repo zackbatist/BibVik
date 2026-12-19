@@ -1267,7 +1267,7 @@ def docker(*args):
 
 def start_gpus(n_gpus=None):
     n = n_gpus or len(subprocess.run(["nvidia-smi", "-L"], capture_output=True, text=True).stdout.strip().splitlines())
-    running = docker("ps", "-q", "--filter", "name=^bibvik_llm_")
+    running = docker("ps", "-q", "--filter", "name=^bibvik_llm_[0-9]+$")
     if running:
         say("stopping the llama servers"); docker("stop", *running)
     say(f"starting Ollama with {MODEL} on {n} GPU(s)")
@@ -1304,7 +1304,7 @@ def stop_gpus():
     o = docker("ps", "-aq", "--filter", "name=^ollama_gpu[0-9]+$")
     if o:
         docker("rm", "-f", *o); say("removed the Ollama containers")
-    stopped = docker("ps", "-aq", "--filter", "name=^bibvik_llm_", "--filter", "status=exited")
+    stopped = docker("ps", "-aq", "--filter", "name=^bibvik_llm_[0-9]+$", "--filter", "status=exited")
     if stopped:
         docker("start", *stopped); say(f"started {len(stopped)} llama server(s) again")
 
@@ -1400,7 +1400,15 @@ def main():
     out_root.mkdir(parents=True, exist_ok=True)
     _log_file = open(out_root / "detect_and_label_clusters.log", "a")
     sys.stdout, sys.stderr = Tee(sys.__stdout__), Tee(sys.__stderr__)
-    signal.signal(signal.SIGTERM, lambda *_: sys.exit(1))
+    def on_signal(signum, _frame):
+        # Clean up straight away and exit, without waiting for requests or
+        # model loads still in progress in other threads.
+        say(f"stopped by signal {signum}")
+        stop_gpus()
+        os._exit(1)
+
+    signal.signal(signal.SIGTERM, on_signal)
+    signal.signal(signal.SIGINT, on_signal)
     say(f"started{' (test)' if a.test else ''}{' from ' + a.step if a.step else ''}")
     try:
         stop_gpus()  # repairs a run that was killed before it could hand the GPUs back
