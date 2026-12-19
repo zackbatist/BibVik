@@ -103,6 +103,7 @@ analysis/gn_analysis/results/**/state.pkl
 analysis/gn_analysis/results/**/run.log
 analysis/gn_analysis/results/**/*.tmp
 analysis/gn_analysis/results/test/
+analysis/gn_analysis/backups/
 
 # 01_annotation.qmd render outputs #
 ############################################
