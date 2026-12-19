@@ -91,7 +91,9 @@ LABEL_PASSES = 3      # passes for clusters still without a label, after the fir
 RENAME_TRIES = 3
 TEMPERATURE = 0.3
 LABEL_TIMEOUT, LABEL_NUM_CTX, LABEL_NUM_PREDICT = 1800, 32768, 16384
-CHECK_TIMEOUT, CHECK_NUM_CTX, CHECK_NUM_PREDICT = 300, 8192, 1000
+# Both steps use the same context size: Ollama reloads the model whenever it changes,
+# and the two graphs' labels and check requests share every server.
+CHECK_TIMEOUT, CHECK_NUM_CTX, CHECK_NUM_PREDICT = 300, LABEL_NUM_CTX, 1000
 STEPS = ["gn", "cut", "representatives", "labels", "check"]
 
 # ===================== logging =====================
@@ -1224,8 +1226,13 @@ def check(unresolved_csv, reps_csv, out_dir, servers):
     say(f"check: {len(pairs)} pair(s) flagged across {len(labels_)} clusters")
 
     def judge(url, pair):
-        return resolve_pair(pair[0], pair[1], labels_, titles, url, MODEL, TEMPERATURE,
-                            CHECK_TIMEOUT, CHECK_NUM_CTX, CHECK_NUM_PREDICT)
+        for _ in range(RENAME_TRIES):  # a failed request is asked again
+            verdict = resolve_pair(pair[0], pair[1], labels_, titles, url, MODEL, TEMPERATURE,
+                                   CHECK_TIMEOUT, CHECK_NUM_CTX, CHECK_NUM_PREDICT)
+            if verdict is not None:
+                return verdict
+        say(f"no verdict for {pair[0]}/{pair[1]} after {RENAME_TRIES} tries")
+        return None
 
     first = servers.map(judge, pairs)
     results, renamed, n_rejudged = [], set(), 0
@@ -1287,7 +1294,7 @@ def start_gpus(n_gpus=None):
                 pass
             time.sleep(5)
         requests.post(f"{url}/api/generate", json={"model": MODEL, "prompt": "ok", "stream": False,
-                                                   "options": {"num_predict": 1}}, timeout=900)
+                                                   "options": {"num_predict": 1, "num_ctx": LABEL_NUM_CTX}}, timeout=900)
         return MODEL in requests.get(f"{url}/api/ps", timeout=20).text
 
     with ThreadPoolExecutor(max_workers=n) as pool:
