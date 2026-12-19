@@ -159,6 +159,38 @@ clustering:
   run_content_enriched: true
 
 # ---------------------------------------------------------------------------
+# Girvan-Newman and cluster labelling (analysis/gn_analysis/detect_and_label_clusters.py)
+# ---------------------------------------------------------------------------
+# Paths are relative to the repository root. If config.yaml has no
+# gn_analysis section, the program reads this one from config.example.yaml.
+gn_analysis:
+  # Each graph: its name, which is also its folder in analysis/gn_analysis/results/, and its edge list.
+  graphs:
+    annotated: "data/citation_edgelist_annotated.csv"
+    annotated_no_seed: "analysis/gn_analysis/edgelist_annotated_no_seed.csv"
+  # Titles for representatives: bibvik_json (bibliography.json) or csv (columns id,title).
+  titles_format: "bibvik_json"
+  titles: "data/bibliography.json"
+  # The full edge list, for within-cluster degree in representatives.
+  full_edgelist: "data/citation_edgelist.csv"
+  # The subject of the corpus, and the example of labels too broad to tell clusters apart, as the prompts name them.
+  corpus: "Viking Age and medieval Scandinavia"
+  generic_labels: '"Viking Age Archaeology" or "Norse Studies"'
+  model: "qwen3.5:35b"
+  ollama_image: "ollama/ollama"
+  ollama_name: "ollama_gpu"           # containers ollama_gpu0, ollama_gpu1, ...
+  models_dir: "/home/zack/models"     # mounted as the Ollama model folder
+  port0: 11440                        # Ollama on GPU i listens on port0 + i
+  # Containers to stop while labels and check hold the GPUs, as a Docker name pattern; "" for none.
+  llama_servers: "^bibvik_llm_[0-9]+$"
+  top_n: 10
+  hub_ratio: 5.0
+  min_size: 3
+  batch_size: 10
+  label_passes: 3
+  rename_tries: 3
+
+# ---------------------------------------------------------------------------
 # General
 # ---------------------------------------------------------------------------
 log_level: "INFO"

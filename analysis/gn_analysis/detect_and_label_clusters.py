@@ -22,7 +22,7 @@ A step runs only when its output is missing or older than one of its inputs,
 so the program can be run again at any time and picks up where it stopped.
 Every output is written under a temporary name and renamed when complete.
 labels and check run on Ollama on every GPU: the program stops the
-bibvik_llm_* containers first and, on any exit, removes Ollama and starts
+llama_servers containers in the config first and, on any exit, removes Ollama and starts
 them again.
 
 Run from analysis/gn_analysis, inside one tmux session (gn takes about 26 h):
@@ -53,7 +53,6 @@ import fcntl
 import json
 import math
 import os
-import pickle
 import queue
 import re
 import shutil
@@ -70,25 +69,46 @@ import igraph
 import requests
 
 # ===================== settings =====================
+# Project and server settings come from the gn_analysis section of
+# CitationAnalysis/config.yaml, or of config.example.yaml when config.yaml has
+# none. Paths in it are relative to the repository root.
+
+import yaml
 
 HERE = Path(__file__).resolve().parent
-DATA = HERE / ".." / ".." / "data"
-GRAPHS = {
-    "annotated": DATA / "citation_edgelist_annotated.csv",
-    "annotated_no_seed": HERE / "edgelist_annotated_no_seed.csv",
-}
-BIBLIOGRAPHY = DATA / "bibliography.json"
-FULL_EDGELIST = DATA / "citation_edgelist.csv"  # representatives use the full edge list
-MODEL = "qwen3.5:35b"
-OLLAMA_IMAGE = "ollama/ollama"
-MODELS_DIR = "/home/zack/models"
-PORT0 = 11440
-TOP_N = 10
-HUB_RATIO = 5.0
-MIN_SIZE = 3
-BATCH_SIZE = 10
-LABEL_PASSES = 3      # passes for clusters still without a label, after the first
-RENAME_TRIES = 3
+ROOT = HERE.parent.parent
+RESULTS = HERE / "results"
+
+
+def load_settings():
+    for name in ("config.yaml", "config.example.yaml"):
+        path = ROOT / "CitationAnalysis" / name
+        if path.exists():
+            section = (yaml.safe_load(open(path, encoding="utf-8")) or {}).get("gn_analysis")
+            if section:
+                return section, path
+    sys.exit("no gn_analysis section in CitationAnalysis/config.yaml or config.example.yaml")
+
+
+CFG, CONFIG_FILE = load_settings()
+GRAPHS = {name: ROOT / path for name, path in CFG["graphs"].items()}
+TITLES_FORMAT = CFG.get("titles_format", "bibvik_json")
+TITLES = ROOT / CFG["titles"]
+FULL_EDGELIST = ROOT / CFG["full_edgelist"]
+CORPUS = CFG["corpus"]
+GENERIC_LABELS = CFG["generic_labels"]
+MODEL = CFG["model"]
+OLLAMA_IMAGE = CFG["ollama_image"]
+OLLAMA_NAME = CFG["ollama_name"]
+MODELS_DIR = CFG["models_dir"]
+PORT0 = int(CFG["port0"])
+LLAMA_SERVERS = CFG.get("llama_servers") or ""
+TOP_N = int(CFG["top_n"])
+HUB_RATIO = float(CFG["hub_ratio"])
+MIN_SIZE = int(CFG["min_size"])
+BATCH_SIZE = int(CFG["batch_size"])
+LABEL_PASSES = int(CFG["label_passes"])      # passes for clusters still without a label, after the first
+RENAME_TRIES = int(CFG["rename_tries"])
 TEMPERATURE = 0.3
 LABEL_TIMEOUT, LABEL_NUM_CTX, LABEL_NUM_PREDICT = 1800, 32768, 16384
 # Both steps use the same context size: Ollama reloads the model whenever it changes,
@@ -188,13 +208,14 @@ def cut_file(d):
 
 def gn(graph, src_dir, out_dir, max_rounds=None):
     """Girvan-Newman, one edge per round, until no edges are left. Writes
-    removal_log.csv and modularity_trace.csv one row per round, checkpoints
-    to state.pkl after every round, and stops cleanly if a file named STOP
-    appears in the run folder. At the end writes communities.csv (the
-    best-modularity round) and final_edgelist.csv, and "Done." in run.log."""
+    removal_log.csv and modularity_trace.csv one row per round. A stopped
+    run resumes by replaying removal_log.csv against the edge list. A file
+    named STOP in the run folder ends the run after the current round. At
+    the end writes communities.csv (the partition at the round with the
+    highest modularity) and final_edgelist.csv, and "Done." in run.log."""
     d = Path(out_dir); d.mkdir(parents=True, exist_ok=True)
     edges_file = GRAPHS[graph]
-    state_file, log = d / "state.pkl", d / "run.log"
+    log = d / "run.log"
     rlog, mtrace, stop = d / "removal_log.csv", d / "modularity_trace.csv", d / "STOP"
 
     def run_log(msg):
@@ -202,55 +223,64 @@ def gn(graph, src_dir, out_dir, max_rounds=None):
             f.write(f"[{time.strftime('%F %T')}] {msg}\n")
         say(msg)
 
-    if state_file.exists():
-        st = pickle.load(open(state_file, "rb"))
-        g = igraph.Graph(n=len(st["names"]), edges=st["edges"], directed=False)
-        g.vs["name"] = st["names"]
-        run_log(f"Girvan-Newman resuming at round {st['round']}, {g.ecount()} edges left")
+    g = r_graph(read_edges(edges_file))
+    names = g.vs["name"]
+    done = 0
+    if rlog.exists() and mtrace.exists():
+        removed = list(csv.reader(open(rlog, encoding="utf-8")))[1:]
+        trace = list(csv.reader(open(mtrace, encoding="utf-8")))[1:]
+        done = min(len(removed), len(trace))  # a crash between the two writes leaves one row extra
+        for frm, to in ((r[1], r[2]) for r in removed[:done]):
+            g.delete_edges(g.get_eid(frm, to, directed=False))
+    if done:
+        with open(rlog, "w") as f:
+            f.write('"round","from","to"\n' + "".join(f'{r[0]},"{r[1]}","{r[2]}"\n' for r in removed[:done]))
+        with open(mtrace, "w") as f:
+            f.write('"round","edges_removed","n_components","modularity"\n' + "".join(",".join(r) + "\n" for r in trace[:done]))
+        run_log(f"Girvan-Newman resuming at round {done}, {g.ecount()} edges left")
     else:
-        g = r_graph(read_edges(edges_file))
-        st = {"round": 0, "best_mod": -math.inf, "best_membership": None, "best_round": 0}
         run_log(f"Girvan-Newman starting: {g.vcount()} nodes, {g.ecount()} edges")
         with open(rlog, "w") as f:
             f.write('"round","from","to"\n')
         with open(mtrace, "w") as f:
             f.write('"round","edges_removed","n_components","modularity"\n')
-    names = g.vs["name"]
-    while g.ecount() > 0 and (max_rounds is None or st["round"] < max_rounds):
+    rnd = done
+    while g.ecount() > 0 and (max_rounds is None or rnd < max_rounds):
         t0 = time.time()
         eb = g.edge_betweenness(directed=False)
         i = max(range(len(eb)), key=eb.__getitem__)  # first edge with the highest value, as R's which.max
         a, b = g.es[i].tuple
         g.delete_edges(i)
-        st["round"] += 1
+        rnd += 1
         comp = g.connected_components()
         mod = g.modularity(comp.membership) if g.ecount() > 0 else -math.inf
         if math.isnan(mod):
             mod = -math.inf
         with open(rlog, "a") as f:
-            f.write(f'{st["round"]},"{names[a]}","{names[b]}"\n')
+            f.write(f'{rnd},"{names[a]}","{names[b]}"\n')
         with open(mtrace, "a") as f:
-            f.write(f'{st["round"]},{st["round"]},{len(comp)},{mod if mod != -math.inf else "-Inf"}\n')
-        if mod > st["best_mod"]:
-            st["best_mod"], st["best_membership"], st["best_round"] = mod, list(comp.membership), st["round"]
-        if st["round"] % 25 == 0:
-            run_log(f"round {st['round']}: {len(comp)} components, {time.time() - t0:.1f}s this round, {g.ecount()} edges left")
-        st["names"], st["edges"] = names, g.get_edgelist()
-        with open(state_file.with_name("state.pkl.tmp"), "wb") as f:
-            pickle.dump(st, f)
-        os.replace(state_file.with_name("state.pkl.tmp"), state_file)
+            f.write(f'{rnd},{rnd},{len(comp)},{mod if mod != -math.inf else "-Inf"}\n')
+        if rnd % 25 == 0:
+            run_log(f"round {rnd}: {len(comp)} components, {time.time() - t0:.1f}s this round, {g.ecount()} edges left")
         if stop.exists():
             stop.unlink()
-            run_log(f"STOP file found: stopped after round {st['round']}; run again to resume")
+            run_log(f"STOP file found: stopped after round {rnd}; run again to resume")
             return False
     if g.ecount() > 0:  # max_rounds reached (test only)
         return False
+    # The best round is the first with the highest modularity, as in run_gn_analysis.R.
+    trace = list(csv.reader(open(mtrace, encoding="utf-8")))[1:]
+    mods = [-math.inf if r[3] in ("-Inf", "NaN") else float(r[3]) for r in trace]
+    best_round = max(range(len(mods)), key=mods.__getitem__) + 1
     g0 = r_graph(read_edges(edges_file))
+    for frm, to in ((r[1], r[2]) for r in list(csv.reader(open(rlog, encoding="utf-8")))[1:best_round + 1]):
+        g0.delete_edges(g0.get_eid(frm, to, directed=False))
+    membership = g0.connected_components().membership
     write_csv_atomic(d / "communities.csv", ["node_id", "community_id"],
-                     [{"node_id": n, "community_id": m + 1} for n, m in zip(g0.vs["name"], st["best_membership"])], r_style=True)
+                     [{"node_id": n, "community_id": m + 1} for n, m in zip(g0.vs["name"], membership)], r_style=True)
     write_csv_atomic(d / "final_edgelist.csv", ["source", "target"],
                      [{"source": s, "target": t} for s, t in read_edges(edges_file)], r_style=True)
-    run_log(f"Girvan-Newman complete after {st['round']} rounds; best modularity {st['best_mod']:.4f} at round {st['best_round']}")
+    run_log(f"Girvan-Newman complete after {rnd} rounds; best modularity {mods[best_round - 1]:.4f} at round {best_round}")
     run_log("Done.")
     return True
 
@@ -408,7 +438,7 @@ def select_top_with_independence(
 
 # ===================== labelling (from label_clusters.py) =====================
 
-LABEL_PROMPT = """You are analyzing {n_clusters} clusters of academic paper titles from a citation graph. Each cluster's titles were grouped together by an automated clustering method based on semantic similarity, not by topic labels or any predefined taxonomy. All clusters below are from the same corpus, which is entirely about Viking Age and medieval Scandinavia.
+LABEL_PROMPT = """You are analyzing {n_clusters} clusters of academic paper titles from a citation graph. Each cluster's titles were grouped together by an automated clustering method based on semantic similarity, not by topic labels or any predefined taxonomy. All clusters below are from the same corpus, which is entirely about {corpus}.
 
 ## Clusters
 
@@ -416,7 +446,7 @@ LABEL_PROMPT = """You are analyzing {n_clusters} clusters of academic paper titl
 
 ## Task
 
-Write a label and short description for EVERY cluster listed above. You can see all {n_clusters} clusters at once — use that. A label like "Viking Age Archaeology" or "Norse Studies" is true of nearly every cluster here and communicates nothing about any one of them; do not assign the same or a near-identical label to two different clusters. If you notice two clusters are genuinely about to get the same label, that is a signal to look harder at what actually distinguishes them — a specific method, material, site, region, time-slice, or theoretical angle — and sharpen both labels around that difference before finalizing either one.
+Write a label and short description for EVERY cluster listed above. You can see all {n_clusters} clusters at once — use that. A label like {generic_labels} is true of nearly every cluster here and communicates nothing about any one of them; do not assign the same or a near-identical label to two different clusters. If you notice two clusters are genuinely about to get the same label, that is a signal to look harder at what actually distinguishes them — a specific method, material, site, region, time-slice, or theoretical angle — and sharpen both labels around that difference before finalizing either one.
 
 For each cluster, work out its dominant axis first (the one specific thing that actually organizes its titles), then write a label built from that axis, not from the shared corpus-wide period or field. Titles in a real cluster usually share one such axis even when their surface topics vary.
 
@@ -718,7 +748,7 @@ def label_one_batch(
         titles_block = "\n".join(f"  - {t}" for t in titles_by_cluster[cid])
         clusters_block_parts.append(f"### Cluster {cid}\n{titles_block}")
     clusters_block = "\n\n".join(clusters_block_parts)
-    prompt = LABEL_PROMPT.format(n_clusters=len(cluster_ids), clusters_block=clusters_block)
+    prompt = LABEL_PROMPT.format(n_clusters=len(cluster_ids), clusters_block=clusters_block, corpus=CORPUS, generic_labels=GENERIC_LABELS)
 
     raw = query_ollama(base_url, model, prompt, temperature, timeout, num_ctx, num_predict)
     if raw is None:
@@ -944,7 +974,7 @@ def label_batch_with_retry(
 
 # ===================== duplicate-label check (from resolve_duplicate_labels.py) =====================
 
-RESOLVE_PROMPT = """You are reviewing two clusters of academic paper titles from a citation graph about Viking Age and medieval Scandinavia. Each cluster was independently labeled by a language model, in a separate batch, with no visibility into the other cluster's content — these two labels were flagged afterward by a word-overlap heuristic as *possibly* describing the same real theme, but that heuristic has no understanding of meaning, only shared words, so it produces real false positives on genuine synonyms and real false negatives on true duplicates worded differently.
+RESOLVE_PROMPT = """You are reviewing two clusters of academic paper titles from a citation graph about {corpus}. Each cluster was independently labeled by a language model, in a separate batch, with no visibility into the other cluster's content — these two labels were flagged afterward by a word-overlap heuristic as *possibly* describing the same real theme, but that heuristic has no understanding of meaning, only shared words, so it produces real false positives on genuine synonyms and real false negatives on true duplicates worded differently.
 
 Cluster A — label: "{label_a}"
 Representative titles:
@@ -963,7 +993,7 @@ Judge only from the actual titles listed above, not from the labels' wording alo
 """
 
 
-DIFFERENTIATE_PROMPT = """You are relabeling two clusters of academic paper titles from a citation graph about Viking Age and medieval Scandinavia. These two clusters were labeled separately, in different batches, with no visibility into each other — a second pass already judged their labels too similar to distinguish, given what each cluster's real titles actually cover: {reasoning}
+DIFFERENTIATE_PROMPT = """You are relabeling two clusters of academic paper titles from a citation graph about {corpus}. These two clusters were labeled separately, in different batches, with no visibility into each other — a second pass already judged their labels too similar to distinguish, given what each cluster's real titles actually cover: {reasoning}
 
 These two clusters remain structurally distinct: they were identified as separate communities by the underlying citation-graph analysis, not merged, so they must each keep their own, genuinely different label. Read each cluster's real titles below and write a label and description for each that names what is actually distinctive about that specific cluster, not what the two share.
 
@@ -1019,7 +1049,7 @@ def differentiate_pair(
     titles_a = "\n".join(f"- {t}" for t in titles.get(id_a, [])[:10])
     titles_b = "\n".join(f"- {t}" for t in titles.get(id_b, [])[:10])
 
-    prompt = DIFFERENTIATE_PROMPT.format(
+    prompt = DIFFERENTIATE_PROMPT.format(corpus=CORPUS,
         reasoning=reasoning, titles_a=titles_a, titles_b=titles_b,
         label_a=label_a, label_b=label_b,
     )
@@ -1055,7 +1085,7 @@ def resolve_pair(
     titles_a = "\n".join(f"- {t}" for t in titles.get(id_a, [])[:10])
     titles_b = "\n".join(f"- {t}" for t in titles.get(id_b, [])[:10])
 
-    prompt = RESOLVE_PROMPT.format(
+    prompt = RESOLVE_PROMPT.format(corpus=CORPUS,
         label_a=label_a, titles_a=titles_a, label_b=label_b, titles_b=titles_b,
     )
     raw = query_ollama(base_url, model, prompt, temperature, timeout, num_ctx, num_predict)
@@ -1125,7 +1155,11 @@ def representatives(cut_csv, out_csv, max_clusters=None):
     """select_representatives.py's main(): clusters of MIN_SIZE or more
     titled works, largest first, TOP_N works each by within-cluster degree,
     with the hub rule."""
-    titles = load_titles(BIBLIOGRAPHY)
+    if TITLES_FORMAT == "csv":
+        with open(TITLES, "r", encoding="utf-8", newline="") as f:
+            titles = {r["id"]: r["title"].strip() for r in csv.DictReader(f) if (r.get("title") or "").strip()}
+    else:
+        titles = load_titles(TITLES)
     edges = load_edges(FULL_EDGELIST)
     with open(cut_csv, "r", encoding="utf-8", newline="") as f:
         membership = {r["node_id"]: r["community_id"] for r in csv.DictReader(f)}
@@ -1274,14 +1308,14 @@ def docker(*args):
 
 def start_gpus(n_gpus=None):
     n = n_gpus or len(subprocess.run(["nvidia-smi", "-L"], capture_output=True, text=True).stdout.strip().splitlines())
-    running = docker("ps", "-q", "--filter", "name=^bibvik_llm_[0-9]+$")
+    running = docker("ps", "-q", "--filter", f"name={LLAMA_SERVERS}") if LLAMA_SERVERS else []
     if running:
         say("stopping the llama servers"); docker("stop", *running)
     say(f"starting Ollama with {MODEL} on {n} GPU(s)")
     urls = []
     for i in range(n):
-        docker("rm", "-f", f"ollama_gpu{i}")
-        docker("run", "-d", "--name", f"ollama_gpu{i}", "--gpus", f"device={i}", "-v", f"{MODELS_DIR}:/root/.ollama/models",
+        docker("rm", "-f", f"{OLLAMA_NAME}{i}")
+        docker("run", "-d", "--name", f"{OLLAMA_NAME}{i}", "--gpus", f"device={i}", "-v", f"{MODELS_DIR}:/root/.ollama/models",
                "-p", f"{PORT0 + i}:11434", OLLAMA_IMAGE)
         urls.append(f"http://localhost:{PORT0 + i}")
 
@@ -1308,10 +1342,10 @@ def start_gpus(n_gpus=None):
 def stop_gpus():
     """Removes the Ollama containers and starts every stopped llama server.
     Also runs at startup, which repairs a run that was killed hard."""
-    o = docker("ps", "-aq", "--filter", "name=^ollama_gpu[0-9]+$")
+    o = docker("ps", "-aq", "--filter", f"name=^{OLLAMA_NAME}[0-9]+$")
     if o:
         docker("rm", "-f", *o); say("removed the Ollama containers")
-    stopped = docker("ps", "-aq", "--filter", "name=^bibvik_llm_[0-9]+$", "--filter", "status=exited")
+    stopped = docker("ps", "-aq", "--filter", f"name={LLAMA_SERVERS}", "--filter", "status=exited") if LLAMA_SERVERS else []
     if stopped:
         docker("start", *stopped); say(f"started {len(stopped)} llama server(s) again")
 
@@ -1322,7 +1356,7 @@ def plan(graph, out_root, forced):
     """For each step: (step, run?, reason, function). A step runs when it is
     forced, when an earlier step runs, or when its output is missing or
     older than its inputs."""
-    src, d = HERE / "results" / graph, out_root / graph
+    src, d = RESULTS / graph, out_root / graph
     edges, rlog = GRAPHS[graph], src / "removal_log.csv"
     lab = d / "labels"
     cutf = cut_file(d)
@@ -1330,7 +1364,7 @@ def plan(graph, out_root, forced):
     checks = {
         "gn": (done and up_to_date([rlog], [edges]), "finished"),
         "cut": (cutf is not None and up_to_date([d / "multi_cut" / "multi_cut_summary.csv"], [edges, rlog]), "up to date"),
-        "representatives": (cutf is not None and up_to_date([lab / "representatives.csv"], [cutf, BIBLIOGRAPHY, FULL_EDGELIST]), "up to date"),
+        "representatives": (cutf is not None and up_to_date([lab / "representatives.csv"], [cutf, TITLES, FULL_EDGELIST]), "up to date"),
         "labels": (up_to_date([lab / "cluster_labels_unresolved.csv"], [lab / "representatives.csv"])
                    and set(read_rows(lab / "representatives.csv")) <= set(read_rows(lab / "cluster_labels_unresolved.csv"))
                    if (lab / "representatives.csv").exists() else False, "every cluster labelled"),
@@ -1357,11 +1391,12 @@ def run_cpu(graph, out_root, steps, test):
     _graph_default = graph
     for sig in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):  # the main process does the clean-up
         signal.signal(sig, signal.SIG_DFL)
-    src, d = HERE / "results" / graph, out_root / graph
+    src, d = RESULTS / graph, out_root / graph
     if "gn" in steps:
         if test:
             say("no finished Girvan-Newman run; --test needs one"); return False
-        if (src / "removal_log.csv").exists() and not (src / "state.pkl").exists():
+        if (src / "run.log").exists() and "Done." in (src / "run.log").read_text(errors="ignore"):
+            # a finished run named on the command line starts over; the old folder is kept
             backup = src.with_name(f"{graph}_backup_{time.strftime('%Y%m%d_%H%M%S')}")
             src.rename(backup); say(f"previous run folder moved to {backup.name}")
         if not gn(graph, src, src):
@@ -1391,7 +1426,7 @@ def main():
     p.add_argument("--test", action="store_true", help="cut to check on the 3 largest clusters, in results/test/, on 2 GPUs")
     a = p.parse_args()
     os.chdir(HERE)
-    out_root = HERE / "results" / ("test" if a.test else "")
+    out_root = RESULTS / ("test" if a.test else "")
     forced = a.step or ("cut" if a.test else None)
     plans = {g: plan(g, out_root, forced) for g in GRAPHS}
     if a.test:

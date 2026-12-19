@@ -1,97 +1,89 @@
 # Girvan-Newman and cluster labelling
 
-`detect_and_label_clusters.py` runs Girvan-Newman on the with-seed and the no-seed graph, cuts each run at the working partition, and labels the clusters. `02_network_structure.qmd` and `03_joined_descriptions.qmd` read its outputs from `results/<run>/`.
+`detect_and_label_clusters.py` runs Girvan-Newman community detection on one or more citation graphs and labels the resulting clusters with a language model.
 
-## Graphs
+## Methods
 
-| | With seed | No seed |
-|---|---|---|
-| Edge list | `data/citation_edgelist_annotated.csv` | `analysis/gn_analysis/edgelist_annotated_no_seed.csv` |
-| Directed edges | 30,155 | 29,786 |
-| Undirected edges in Girvan-Newman | 30,153 | 29,784 |
-| Nodes | 18,936 | 18,935 |
-| Components at the start | 1 | 1 |
-| Run folder | `results/annotated` | `results/annotated_no_seed` |
+### Girvan-Newman
 
-The no-seed list is the with-seed list without the seed paper (`lund2021`) and its outgoing edges. Both lists have a `source,target` header. `representatives` uses the full edge list, `data/citation_edgelist.csv`, and the titles in `data/bibliography.json`.
+Each round removes the edge with the highest betweenness, which is the number of shortest paths between pairs of works through that edge. On a tie, the round removes the edge listed first in the edge list. The run continues until no edges remain and records the full removal order.
 
-## Running it
+Each round gives one partition of the graph. The clusters are the connected components at the round before the first removal that leaves a work with no edges. Up to that round, every removal that splits a component leaves two pieces of at least two works each.
 
-In one tmux session:
+### Labels
+
+For each cluster of at least `min_size` works with a title, the model reads the titles of the `top_n` works with the highest within-cluster degree, which counts the links to other works in the same cluster. When the top work's within-cluster degree is at least `hub_ratio` times the second's, the remaining places go first to works with no direct link to the top work.
+
+Each request to the model carries `batch_size` clusters. For each cluster, the model sorts the titles into thematic groups and writes a label and description for the largest group. A second group of three or more titles gets a secondary label.
+
+A word-overlap test then flags pairs of labels. The model judges each flagged pair from the two clusters' titles. For a pair it judges to be one theme, it writes two new labels and descriptions that set the clusters apart.
+
+## Usage
 
 ```bash
-tmux new -s bibvik
-cd ~/models/BibVik/CitationAnalysis && source .venv/bin/activate && cd ../analysis/gn_analysis
-python detect_and_label_clusters.py --dry-run   # each step for each graph, as run or skip, with the reason
-python detect_and_label_clusters.py             # every step that is missing or out of date
+pip install igraph requests pyyaml
+tmux new -s gn
+cd analysis/gn_analysis
+python detect_and_label_clusters.py --dry-run
+python detect_and_label_clusters.py
 ```
 
-Detach with `Ctrl+b`, `d`, and attach again with `tmux attach -t bibvik`. All output also goes to `results/detect_and_label_clusters.log`, with a timestamp and graph name on each line. The venv needs `igraph` and `requests` (`pip install igraph requests`).
+The run writes its output to the terminal and to `results/detect_and_label_clusters.log`.
 
-| Command | Steps it runs |
+| Command | Effect |
 |---|---|
-| `python detect_and_label_clusters.py` | Every step that is missing or out of date, for both graphs side by side |
-| `python detect_and_label_clusters.py <step>` | That step and every later step, up to date or not; the steps are `gn`, `cut`, `representatives`, `labels` and `check` |
-| `python detect_and_label_clusters.py --dry-run` | None; it lists each step as run or skip, with the reason |
-| `python detect_and_label_clusters.py --test` | `cut` to `check` on the three largest clusters of each graph, from the finished Girvan-Newman runs, into `results/test/`, on two GPUs |
+| `python detect_and_label_clusters.py` | Runs each step that is missing or out of date, for every graph |
+| `python detect_and_label_clusters.py <step>` | Runs that step and every later step, finished or not |
+| `python detect_and_label_clusters.py --dry-run` | Lists each step as run or skip, with the reason, and runs nothing |
+| `python detect_and_label_clusters.py --test` | Runs `cut` to `check` on the three largest clusters of each graph, into `results/test/`, on two GPUs |
+
+The steps are `gn`, `cut`, `representatives`, `labels` and `check`, in that order. A step runs when its output is missing or older than one of its inputs, and every step after a step that runs also runs.
 
 ## Steps
 
-| Step | Inputs | Outputs | Time |
-|---|---|---|---|
-| `gn` | the edge list | `removal_log.csv`, `modularity_trace.csv`, `communities.csv`, `final_edgelist.csv`, `run.log` | about 26 h per graph, on one CPU core each |
-| `cut` | the edge list, `removal_log.csv` | `multi_cut/communities_round_<N>.csv`, `multi_cut/multi_cut_summary.csv` | seconds |
-| `representatives` | the cut, `data/bibliography.json`, `data/citation_edgelist.csv` | `labels/representatives.csv` | seconds |
-| `labels` | `labels/representatives.csv` | `labels/cluster_labels_unresolved.csv` | |
-| `check` | `labels/cluster_labels_unresolved.csv`, `labels/representatives.csv` | `labels/cluster_labels.csv`, `labels/duplicate_resolution.csv` | |
-
-Each step runs if its output is missing or older than one of its inputs, if you name it on the command line, or if an earlier step runs. Outputs get their final names only when complete.
-
-**`gn`.** Each round removes the edge with the highest betweenness; on a tie, the first such edge in edge order. Each removal goes into `removal_log.csv`, and the state into `state.pkl`. Rounds continue until no edges remain. A file named `STOP` in the run folder ends the run after the current round, and the next start resumes from `state.pkl`. `communities.csv` holds the partition at the round with the highest modularity.
-
-**`cut`.** The working partition is the graph one round before the first removal that leaves a work with no edges. It has no singletons. In the December runs it falls at round 10,137 in the with-seed graph (261 communities) and round 9,735 in the no-seed graph (260 communities).
-
-**`representatives`.** For each cluster of three or more titled works, the ten works with the highest within-cluster degree. In a hub-dominated cluster, where the top work's within-cluster degree is at least five times the second's, the remaining places go first to works with no direct link to the top work.
-
-**`labels`.** `qwen3.5:35b` on Ollama labels ten clusters per request, with a label and description for each, and the requests run on every GPU at once. If clusters are missing from an answer, the batch splits in half and goes again, and a single missing cluster gets its own request. Clusters still unlabelled get up to three more passes. Straight double quotes in titles become single quotes in the requests.
-
-**`check`.** A word-overlap test flags pairs of labels, and the model gives a verdict on each pair from the two clusters' titles, in pair order. For a pair it judges to be one theme, it writes two new labels and descriptions that tell the clusters apart, and later pairs use the new labels. The first verdicts run on every GPU at once; a pair that includes a cluster renamed earlier gets a new verdict on the current labels. Each rename allows 1,000 tokens and up to three tries.
-
-## GPUs
-
-`labels` and `check` use Ollama. Before them, `bibvik_llm_11451` to `bibvik_llm_11460` stop and `ollama_gpu0` to `ollama_gpu9` start, one per GPU (`ollama/ollama`, `/home/zack/models` mounted, ports 11440 to 11449). Each Ollama server takes one request at a time. At the end of a run, on an error and on Ctrl-C, the program removes the Ollama containers and restarts the llama servers. The same clean-up runs at the start of every run.
-
-## Output
-
-Each run has one folder, `results/<run>/`.
-
-| File | Content | Read by |
+| Step | Inputs | Outputs in `results/<graph>/` |
 |---|---|---|
-| `removal_log.csv` | `round, from, to`, the full removal order | `cut`, 02 (dendrogram and subclusters) |
-| `modularity_trace.csv` | `round, edges_removed, n_components, modularity` | 02 |
-| `communities.csv` | `node_id, community_id` at the best-modularity round | 02, for the share of singletons at that round |
-| `final_edgelist.csv` | The edge list of the run, unchanged | reference |
-| `state.pkl`, `run.log` | Working files | `gn` |
-| `multi_cut/communities_round_<N>.csv` | `node_id, community_id` at the working partition | `representatives`, 02 |
-| `multi_cut/multi_cut_summary.csv` | `round, n_communities, n_singletons, largest_community` | 02 |
-| `labels/representatives.csv` | `community_id, name, title, rank, within_cluster_degree, cluster_size` | `labels`, `check`, 02 |
-| `labels/cluster_labels_unresolved.csv` | One row per cluster, the labels before `check` | `check` |
-| `labels/cluster_labels.csv` | The same columns after `check`: `community_id, label, description, secondary_label, secondary_description, unaccounted_titles, groups_json, titles_missing_from_groups, secondary_group_size` | 02, 03 |
-| `labels/duplicate_resolution.csv` | One row per flagged pair: `cluster_a, label_a, cluster_b, label_b, verdict, reasoning` | reference |
-| `dendrogram/`, `subclusters/` | Built by 02 at render time | 02 |
+| `gn` | the edge list | `removal_log.csv`, `modularity_trace.csv`, `communities.csv`, `final_edgelist.csv` |
+| `cut` | the edge list, `removal_log.csv` | `multi_cut/communities_round_<N>.csv`, `multi_cut/multi_cut_summary.csv` |
+| `representatives` | the cut, `titles`, `full_edgelist` | `labels/representatives.csv` |
+| `labels` | `labels/representatives.csv` | `labels/cluster_labels_unresolved.csv` |
+| `check` | `labels/cluster_labels_unresolved.csv`, `labels/representatives.csv` | `labels/cluster_labels.csv`, `labels/duplicate_resolution.csv` |
 
-## Keep out of git
+A file named `STOP` in the graph's folder ends `gn` after the current round. The next start replays `removal_log.csv` against the edge list and resumes from there.
 
-```
-analysis/gn_analysis/results/**/state.pkl
-analysis/gn_analysis/results/**/run.log
-analysis/gn_analysis/results/**/subclusters/*.csv
-analysis/gn_analysis/results/**/gn_dendrogram.rds
-analysis/gn_analysis/results/**/split_events.csv
-analysis/gn_analysis/results/**/*.tmp
-analysis/gn_analysis/results/test/
-```
+`labels` sends its requests to every GPU at once. A batch with clusters missing from the answer splits in half for a second request, and a single missing cluster gets a request of its own. Clusters still without a label get up to `label_passes` more passes. Titles go to the model with straight double quotes turned into single quotes.
 
-## Hazards
+`check` sends its first verdicts to every GPU at once and then works through the pairs in order of cluster number. A pair that includes a cluster renamed earlier gets a new verdict on the current labels. A failed verdict or rename gets up to `rename_tries` tries.
 
-- **Modularity.** The modularity in `modularity_trace.csv` and the best-modularity partition in `communities.csv` are scored against the shrinking graph, so late rounds can score very high, and both are unreliable.
+For `labels` and `check`, the program stops the containers that match `llama_servers` and starts one Ollama container per GPU. Each Ollama container takes one request at a time. At the end of a run, on an error and on Ctrl-C, the program removes the Ollama containers and restarts the stopped containers. The same clean-up runs at the start of every run.
+
+## Configuration
+
+The settings come from the `gn_analysis` section of `CitationAnalysis/config.yaml`, or of `CitationAnalysis/config.example.yaml` when `config.yaml` has no such section. Paths in it are relative to the repository root.
+
+| Setting | Meaning |
+|---|---|
+| `graphs` | Each graph's name and edge list; the name is also its folder in `results/` |
+| `titles_format`, `titles` | The titles of the works: `bibvik_json` for `bibliography.json`, or `csv` with columns `id,title` |
+| `full_edgelist` | The edge list for within-cluster degree in `representatives` |
+| `corpus`, `generic_labels` | The subject of the corpus, and an example of labels too broad to tell clusters apart, for the prompts |
+| `model` | The Ollama model |
+| `ollama_image`, `ollama_name`, `models_dir`, `port0` | The Ollama containers: image, name prefix, model folder, and the port on the first GPU |
+| `llama_servers` | A Docker name pattern for containers to stop while `labels` and `check` hold the GPUs; empty for none |
+| `top_n`, `hub_ratio`, `min_size` | Representatives: works per cluster, hub threshold, smallest cluster |
+| `batch_size`, `label_passes`, `rename_tries` | Clusters per request, extra passes for clusters without a label, tries per rename |
+
+## Outputs
+
+| File in `results/<graph>/` | Content |
+|---|---|
+| `removal_log.csv` | `round, from, to`: the full removal order |
+| `modularity_trace.csv` | `round, edges_removed, n_components, modularity`; the modularity comes from the shrinking graph, so late rounds score too high |
+| `communities.csv` | `node_id, community_id` at the round with the highest modularity, which the same scoring inflates |
+| `final_edgelist.csv` | The edge list of the run |
+| `multi_cut/communities_round_<N>.csv` | `node_id, community_id` for the clusters |
+| `multi_cut/multi_cut_summary.csv` | `round, n_communities, n_singletons, largest_community` |
+| `labels/representatives.csv` | `community_id, name, title, rank, within_cluster_degree, cluster_size` |
+| `labels/cluster_labels_unresolved.csv` | One row per cluster, with the labels before `check` |
+| `labels/cluster_labels.csv` | The same columns after `check`: `community_id, label, description, secondary_label, secondary_description, unaccounted_titles, groups_json, titles_missing_from_groups, secondary_group_size` |
+| `labels/duplicate_resolution.csv` | One row per flagged pair: `cluster_a, label_a, cluster_b, label_b, verdict, reasoning` |
