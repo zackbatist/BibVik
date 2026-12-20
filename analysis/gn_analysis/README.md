@@ -18,18 +18,6 @@ Each request to the model carries `batch_size` clusters. For each cluster, the m
 
 A word-overlap test then flags pairs of labels. The model judges each flagged pair from the two clusters' titles. For a pair it judges to be one theme, it writes two new labels and descriptions that set the clusters apart.
 
-### Hand corrections
-
-Three labels in `results/annotated_no_seed/labels/cluster_labels.csv` carry hand corrections, made after the `check` run of 20 December 2026. In each, the new label from `check` names places that its cluster's titles do not support. A rerun of `check` overwrites these corrections.
-
-| Cluster | Label from `check` | Corrected label |
-|---|---|---|
-| 42 | Maritime Exchange Networks and Material Culture in Western Scandinavia | Maritime Exchange Networks and Material Culture in the North Sea and Western Europe |
-| 116 | Monumental Royal Mounds and Cross-Cultural Exchange in Rus' Sites | Monumental Royal Mounds and Cross-Cultural Exchange |
-| 166 | Local Sociopolitical Development of Western Baltic Peoples | Local Sociopolitical Development of Baltic Peoples |
-
-The description of cluster 166 changes the same way, from "Western Baltic ethnic groups" to "Baltic ethnic groups".
-
 ## Usage
 
 ```bash
