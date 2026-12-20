@@ -1074,13 +1074,14 @@ The seed paper reviews the field in ten thematic sections, and the F1 corpus is 
 ```{r}
 #| label: seed-section-functions
 #| echo: false
+#| output: false
 seed_reps <- 1000
 # The seed paper's PDF stays local and out of the repository (see .gitignore).
 # Without a copy at this path, the section is skipped.
 seed_pdf <- here("data", "lund2021.pdf")
 seed_available <- file.exists(seed_pdf)
 if (seed_available && !requireNamespace("pdftools", quietly = TRUE)) {
-  install.packages("pdftools", repos = "https://cloud.r-project.org")
+  install.packages("pdftools", repos = "https://cloud.r-project.org", quiet = TRUE)
 }
 
 seed_norm <- function(x) {
