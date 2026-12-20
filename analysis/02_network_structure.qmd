@@ -2379,10 +2379,9 @@ gn_cluster_labels_table("annotated")
 ```{r}
 #| label: grouping-functions
 #| echo: false
-# The groups come from Leiden on one network of clusters, built as Louvain and
-# Leiden build their aggregate networks: each cluster is one node, two clusters
-# are linked by the number of citations between their papers, and each cluster
-# has a self-loop holding the citations among its own papers. Leiden runs at each resolution with many seeds, and the runs at each
+# The groups come from Leiden on one network of clusters. Two clusters are
+# linked by the citations between their papers, scaled for cluster size as
+# Salton's cosine. Leiden runs at each resolution with many seeds, and the runs at each
 # resolution are combined into one partition by iterated consensus
 # (Lancichinetti and Fortunato 2012). A rewiring null model gives each
 # resolution the modularity expected without group structure. The groups come
@@ -2426,14 +2425,14 @@ gn_matrix_graph <- function(m, clusters) {
   g
 }
 
-# The network of clusters: citation counts between clusters, and each
-# cluster's citations among its own papers as a self-loop.
-gn_cluster_count_graph <- function(ce, clusters) {
-  x <- ce |>
-    filter(from %in% clusters, to %in% clusters) |>
-    mutate(a = pmin(from, to), b = pmax(from, to)) |>
-    count(a, b, name = "weight")
-  igraph::graph_from_data_frame(x, directed = FALSE, vertices = data.frame(name = clusters))
+# Citation links between two clusters, as the count over the square root of the
+# product of each cluster's citation links to all other clusters (Salton's cosine).
+gn_normalise_links <- function(g, clusters) {
+  a <- as.matrix(igraph::as_adjacency_matrix(g, attr = "weight"))[clusters, clusters]
+  s <- rowSums(a)
+  m <- a / sqrt(outer(s, s))
+  m[!is.finite(m)] <- 0
+  m
 }
 
 gn_leiden_runs <- function(g, resolution) {
@@ -2466,19 +2465,13 @@ gn_consensus <- function(runs, resolution, clusters) {
 }
 
 # The modularity that Leiden reaches at a resolution on networks rewired from
-# g: the links between clusters are rewired, each cluster keeping its number of
-# links, and their weights shuffled, while each cluster keeps its self-loop.
+# g, each cluster keeping its number of links and the link weights shuffled.
 gn_null_modularity <- function(g, resolution) {
-  loops <- igraph::which_loop(g)
-  between <- igraph::delete_edges(g, which(loops))
-  loop_ends <- as.vector(t(igraph::ends(g, which(loops), names = FALSE)))
-  loop_w <- igraph::E(g)$weight[loops]
-  w <- igraph::E(between)$weight
+  w <- igraph::E(g)$weight
   map_dbl(seq_len(gn_group_null_reps), function(r) {
     set.seed(1000 + r)
-    gr <- igraph::rewire(between, igraph::keeping_degseq(niter = 10 * igraph::ecount(between)))
+    gr <- igraph::rewire(g, igraph::keeping_degseq(niter = 10 * igraph::ecount(g)))
     igraph::E(gr)$weight <- sample(w)
-    gr <- igraph::add_edges(gr, loop_ends, weight = loop_w)
     igraph::modularity(gr, gn_leiden_groups(gr, resolution), weights = igraph::E(gr)$weight, resolution = resolution)
   })
 }
@@ -2505,7 +2498,7 @@ gn_cluster_groups <- function(key) {
   g_links <- gn_cluster_link_graph(ce, clusters)
   if (length(clusters) < 3 || igraph::ecount(g_links) == 0) return(NULL)
   larger <- which(sizes$papers >= gn_group_min_papers)
-  g <- gn_cluster_count_graph(ce, clusters)
+  g <- gn_matrix_graph(gn_normalise_links(g_links, clusters), clusters)
   main <- gn_stable_grouping(g, clusters, larger)
   raw <- main$partition
   n <- length(clusters)
@@ -2755,7 +2748,7 @@ gn_groups <- map(c(seed_filtered = "seed_filtered", annotated = "annotated"), fu
 gn_alone <- map(c(seed_filtered = "seed_filtered", annotated = "annotated"), gn_leiden_alone)
 ```
 
-The clusters can be grouped in turn. Each cluster becomes one node of a network in which two clusters are linked by the number of citations between their papers, and each cluster carries a self-loop holding the citations among its own papers. This is the aggregate network that Louvain and Leiden build from their own communities [@traag2019], here built from the Girvan-Newman clusters, so modularity on it is the modularity of the citation network with each cluster kept whole. Leiden then runs on every cluster of every size at `r length(gn_group_resolutions)` resolutions from `r min(gn_group_resolutions)` to `r max(gn_group_resolutions)`, with `r length(gn_group_seeds)` random seeds each. At each resolution, the runs become one partition by iterated consensus [@lancichinetti2012]. Leiden runs again on how often each pair of clusters was grouped together, ignoring pairs grouped together in fewer than `r scales::percent(gn_group_tau)` of runs, until every run returns the same partition. The groups come from resolution `r gn_group_resolution`, standard modularity, and the last table reports the other resolutions. A rewiring null model tests each partition: the links between clusters are rewired `r gn_group_null_reps` times, each cluster keeping its number of links and its self-loop and the link weights shuffled, and the result is grouped the same way. Each group reports the share of runs at that resolution in which its members stayed together. As a check on the Girvan-Newman base, Leiden also runs on the papers themselves with no Girvan-Newman step, at resolutions from `r min(gn_alone_resolutions)` to `r max(gn_alone_resolutions)` with the same seeds, keeping the run of highest modularity at each. If the clusters are real units of the network, Leiden alone keeps each cluster's papers in one group. A high share and a strong result against the null model are necessary but not enough, because weakly linked clusters can be grouped together consistently without sharing a theme, so the cluster labels in each row need reading as well.
+The clusters can be grouped in turn. Each cluster becomes one node of a network in which two clusters are linked by the citations between their papers, scaled for cluster size as the count over the square root of the product of each cluster's citations to all other clusters (Salton's cosine). Without the scaling, the largest and most cited clusters draw most others into one group. Leiden [@traag2019] then runs on every cluster of every size at `r length(gn_group_resolutions)` resolutions from `r min(gn_group_resolutions)` to `r max(gn_group_resolutions)`, with `r length(gn_group_seeds)` random seeds each. At each resolution, the runs become one partition by iterated consensus [@lancichinetti2012]. Leiden runs again on how often each pair of clusters was grouped together, ignoring pairs grouped together in fewer than `r scales::percent(gn_group_tau)` of runs, until every run returns the same partition. The groups come from resolution `r gn_group_resolution`, standard modularity, and the last table reports the other resolutions. A rewiring null model tests each partition: the links between clusters are rewired `r gn_group_null_reps` times, each cluster keeping its number of links and the link weights shuffled, and the result is grouped the same way. Each group reports the share of runs at that resolution in which its members stayed together. As a check on the Girvan-Newman base, Leiden also runs on the papers themselves with no Girvan-Newman step, at resolutions from `r min(gn_alone_resolutions)` to `r max(gn_alone_resolutions)` with the same seeds, keeping the run of highest modularity at each. If the clusters are real units of the network, Leiden alone keeps each cluster's papers in one group. A high share and a strong result against the null model are necessary but not enough, because weakly linked clusters can be grouped together consistently without sharing a theme, so the cluster labels in each row need reading as well.
 
 ::: {.panel-tabset}
 
