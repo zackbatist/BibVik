@@ -5,6 +5,8 @@ format:
     toc-depth: 4
     code-fold: true
     self-contained: true
+    resources:
+      - bibvik_partition_*.pdf
     include-in-header:
       text: |
         <style>
@@ -84,7 +86,7 @@ gn_top_n <- 20
 # How many times harder a citation inside one cluster pulls than a citation
 # between clusters in the layout of the partition plots. 1 pulls every
 # citation equally.
-gn_within_weight <- 10
+gn_within_weight <- 30
 ```
 
 ```{r}
@@ -1147,6 +1149,10 @@ gn_subclusters_data <- function(key) {
        pieces = read_csv(pieces_csv, show_col_types = FALSE, col_types = cols(community_id = col_character())))
 }
 
+gn_largest_text <- function(key) {
+  if (gn[[key]]$available) format(gn[[key]]$earliest$largest_community, big.mark = ",") else "an unknown number of"
+}
+
 gn_ncomm_text <- function(key) {
   if (gn[[key]]$available) format(gn[[key]]$earliest$n_communities, big.mark = ",") else "an unknown number of"
 }
@@ -1178,18 +1184,6 @@ gn_trace_plot <- function(key) {
     ) +
     theme_minimal() +
     theme(legend.position = "bottom")
-}
-
-gn_onset_table <- function(key) {
-  gn[[key]]$summary |>
-    transmute(
-      Round = format(round, big.mark = ","),
-      Communities = format(n_communities, big.mark = ","),
-      Singletons = format(n_singletons, big.mark = ","),
-      `% singleton` = scales::percent(pct_singleton, accuracy = 1),
-      `Largest community` = largest_community
-    ) |>
-    knitr::kable()
 }
 
 # Highlights only the largest communities in distinct colours, with
@@ -1255,6 +1249,15 @@ gn_plot_partition <- function(key, layout = "fr",
   set.seed(42)
   lay <- if (layout == "fr") {
     xy <- do.call(igraph::layout_components, c(list(tg, layout = igraph::layout_with_fr), layout_args))
+    # A few long chains of works reach far out and leave most of the canvas
+    # empty. Beyond the 95th percentile of distance from the centre, the
+    # distance grows with its logarithm, so every work stays on the plot
+    # and the outermost ones sit closer in.
+    centre <- apply(xy, 2, median)
+    r <- sqrt(rowSums(sweep(xy, 2, centre)^2))
+    q <- quantile(r, 0.95)
+    r_new <- ifelse(r > q, q * (1 + log1p((r - q) / q) / 2), r)
+    xy <- sweep(sweep(xy, 2, centre) * ifelse(r > 0, r_new / r, 1), 2, centre, "+")
     create_layout(tg, layout = "manual", x = xy[, 1], y = xy[, 2])
   } else if (layout == "lgl") {
     do.call(create_layout, c(list(tg, layout = "igraph", algorithm = "lgl"), layout_args))
@@ -1275,7 +1278,7 @@ gn_plot_partition <- function(key, layout = "fr",
     geom_node_point(data = ~ dplyr::filter(.x, highlight == "other"),
                     colour = "grey80", size = 0.4 * text_scale, alpha = 0.6) +
     geom_node_point(data = ~ dplyr::filter(.x, highlight != "other"),
-                    aes(colour = cluster_name, size = betweenness), alpha = 0.85)
+                    aes(colour = cluster_name), size = 1.2 * text_scale, alpha = 0.85)
   if (f1_rings) {
     p <- p + geom_node_point(data = ~ dplyr::filter(.x, is_f1),
                              shape = 21, colour = "black", fill = NA, stroke = 0.5, size = 1.5 * text_scale)
@@ -1285,14 +1288,13 @@ gn_plot_partition <- function(key, layout = "fr",
                label.padding = unit(0.15, "lines"), alpha = 0.85) +
     scale_colour_manual(values = colours, name = "Cluster", drop = TRUE,
                         guide = guide_legend(ncol = 2, override.aes = list(size = 4 * text_scale))) +
-    scale_size_continuous(name = "Betweenness", range = c(0.4, 7) * text_scale) +
     theme_graph(base_size = 11 * text_scale) +
     theme(legend.position = "bottom", legend.box = "vertical",
           legend.text = element_text(size = 10 * text_scale),
           legend.title = element_text(size = 11 * text_scale)) +
     labs(
       title = paste0(graph_labels[[key]], ": ", format(vcount(graphs[[key]]), big.mark = ","),
-                     " works, the ", gn_top_n, " largest Girvan-Newman clusters coloured, sized by betweenness"),
+                     " works, the ", gn_top_n, " largest Girvan-Newman clusters coloured"),
       subtitle = paste0(
         "(working partition, round ", gn_round_text(key), ").",
         if (f1_rings) paste0(" Black-ringed dots mark F1 papers (", n_f1, " within these clusters).") else ""
@@ -1605,7 +1607,7 @@ gn_cluster_labels_table <- function(key) {
   # paper, in rank order (see detect_and_label_clusters.py), reused here to derive
   # the same hub-dominated classification that script computes internally and
   # only prints to the console: rank-1's within-cluster degree at least
-  # --hub-ratio-threshold (5.0, the script's own default) times rank-2's.
+  # hub_ratio (5.0, in the gn_analysis section of the config) times rank-2's.
   # cluster_size, also from this file, is the figure the labelling pipeline
   # used, not a count recomputed here.
   reps_path <- gn_path(key, "labels", "representatives.csv")
@@ -1721,7 +1723,7 @@ continues to rise as the graph fragments, reaching its maximum only once
 networks, where it can lack a clear maximum and instead admit many
 different high-scoring partitions [@good2010]. The working partition
 is instead the graph one round before the first removal that leaves a
-work with no edges: round `r gn_round_text("seed_filtered")` (Annotated, seed filtered) and `r gn_round_text("annotated")` (Annotated).
+work with no edges: round `r gn_round_text("seed_filtered")` (Annotated, seed filtered) and `r gn_round_text("annotated")` (Annotated). That round leaves `r gn_ncomm_text("seed_filtered")` communities in Annotated, seed filtered, the largest of `r gn_largest_text("seed_filtered")` works, and `r gn_ncomm_text("annotated")` in Annotated, the largest of `r gn_largest_text("annotated")`.
 Up to that round, every split divides a component into two pieces of at
 least two works each. After it, nearly every split detaches one work
 from a component made of a citing paper and works cited only by that
@@ -1743,12 +1745,6 @@ this document.
 gn_trace_plot("seed_filtered")
 ```
 
-```{r}
-#| label: stopping-2-seed-filtered
-#| eval: !expr gn[["seed_filtered"]]$available
-gn_onset_table("seed_filtered")
-```
-
 ##### Annotated
 
 ```{r}
@@ -1757,17 +1753,11 @@ gn_onset_table("seed_filtered")
 gn_trace_plot("annotated")
 ```
 
-```{r}
-#| label: stopping-2-annotated
-#| eval: !expr gn[["annotated"]]$available
-gn_onset_table("annotated")
-```
-
 :::
 
 #### The working partition
 
-Each plot draws every work in the graph and every citation. The `r gn_top_n` largest clusters carry a colour and a number at their centre, and the legend names them by number. The works of the other clusters are grey, as a reader cannot reliably tell apart more than roughly `r gn_top_n` colours. F1 papers carry a black ring except in the tabs marked no F1 rings. Node size is each node's betweenness centrality in that graph, so the largest dots are the corpus's structural bridges. Every plot uses the Fruchterman-Reingold layout, the clearest of the layouts tried (see the appendix), with a citation between two works of one cluster pulling `r gn_within_weight` times harder than a citation between clusters, so each cluster's works sit together. The PDF under each plot holds the same plot at full size.
+Each plot draws every work in the graph and every citation. The `r gn_top_n` largest clusters carry a colour and a number at their centre, and the legend names them by number. The works of the other clusters are grey, as a reader cannot reliably tell apart more than roughly `r gn_top_n` colours. F1 papers carry a black ring except in the tabs marked no F1 rings. Every plot uses the Fruchterman-Reingold layout, the clearest of the layouts tried (see the appendix), with a citation between two works of one cluster pulling `r gn_within_weight` times harder than a citation between clusters, so each cluster's works sit together. Works further from the centre than 95% of all works are drawn closer in, on a logarithmic scale, so the few long chains at the edge do not shrink the rest of the plot. The PDF under each plot holds the same plot at full size.
 
 ::: {.panel-tabset}
 
@@ -2239,7 +2229,7 @@ Each row is one cluster.
 |---|---|
 | Cluster ID | Girvan-Newman community ID at the working partition |
 | Size | Cluster size |
-| Shape | `Hub-dominated` (top paper's within-cluster citation degree ≥ 5× the next-highest, `--hub-ratio-threshold` per the README), `Distributed` (otherwise), or `n/a` (no data for this cluster) |
+| Shape | `Hub-dominated` (top paper's within-cluster citation degree ≥ 5× the next-highest, the `hub_ratio` setting in `gn_analysis/README.md`), `Distributed` (otherwise), or `n/a` (no data for this cluster) |
 | Label | From the language model's primary group for this cluster |
 | Description | From the language model's primary group for this cluster |
 | Secondary label | From a real second group, where one exists; blank otherwise |
