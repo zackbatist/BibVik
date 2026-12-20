@@ -155,3 +155,6 @@ workshop.html
 analysis/index_cache/
 site_libs/
 data/_graph_state.json
+
+# The seed paper, kept local for the seed-section check in 03
+data/lund2021.pdf
