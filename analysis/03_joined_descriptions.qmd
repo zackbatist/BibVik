@@ -1975,6 +1975,50 @@ Only citations from one annotated paper to another have a coding at both ends, s
 homophily_table()
 ```
 
+```{r}
+#| label: homophily-figure-function
+#| echo: false
+# One row per topic, method and source of evidence: the share of citations that reach a paper
+# carrying the code, from citing papers with the code and from citing papers without it. Codes
+# whose interval includes zero are drawn faint.
+homophily_figure <- function() {
+  d <- homophily_comparison() |>
+    filter(family != "Gender") |>
+    mutate(family = factor(as.character(family), levels = selfcat_families)) |>
+    arrange(family, desc(difference)) |>
+    mutate(pos = row_number() + 2 * (as.integer(family) - 1),
+           long = nchar(trait) > 40,
+           label = if_else(long, str_wrap(trait, 28), trait),
+           label_x = if_else(long, pos - 0.15, pos))
+  heads <- d |> group_by(family) |> summarise(pos = mean(pos), .groups = "drop")
+  ggplot(d, aes(x = pos, y = difference)) +
+    geom_col(aes(fill = family), width = 0.75) +
+    geom_hline(yintercept = 0, colour = "grey40", linewidth = 0.5) +
+    geom_text(aes(y = pmax(difference, 0) + 0.8, label = if_else(abs(difference) < 1, sprintf("%.1f", difference), as.character(round(difference)))), vjust = 0, size = 4.2, colour = "grey20") +
+    geom_text(aes(x = label_x, y = -2, label = label, size = long), angle = 45, hjust = 1, vjust = 1,
+              lineheight = 0.8, colour = "grey20") +
+    geom_text(data = heads, aes(x = pos, y = 50, label = family), fontface = "bold", size = 5.8) +
+    scale_size_manual(values = c(`FALSE` = 4.4, `TRUE` = 3.1), guide = "none") +
+    scale_x_continuous(breaks = NULL, expand = expansion(add = 0.8)) +
+    scale_y_continuous(breaks = c(0, 10, 20, 30, 40)) +
+    coord_cartesian(ylim = c(-2, 52), clip = "off") +
+    scale_fill_manual(values = c("Topic" = "#BF616A", "Method" = "#5E81AC", "Source of evidence" = "#A3BE8C"), guide = "none") +
+    labs(x = NULL, y = "Difference in share of citations\nto publications with the same code (pp)") +
+    theme_minimal(base_size = 15) +
+    theme(panel.grid = element_blank(), axis.line.y = element_line(colour = "grey40"),
+          axis.ticks.y = element_line(colour = "grey40"), plot.margin = margin(10, 10, 135, 60))
+}
+```
+
+```{r}
+#| label: fig-shared-codes
+#| fig-cap: "Citations between annotated papers, by topic, method and source of evidence. For each code, the share of citations from citing papers with the code that reach papers with it, minus the same share from citing papers without it, in percentage points (pp)."
+#| echo: false
+#| fig-width: 16
+#| fig-height: 8
+homophily_figure()
+```
+
 ### Citations to papers led by women, by group
 
 ```{r}
