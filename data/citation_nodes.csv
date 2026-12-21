@@ -1,5 +1,5 @@
 citekey,title,year,generation,entry_type,first_author,doi,completeness,in_degree,out_degree,is_ghost
-lund2021,Crossing the Maelstrom: New Departures in Viking Archaeology,2021,P,article,Lund Julie,10.1007/s10814-021-09163-3,0.583,0,369,False
+lund2021,Crossing the Maelstrom: New Departures in Viking Archaeology,2021,P,article,Lund Julie,10.1007/s10814-021-09163-3,0.583,0,368,False
 aannestad2018allure,The Allure of the Foreign: The Social and Cultural Dimension of Imports in Scandinavia in the Viking Age,2018,F1,article,Aannestad Hanne Lovise,10.1484/j.vms.5.116387,0.833,1,104,False
 aannestad2018charisma,"Charisma, Violence and Weapons: The Broken Swords of the Vikings",2018,F1,incollection,Aannestad Hanne Lovise,,0.75,1,45,False
 abrams2012diaspora,Diaspora and Identity in the Viking Age,2012,F1,article,Abrams Lesley,10.1111/j.1468-0254.2011.00333.x,1.0,6,67,False
@@ -108,7 +108,6 @@ goodchild2017borgring,Borgring: The Discovery of a Viking Age Ring Fortress,2017
 gotfredsen2014birds,Birds in Subsistence and Culture at Viking Age Sites in Denmark,2014,F1,article,Gotfredsen Anne Birgitte,10.1002/oa.2367,0.917,2,46,False
 gotfredsen2014ritual,"A Ritual Site with Sacrificial Wells from the Viking Age at Trelleborg, Denmark",2014,F1,article,Gotfredsen Anne Birgitte,10.1080/21662282.2015.1084730,1.0,3,88,False
 graslund2011valsgarde,Valsgärde Revisited,2011,F1,article,Gräslund Anne-Sofie,,0.833,5,39,False
-graslund2012twilight,Twilight of the gods? The ‘dust veil event’ of AD 536 in critical perspective,2012,F1,article,Gräslund Bo,10.1017/s0003598x00062852,1.0,8,88,False
 griffiths2019rethinking,Rethinking the Early Viking Age in the West,2019,F1,article,Griffiths David,10.15184/aqy.2018.199,0.833,1,41,False
 grupe2013rise,Rise and Fall of a Medieval Trade Centre: Economic Change from Viking Haithabu to Medieval Schleswig Revealed by Stable Isotope Analysis,2013,F1,article,Grupe Gisela,10.1179/1461957112y.0000000021,1.0,2,47,False
 gullbekk2011money,Money and Its Use in the Saga Society: Silver. Coins and Commodity Money,2011,F1,incollection,Gullbekk S. H.,,0.833,2,40,False
@@ -232,7 +231,7 @@ nielsen2011boathouses,Boathouses as Indicators of Ethnic Interaction?,2011,F1,ar
 nosov2018stratigrafiya,Stratigrafiya Zemlyanogo Gorodishcha Staroy Ladogi: Itogi i Perspektivy Issledovaniy,2018,F1,incollection,Nosov Evgeniy,,0.667,1,40,False
 odeback2018krigare,"Krigare” i Graven? Praktik, Ideal Och Iscensättning under Skandinavisk Vikingatid",2018,F1,article,Odebäck Kerstin,10.5617/pt.6633,0.917,3,86,False
 oehrl2017documenting,Documenting and Interpreting the Picture Stones of Gotland: Old Problems and New Approaches,2017,F1,article,Oehrl Sigmund,,0.833,2,161,False
-oehrl2019interpretations,Re-Interpretations of Gotlandic Picture Stones Based on the Reflectance Transformation Imaging Method (RTI): Some Examples,2019,F1,incollection,Oehrl Sigmund,10.16993/bay.g,0.75,1,178,False
+oehrl2019interpretations,Re-Interpretations of Gotlandic Picture Stones Based on the Reflectance Transformation Imaging Method (RTI): Some Examples,2019,F1,incollection,Oehrl Sigmund,10.16993/bay.g,0.75,1,177,False
 osullivan2015strung,Strung along: Re-evaluating Gendered Views of Viking-Age Beads,2015,F1,article,O’Sullivan Joanne,10.1080/00766097.2015.1119384,0.833,1,93,False
 oye2014technology,Technology and Textile Production from the Viking Age and the Middle Ages: Norwegian Cases,2014,F1,incollection,Øye Ingvild,,0.75,1,39,False
 oye2016agrarian,Agrarian technology and land use in Scandinavian landscapes c. 800-1300 AD,2016,F1,incollection,Øye Ingvild,10.1484/m.ruralia-eb.5.110462,0.75,1,95,False
@@ -302,8 +301,8 @@ sanmark2013patterns,Patterns of Assembly: Norse Thing Sites in Shetland,2013,F1,
 schmid2017tephra,Tephra Isochrons and Chronologies of Colonisation,2017,F1,article,Schmid Magdalena M. E.,10.1016/j.quageo.2016.08.002,0.833,1,82,False
 schneidhofer2017palaeoenvironmental,"Palaeoenvironmental Analysis of Large-Scale, High-Resolution GPR and Magnetometry Data Sets: The Viking Age Site of Gokstad in Norway",2017,F1,article,Schneidhofer Petra,10.1007/s12520-015-0312-x,0.833,1,107,False
 semple2013assembly,Assembly in North West Europe: Collective Concerns for Early Societies?,2013,F1,article,Semple Sarah,10.1179/1461957113y.0000000035,1.0,3,119,False
-sheehan2013viking,"Viking Raiding, Gift-Exchange and Insular Metalwork in Norway",2013,F1,incollection,Sheehan John,,0.833,4,50,False
-sindbaek2007networks,Networks and Nodal Points: The Emergence of Towns in Early Viking Age Scandinavia,2007,F1,article,Sindbæk Søren M.,10.1017/s0003598x00094886,1.0,25,63,False
+sheehan2013viking,"Viking Raiding, Gift-Exchange and Insular Metalwork in Norway",2013,F1,incollection,Sheehan John,,0.833,4,49,False
+sindbaek2007networks,Networks and Nodal Points: The Emergence of Towns in Early Viking Age Scandinavia,2007,F1,article,Sindbæk Søren M.,10.1017/s0003598x00094886,1.0,24,63,False
 sindbaek2007small,The Small World of the Vikings: Networks in Early Medieval Communication and Exchange,2007,F1,article,Sindbæk Søren M.,10.1080/00293650701327619,1.0,16,78,False
 sindbaek2011silver,"Silver Economies and Social Ties: Long-distance Interaction, Long-Term Investments – and why the Viking Age happened",2011,F1,incollection,Sindbæk S. M.,,0.833,16,89,False
 sindbaek2011urban,"Urban Crafts and Oval Brooches: Style, Innovation and Social Networks in Viking Age Towns",2011,F1,incollection,Sindbæk Søren M.,,0.833,6,56,False
@@ -314,12 +313,12 @@ sindbaek2016steatite,"Steatite Vessels and the Viking Diaspora: Migrants, Travel
 sindbaek2017urbanism,"Urbanism and Exchange in the North Atlantic/Baltic, 600–1000 CE",2017,F1,incollection,Sindbæk Søren M.,,0.833,4,59,False
 sindbaek2018northern,Northern Emporium: The Archaeology of Urban Networks in Viking-Age Ribe,2018,F1,incollection,Sindbæk Søren M.,10.2307/j.ctv34wmn9f.25,0.833,2,9,False
 skorokhod2020studies,Studies of Shestovytsia Barrows,2020,F1,misc,Skorokhod Viacheslav,,0.75,1,22,False
-skre2011commodity,"Commodity Money, Silver and Coinage in Viking-Age Scandinavia",2011,F1,incollection,Skre Dagfinn,,0.833,6,59,False
+skre2008post,Post-substantivist Towns and Trade AD 600–1000,2008,F1,incollection,Skre Dagfinn,,0.833,14,99,False
+skre2011commodity,"Commodity Money, Silver and Coinage in Viking-Age Scandinavia",2011,F1,incollection,Skre Dagfinn,,0.833,5,60,False
 skre2011inhabitantsactivities,The Inhabitants: Activities,2011,F1,incollection,Skre Dagfinn,,0.75,3,14,False
 skre2011inhabitantsorigins,The Inhabitants: Origins and Trading Connexions,2011,F1,incollection,Skre Dagfinn,,0.833,5,75,False
-skre2016post,Post-Substantivist Production and Trade: Specialized Sites for Trade and Craft Production in Scandinavia Ad C700—1000,2016,F1,incollection,Skre Dagfinn,10.4324/9781315630755-17,0.833,2,49,False
 skre2017monetary,Monetary Practices in Early Medieval Western Scandinavia (5th–10th Centuries AD),2017,F1,article,Skre Dagfinn,10.1080/00766097.2017.1374096,1.0,3,110,False
-skre2017viking,Viking-Age Economic Transformations: The West-Scandinavian Case,2017,F1,incollection,Skre Dagfinn,10.4324/9781315548197-1,0.833,4,99,False
+skre2017viking,Viking-Age Economic Transformations: The West-Scandinavian Case,2017,F1,incollection,Skre Dagfinn,10.4324/9781315548197-1,0.833,4,100,False
 skre2019rulership,Rulership and Ruler’s Sites in 1st–10th-century Scandinavia,2019,F1,incollection,Skre Dagfinn,10.1515/9783110421101-003,0.75,1,182,False
 sloth2012viking,"Viking Age Garden Plants from Southern Scandinavia: Diversity, Taphonomy and Cultural Aspects",2012,F1,article,Sloth Pernille Rohde,10.1080/21662282.2012.750445,0.833,1,78,False
 solli2011some,Some Reflections on Heritage and Archaeology in the Anthropocene,2011,F1,article,Solli B.,10.1080/00293652.2011.572677,0.833,1,176,False
@@ -352,7 +351,7 @@ ulriksen2018volva,"A Völva’s Grave at Roskilde, Denmark",2018,F1,article,Ulri
 vesteinsson2012peopling,The Peopling of Iceland,2012,F1,article,Vésteinsson Orri,10.1080/00293652.2012.721792,1.0,5,27,False
 vesteinsson2014expensive,Expensive Errors or Rational Choices: The Pioneer Fringe in Late Viking Age Iceland,2014,F1,article,Vésteinsson Orri,,0.833,3,67,False
 vesteinsson2016conversion,Conversion and Cultural Change: Burial Paradigms in Viking Age Iceland,2016,F1,incollection,Vésteinsson Orri,,0.75,1,70,False
-voncarnapbornheim2014research,Research in Hedeby: Obligations and Responsibilities,2014,F1,incollection,von Carnap-Bornheim Claus,,0.833,4,65,False
+voncarnapbornheim2014research,Research in Hedeby: Obligations and Responsibilities,2014,F1,incollection,von Carnap-Bornheim Claus,,0.833,4,66,False
 vonholstein2014searching,Searching for Scandinavians in Pre-Viking Scotland: Molecular Fingerprinting of Early Medieval Combs,2014,F1,article,von Holstein Isabella C. C.,10.1016/j.jas.2013.07.026,0.917,6,59,False
 warmlander2015analysis,"Analysis and Interpretation of a Unique Arabic Finger Ring from the Viking Age Town of Birka, Sweden",2015,F1,article,Wärmländer Sebastian K. T. S.,10.1002/sca.21189,0.833,1,53,False
 wicker2013christianization,"Christianization, Female Infanticide, and the Abundance of Female Burials at Viking Age Birka in Sweden",2012,F1,article,Wicker N. L.,10.1353/sex.2012.0043,1.0,4,62,False
@@ -483,7 +482,7 @@ bourke2010antiquities,"Antiquities from the River Blackwater IV, Early Medieval 
 geber1991brede,Brede seil over Nordsjø går: Import til Vestlandet i vikingtid,1991,F2,thesis,Geber Øystein Saether,,1.0,2,0,False
 glorstad2010ringspennen,"Ringspennen og kappen. kulturelle motiver, politiske symboler og sentraliseringsprosesser i norge ca. 800-950",2010,F2,thesis,Glørstad Ann Zanette,,1.0,10,0,False
 grieg1940viking,Viking Antiquities in Great Britain and Ireland — Part II: Viking Antiquities in Scotland,1940,F2,book,Grieg Sigurd,,0.889,4,0,False
-gustin2004mellan,"Mellan Ga ˚va och Marknad. Handel, tillit och materiell kultur under vikingatid",2004,F2,book,Gustin Ingrid,,0.889,18,0,False
+gustin2004mellan,"Mellan Ga ˚va och Marknad. Handel, tillit och materiell kultur under vikingatid",2004,F2,book,Gustin Ingrid,,0.889,17,0,False
 hedeager2011iron,Iron Age Myth and Materiality: An Archaeology of Scandinavia AD 400-1000. L and,2011,F2,book,Hedeager Lotte,,0.889,25,0,False
 helms1992long,"Long Distance Contacts, Elite Aspirations, and the Age of Discovery in Cosmological Context",1992,F2,incollection,Helms Mary W.,,0.75,3,0,False
 hardh1996silver,Silver in the Viking Age. A Regional-Economic Study,1996,F2,book,Hårdh B. ;.,,0.889,15,0,False
@@ -532,7 +531,7 @@ cohen2008global,Global Diasporas. An Introduction,2008,F2,book,Cohen R.,,0.889,2
 svanberg2003decolonizing,"Decolonizing the Viking Age, 1. Stockholm: Almqvist & Wiksell International",2003,F2,book,Svanberg Fredrik,,0.667,2,0,False
 urbanczyk2009deconstructing,Deconstructing the “Nordic Civilization”,2009,F2,article,Urbanczyk Przemyslaw,,0.833,3,0,False
 urbanczyk2008what,"What Was 'Kaupang in Skiringssal'? Comments on Dagfinn Skre (ed.): Kaupang in Skiringssal. Kaupang Excavation Project Publication Series, Vol. 1, Aarhus University Press, Århus (2007)",2008,F2,article,Urbanczyk Przemyslaw,,0.833,2,0,False
-skre2008dark,Dark Age Towns: The Kaupang Case. Reply to Przemyslaw Urban´czyk,2008,F2,article,Skre Dagﬁnn,,0.917,7,0,False
+skre2008dark,Dark Age Towns: The Kaupang Case. Reply to Przemyslaw Urban´czyk,2008,F2,article,Skre Dagﬁnn,,0.917,4,0,False
 hadley2008warriors,"Warriors, Heroes and Companions: Negotiating Masculinity in Viking-Age England. Anglo-Saxon Studies in Archaeology and History",2008,F2,article,Hadley Dawn,,0.833,5,0,False
 andren2005behind,Behind heathendom : archaeological studies of Old Norse religion,2005,F2,article,Andrén Anders,,0.917,8,0,False
 andren2006oldnorse,"Old Norse religion in long-term perspectives. In: Origins, changes, and interactions. An international conference in Lund, Sweden, June 3–7, 2004",2006,F2,book,Andrén Anders,,0.889,5,0,False
@@ -575,7 +574,7 @@ wikander1978araber,"Araber, vikingar, väringar",1978,F2,misc,Wikander S.,,0.75,
 kovalev2004what,What does historical numismatics suggest about the monetary history of Khazaria in the ninth century? Questions revisited. Archivum Eurasiae Medii Aevi,2004,F2,misc,Kovalev,,0.75,2,0,False
 handelsverbindungen1978sudlichen,Im südlichen und östlichen ostseeraum während des wikander,1978,F2,misc,Handelsverbindungen,,0.75,1,0,False
 ambrosiani2013stratigraphy,"Stratigraphy, vol. 1. Part one: The Site and the Shore. Part Two: The Bronze Caster's Workshop. Excavations in the Black Earth 1990-1995",2013,F2,book,Ambrosiani B.,,0.667,5,0,False
-arbman1940birkauntersuchungen,"Birka. Untersuchungen und Studien. 1. Die Gräber: Tafeln. Stockholm: Vitterhets-, historie-och antikvitetsakademien",1940,F2,book,Arbman H.,,0.778,31,0,False
+arbman1940birkauntersuchungen,"Birka. Untersuchungen und Studien. 1. Die Gräber: Tafeln. Stockholm: Vitterhets-, historie-och antikvitetsakademien",1940,F2,book,Arbman H.,,0.778,32,0,False
 arne1914suede,La Suède et l'Orient : études archéologiques sur les relations de la Suède et de l'Orient pendant l'âge des vikings,1914,F2,book,Arne Ture J,,0.889,7,0,False
 bearman2014bulghar,Bulghār,2014,F2,incollection,Bearman T.,,0.667,1,0,False
 koval2006eastern,Eastern Pottery from the Excavations at Novgorod,2006,F2,incollection,Koval V.Y.,,0.667,1,0,False
@@ -752,7 +751,7 @@ buckley2010climate,"Climate as a contributing factor in the demise of Angkor, Ca
 buntgen2006summer,"Summer temperature variations in the European Alps, A.D.. 755e2004",2006,F2,article,Büntgen U.,10.1175/jcli3917.1,0.917,1,0,False
 buntgen2013filling,Filling the Eastern European Gap in Millennium-Long Temperature Reconstructions,2013,F2,incollection,Büntgen U.,10.1073/pnas.1211485110,0.75,1,0,False
 buntgen2016cooling,Cooling and Societal Change During the Late Antique Little Ice Age From 536 to Around 660 Ad,2016,F2,article,Büntgen,10.1038/ngeo2652,0.917,6,0,False
-buntgen2011years,2500 Years of European Climate Variability and Human Susceptibility,2011,F2,article,Büntgen U.,10.1126/science.1197175,0.917,4,0,False
+buntgen2011years,2500 Years of European Climate Variability and Human Susceptibility,2011,F2,article,Büntgen U.,,0.833,3,0,False
 buntgen2014extraterrestrial,Extraterrestrial Confirmation of Tree-Ring Dating,2014,F2,article,Büntgen U.,,0.833,1,0,False
 campbell2007blue,Blue Intensity in Pinus Sylvestris Tree-Rings: Developing a New Palaeoclimate Proxy,2007,F2,article,Campbell R.,,0.833,1,0,False
 coledai2013two,"Two likely stratospheric volcanic eruptions in the 1450s c.e. found in a bipolar, subannually dated 800 year ice core record",2013,F2,article,Cole-Dai J.,10.1002/jgrd.50587,0.917,1,0,False
@@ -1030,7 +1029,7 @@ jacobsen1942danmarks,Danmarks runeindskrifter. Text. København: Ejnar Munksgaar
 nasman1991gravkunst,"Grav, kunst og samfund i vikingetid. Viborg Stiftsmuseums raekke bind 1",1991,F2,article,Näsman /. J.,,0.833,5,0,False
 jeppesen1966manor,Manor and Market at Lake Tissø in the Sixth to Eleventh Centuries: The Danish 'Productive' Sites,1966,F2,incollection,Jeppesen J.,,0.917,14,0,False
 lavrsen1960brandstrup,Brandstrup,1960,F2,misc,Lavrsen J.,,0.75,1,0,False
-ljungkvist2004hiar,"En hiar atti rikr. Om elit, struktur och ekonomi kring Uppsala och Mälaren under yngre järnålder",2004,F2,article,Ljungkvist J.,,0.75,7,0,False
+ljungkvist2004hiar,"En hiar atti rikr. Om elit, struktur och ekonomi kring Uppsala och Mälaren under yngre järnålder",2004,F2,article,Ljungkvist J.,,0.75,8,0,False
 maixner1990gegossenen,Die gegossenen kleeblattförmigen Fibeln der Wikingerzeit aus Skandinavien. Universitätsforschungen zur prähistorischen Archäologie 116,1990,F2,book,Maixner B.,,0.889,2,0,False
 mauss1980gift,The gift. the form and reason for exchange in archaic societies,1980,F2,book,Mauss M.,,0.778,1,0,False
 menghin1980neue,Neue Inschriftenschwerter aus Süddeutschland und die Chronologie karolingischer Spaten aus den Koninent. Vorzeit zwischen Mainz und Donau,1980,F2,article,Menghin W.,,0.833,2,0,False
@@ -1133,7 +1132,7 @@ androshchuk2005man,En man i Osebergsgraven? Fornvännen,2005,F2,article,Androshc
 androshchuk2014viking,"Viking swords. Swords and social aspects of weaponry in Viking Age societies. The Swedish History Museum, Studies, 23",2014,F2,book,Androshchuk Fedir,,0.889,7,0,False
 androshchuk2017oseberg,Oseberg: Zagadki korolevskogo kurgana (Oseberg: Mysteries of the Royal Mound),2017,F2,book,Androshchuk Fedir,,0.667,1,0,False
 androshchuk2017female,Female Viking Revised,2017,F2,misc,Androshchuk Fedir,,0.75,1,0,False
-arbman1943birka,Birka I: Untersuchungen und Studien: Die Gra¨ber: Text. Uppsala: Kungl. vitterhets historie och antikvitets akademien Stockholm,1943,F2,book,Arbman Holger,,0.667,24,0,False
+arbman1943birka,Birka I: Untersuchungen und Studien: Die Gra¨ber: Text. Uppsala: Kungl. vitterhets historie och antikvitets akademien Stockholm,1943,F2,book,Arbman Holger,,0.667,25,0,False
 arwidsson1989kommentar,"Kommentar zu den Knochenfunden aus den Gräbern, mit einem Appendix. I: Greta Arwidsson, red",1989,F2,incollection,Arwidsson Greta,,0.75,2,0,False
 eniosova2013finds,Finds of Byzantine Origin from the Early Urban Centre Gnezdovo in the Light of the Contacts between Rus’ and Constantinople (10th – Early 11th Centuries ad),2013,F2,incollection,Eniosova Natalia V.,,0.75,1,0,False
 ershova2016kamernoe,Kamernoe pogrebenie 7 (Chamber Grave 7),2016,F2,incollection,Ershova tatiana E.,,0.75,1,0,False
@@ -1802,7 +1801,7 @@ finlay1999b,,1999,F2,misc,Finlay N.,,0.5,1,0,False
 vikingatidensabc1995a,,1995,F2,book,Vikingatidens ABC,,0.444,1,0,False
 almgern1914altere,Die Ältere Eisenzeit Gotlands. Stockholm: Haeggströms boktryckeri A,1914,F2,book,Almgern O.,,0.667,1,0,False
 andersson1990berlocker,Berlocker och medaljonger. Något om romartidens guldsmide i Norden,1990,F2,article,Andersson K.,,0.833,1,0,False
-andersson2011guldalder,"Guldålder, svenska arkeologiska skatter",2011,F2,book,Andersson K.,,0.889,4,0,False
+andersson2011guldalder,"Guldålder, svenska arkeologiska skatter",2011,F2,book,Andersson K.,,0.889,3,0,False
 arrhenius1976altesten,Die ältesten Funde von Birka,1976,F2,article,Arrhenius B.,,0.833,2,0,False
 burstrom2012minnesgommor,Minnesgömmor. berättelser om föremål gömda i jorden i estland under andra världskriget,2012,F2,book,Burström M.,,0.778,1,0,False
 chapman1997places,Places as Timemarks: The social Construction of Landscapes in Eastern Hungary,1997,F2,incollection,Chapman J.,,0.917,1,0,False
@@ -1863,7 +1862,7 @@ sofaerderevenski2000rings,Rings of Life: The Role of Early Metalwork in Mediatin
 barrett2007west,West over sea. Studies in Scandinavian sea-borne expansion and settlement before 1300. A festschrift in honor of Dr,2007,F2,incollection,Barrett J. H.,,0.833,1,0,False
 barrett2013being,"Being an islander. Production and identity at Quoygrew, Orkney, A.D. 900-1600",2013,F2,book,Barrett J. H.,,0.778,3,0,False
 barrett2010histories,Histories of global seafaring. A discussion,2010,F2,incollection,Barrett J. H.,,0.833,1,0,False
-barrett2000what,What was the Viking Age and when did it happen? Norwegian archaeological review,2000,F2,book,Barrett J. H.,10.1080/00293650050202600,0.667,7,0,False
+barrett2000what,What was the Viking Age and when did it happen? Norwegian archaeological review,2000,F2,book,Barrett J. H.,10.1080/00293650050202600,0.667,6,0,False
 bately2007othere,Othere's Voyages: A Late 9th-Century Account of Voyages along the Coasts of Norway and Denmark and its Cultural Context. Roskilde: Viking ship Museum/Vikingeskibshallen,2007,F2,book,Bately J.,,0.778,7,0,False
 bradley1990passages,The Passages of Arms: An Archaeological Analysis of Prehistoric Hoards and Votive Deposits,1990,F2,book,Bradley R.,,0.889,4,0,False
 bradley2003climate,Climate in Medieval Time,2003,F2,article,Bradley R. S.,,0.833,4,0,False
@@ -1880,7 +1879,7 @@ gosden2005what,What do objects want?,2005,F2,article,Gosden C.,10.1007/s10816-00
 grahamcampbell2011cuerdale,The Cuerdale hoard and related Viking-Age silver and gold from Britain and Ireland in the British Museum,2011,F2,book,Graham-Campbell J.,,0.889,5,0,False
 halsall2003warfare,"Warfare and Society in the Barbarian West, 450-900",2003,F2,book,Halsall G.,,0.889,8,0,False
 haywood1999dark,Dark Age naval power. A reassessment of Frankish and Anglo-Saxon seafaring activity,1999,F2,book,Haywood J.,,0.889,4,0,False
-hill1981dark,Dark Age economics,1981,F2,book,Hill D.,,0.889,3,0,False
+hill1981dark,Dark Age economics,1981,F2,book,Hill D.,,0.889,4,0,False
 whitelock1912anglo,The Anglo-Saxon Chronicle.,1912,F2,book,Whitelock D.,,0.778,9,0,False
 karlsson1997human,"Human impact in the Lake Mälaren region, south-central Sweden during the Viking Age (A.D. 750-1050). A survey of biostratigraphical evidence",1997,F2,incollection,Karlsson S.,,0.917,3,0,False
 kleingartner2014reuse,Reuse of Foreign Objects,2014,F2,incollection,Kleingärtner S.,,0.833,1,0,False
@@ -1924,7 +1923,7 @@ ashby2014viking,"A Viking Way of Life. Combs and Communities in Britain and Scan
 ashby2014technologies,Technologies of Appearance: Hair Behaviour in Early-Medieval Britain and Europe,2014,F2,article,Ashby S. P.,,0.833,3,0,False
 smith1995reindeer,Reindeer Antler Combs at Howe: Contact between Late Iron Age Orkney and Norway,1995,F2,book,Smith Ballin,,0.778,5,0,False
 barrett2011interpreting,Interpreting the Expansion of Sea Fishing in Medieval Europe Using Stable Isotope Analysis of Archaeological Cod Bones,2011,F2,article,Barrett James H,10.1016/j.jas.2011.02.017,0.917,4,0,False
-bately2007text,Text and Translation: The Three Parts of the Known World and the Geography of Europe North of the Danube According to Orosius' Historiae and Its Old English Version,2007,F2,book,Bately J.,,0.889,8,0,False
+bately2007text,Text and Translation: The Three Parts of the Known World and the Geography of Europe North of the Danube According to Orosius' Historiae and Its Old English Version,2007,F2,book,Bately J.,,0.889,9,0,False
 bencard1990excavation,Excavation and Stratigraphy. Ribe Excavations 1970-76,1990,F2,incollection,Bencard M.,,1.0,4,0,False
 blaut1993colonizer,The Colonizer's Model of the World: Geographical Diffusionism and Eurocentric History,1993,F2,book,Blaut J. M.,,0.889,2,0,False
 buchwald2006note,"A Note Concerning Three Ancient Anchors from Nydam, Ladby and Ribe",2006,F2,book,Buchwald V. F.,,0.889,2,0,False
@@ -1941,11 +1940,11 @@ coupland2010boom,Boom and Bust at 9th-Century Dorestad,2010,F2,incollection,Coup
 coupland2011raiders,"Raiders, Traders, Worshippers and Settlers: The Continental Perspective",2011,F2,incollection,Coupland S.,,0.917,1,0,False
 cowgill2004origins,Origins and Development of Urbanism: Archaeological Perspectives,2004,F2,article,Cowgill G. L.,,0.833,3,0,False
 gramtorp2001metalhandvaerk,"Metalhåndvaerk og håndvaerkspladser fra yngre germansk jernalder, vikingetid og tidlig middelalder. rapport fra et seminar på hollufgård den 22",2001,F2,incollection,Gramtorp D.,,1.0,4,0,False
-feveile2006asrribelund,"ASR 1000 Ribelund II, in Det AEldste Ribe: Udgravninger på Nordsiden af Ribe Å 1984-2000, ed. C. Feveile. (Ribe Studier 1.2.) Aarhus: Jysk Arkaeologisk Selskab",2006,F2,article,Feveile C.,,0.917,24,0,False
+feveile2006asrribelund,"ASR 1000 Ribelund II, in Det AEldste Ribe: Udgravninger på Nordsiden af Ribe Å 1984-2000, ed. C. Feveile. (Ribe Studier 1.2.) Aarhus: Jysk Arkaeologisk Selskab",2006,F2,article,Feveile C.,,0.917,23,0,False
 fleming2009elites,"Elites, Boats and Foreigners: Rethinking the Rebirth of English Towns. Settimane di studiocentro italiano di studi alto medioevo",2009,F2,book,Fleming R.,,0.667,1,0,False
 galloway1981craft,The Craft of Comb-making: An Experimental Enquiry,1981,F2,book,Galloway P.,,0.667,1,0,False
 henderson2005use,"The Use of Oxygen, Strontium and Lead Isotopes to Provenance Ancient Glasses in the Middle East",2005,F2,article,Henderson J.,,0.917,1,0,False
-hodges1982dark,Dark Age Economics: The Origins of Towns and Trade A.D. 600-1000,1982,F2,book,Hodges ;. R.,,0.889,16,0,False
+hodges1982dark,Dark Age Economics: The Origins of Towns and Trade A.D. 600-1000,1982,F2,book,Hodges ;. R.,,0.889,17,0,False
 hodges2012dark,Dark Age Economics: A New Audit,2012,F2,book,Hodges R.,,0.889,8,0,False
 hull2008new,A New Approach to Determining the Geological Provenance of Turquoise Artifacts Using Hydrogen and Copper Stable Isotopes,2008,F2,article,Hull S.,,0.917,1,0,False
 jantzen2013middelalderbyen,Middelalderbyen Aarhus. Aarhus: Den Gamle By,2013,F2,book,Jantzen C.,,0.667,1,0,False
@@ -1964,7 +1963,7 @@ mainman1999craft,Craft and Industry: The Range of the Evidence,1999,F2,incollect
 mattingly2013first,The First Towns in the Central Sahara,2013,F2,article,Mattingly D. J.,,0.833,1,0,False
 miksic2000heterogenetic,Heterogenetic Cities in Premodern Southeast Asia,2000,F2,article,Miksic J.,,0.917,2,0,False
 muller2012networks,Networks of Towns - Networks of Periphery? Some Relations between the North European Medieval Town and its Hinterland,2012,F2,article,Müller U.,,0.833,1,0,False
-nasman2000exchange,Exchange and Politics: The Eighth– Early Ninth Century in Denmark,2000,F2,article,Näsman U.,,0.833,11,0,False
+nasman2000exchange,Exchange and Politics: The Eighth– Early Ninth Century in Denmark,2000,F2,article,Näsman U.,,0.833,12,0,False
 nasman2003scandinavian,Scandinavian and European Perspectives on Borg I:1,2003,F2,incollection,Näsman U.,,0.917,5,0,False
 nesje2012climatic,The Climatic Significance of Artefacts Related to Prehistoric Reindeer Hunting Exposed at Melting Ice Patches in Southern Norway,2012,F2,article,Nesje Atle,10.1177/0959683611425552,1.0,5,0,False
 oye2001outfields,Outfields as Part of the Medieval Farm — Four Archaeological Case Studies from Western Norway,2001,F2,incollection,Øye I.,,0.917,1,0,False
@@ -1982,7 +1981,7 @@ skov1997udgravningerne,Udgravningerne i Århus midtby 1994-97,1997,F2,book,Skov 
 skov1999archaeological,"Archaeological Evidence of Trade in Århus, Denmark, from the 10th to the 17th Centuries",1999,F2,article,Skov H.,,0.833,2,0,False
 skov2006evidence,Evidence of Craft in Ärhus between 800 and 1600 AD,2006,F2,article,Skov H.,,0.833,1,0,False
 skov2010defence,The Defence and Town Fortifications of Århus from the 8th to the 15th Century,2010,F2,article,Skov H.,,0.833,1,0,False
-skre2007towns,"Towns and Markets, Kings and Central Places in South-Western Scandinavia C. Ad 800-950",2007,F2,incollection,Skre Pers,,1.0,23,0,False
+skre2007towns,"Towns and Markets, Kings and Central Places in South-Western Scandinavia C. Ad 800-950",2007,F2,incollection,Skre Pers,,1.0,22,0,False
 smirnova2002comb,Comb-Making in Medieval Novgorod (950-1450): An Industry in Transition,2002,F2,book,Smirnova L.,,0.889,3,0,False
 stephan1994materialsbestimmung,"Die Materialsbestimmung der ""Bein"" schnallen aus Bopfingen, Pfullingen und Gruibingen",1994,F2,incollection,Stephan E.,,0.833,1,0,False
 stewart2013zooms,ZooMS: Making Eggshell Visible in the Archaeological Record,2013,F2,article,Stewart J. R. M.,,0.833,1,0,False
@@ -2273,7 +2272,7 @@ baastrup2009h,,2009,F2,misc,Baastrup,,0.5,1,0,False
 buckton1986e,,1986,F2,misc,Buckton,,0.5,1,0,False
 lindahl2003e,,2003,F2,misc,Lindahl,,0.5,1,0,False
 baastrup2009i,,2009,F2,misc,Baastrup,,0.5,1,0,False
-christensen1992handelsplads,En handelsplads fra yngre jernalder og vikingetid ved sebbersund,1992,F2,misc,Christensen Peter,,0.75,5,0,False
+christensen1992handelsplads,En handelsplads fra yngre jernalder og vikingetid ved sebbersund,1992,F2,misc,Christensen Peter,,0.75,6,0,False
 aarsleff2010detector,Detector finds from the Viking Age on Bornholm ~ a new perspective,2010,F2,incollection,Aarsleff Esben,,0.75,1,0,False
 aberg1936vorgeschichtliche,Vorgeschichtliche Kulturkreise in Europa. Bilderatlas mit erklarendem Text,1936,F2,book,Aberg Nils,,0.667,1,0,False
 adamsen1995stravns,Stravns Fjord i jernalder og vikingetid,1995,F2,incollection,Adamsen Christian,,0.75,2,0,False
@@ -2322,7 +2321,7 @@ geake2002england,England,2002,F2,article,Geake Helen,,0.833,1,0,False
 glorsrad2010ringspennen,"Ringspennen og kappen. kulturelle motiver, politiske symboler og sentraliseringsprosesser i norge ca. 800-950",2010,F2,thesis,Glorsrad Anne Zanerre Tsigaridas,,1.0,1,0,False
 grinderhansen2001drik,Drik og du vil leve skont. Festskrift til Ulla Lund Hansen på 60-årsdagen,2001,F2,book,Grinder-Hansen Poul,,0.667,1,0,False
 harbison1999golden,"The Golden Age of Irish Art. The Medieval Achievement, 600-1200",1999,F2,book,Harbison Peter,,0.667,1,0,False
-hirdh2007hack,Hack-silver and Ingots,2007,F2,incollection,Hirdh Birgitta,,0.833,10,0,False
+hirdh2007hack,Hack-silver and Ingots,2007,F2,incollection,Hirdh Birgitta,,0.833,9,0,False
 haseloff1951tassilokelch,Der Tassilokelch,1951,F2,book,Haseloff Günther,,0.667,1,0,False
 haseloff1979irland,Irland,1979,F2,incollection,Haseloff Günther,,0.75,2,0,False
 haseloff1987insular,Insular Animal Styles with Special Reference to Irish Art in the Early Medieval Period,1987,F2,incollection,Haseloff Günther,,0.833,2,0,False
@@ -2405,7 +2404,7 @@ tornbjerg1998toftegardfundrig,Toftegård - en fundrig gård fra sen jernalder og
 tornbjerg2006toftegard,s. v. Toftegård,2006,F2,incollection,Tornbjerg Svend Aage,,0.75,1,0,False
 ulriksen1990teotier,Teotier og virkelighed,1990,F2,article,Ulriksen Jens,,0.833,1,0,False
 ulriksen1994danishsires,"Danish sires and setrlemenes wirh a maririme conrexr, AD 200-1200",1994,F2,article,Ulriksen Jens,,0.833,1,0,False
-ulriksen1998anlobsplatser,Anløbsplatser: Besejling og bebyggelse i Danmark mellem 200 og 1100 e. Kr. En studie af søfartens pladser på baggrund af undersøgelser i Roskilde Fjord. Vikingeskibshallen i Roskilde,1998,F2,book,Ulriksen Jens,,0.889,11,0,False
+ulriksen1998anlobsplatser,Anløbsplatser: Besejling og bebyggelse i Danmark mellem 200 og 1100 e. Kr. En studie af søfartens pladser på baggrund af undersøgelser i Roskilde Fjord. Vikingeskibshallen i Roskilde,1998,F2,book,Ulriksen Jens,,0.889,12,0,False
 ulriksen2006vester,Vester Egesborg - a coastal settlement from the Late Iron Age on Zealand,2006,F2,article,Ulriksen Jens,,0.833,4,0,False
 ulriksen2013derektorarkeologi,Derektorarkeologi -en succeshisrorie med begyndende brudflader,2013,F2,article,Ulriksen Jens,,0.833,1,0,False
 vierck1970cortina,Cortina Tripodis. Zu Aufhingung und Gebrauch subrémischer Hangebecken aus Brirannien und Irland,1970,F2,article,Vierck Hajo,,0.833,1,0,False
@@ -2519,7 +2518,7 @@ rundberget2002teoretisk,"En teoretisk og metodisk tilnaerming til jernvinna som 
 sasson1983kings,"Kings, Cattle and Blacksmiths: Royal Insignia and religious symbolism in the interlacustrien states",1983,F2,book,Sasson H.,,0.667,1,0,False
 schmidt1997iron,Iron Technology in East Africa,1997,F2,book,Schmidt P.,,0.778,1,0,False
 sjolsvold1949ciendommelig,Et ciendommelig smedgravfunn fra Mysen. Universitetes Oldsaksamling Arbok,1949,F2,book,Sjolsvold A.,,0.667,1,0,False
-solberg2000jernalderennorgeetter,"Jernalderen i Norge, 500 før til 1030 etter Kristus",2000,F2,book,Solberg B.,,0.778,9,0,False
+solberg2000jernalderennorgeetter,"Jernalderen i Norge, 500 før til 1030 etter Kristus",2000,F2,book,Solberg B.,,0.778,8,0,False
 steinsland1994erosogdodnorronkongeideologischodt,Eros og Død i norrøn kongeideologi. I: J.P. Schødt (red): Myte og ritual i det førkristne Norden. Et symposium,1994,F2,book,Steinsland G.,,0.667,1,0,False
 stenvik2003iron,Iron production in Scandinavian Archacology,2003,F2,article,Stenvik L. F.,,0.833,3,0,False
 stigum1971smeden,"Smeden. I: Hødnebø, 1. (red.): Kulturhistorisk leksikon for nordisk middelalder. Fra vikingtid til reformasjonstid",1971,F2,article,Stigum H.,,0.75,1,0,False
@@ -2687,7 +2686,7 @@ hernaes1997storpolitikk,Storpolitikk og vikingtog på slutten av 700-tallet,1997
 hill2001wics,Wics: the early medieval trading centres of Northern Europe,2001,F2,book,Hill D.,,0.889,2,0,False
 hills2003origins,The origins of the English,2003,F2,book,Hills C.,,0.889,2,0,False
 hodges2006goodbye,Goodbye to the Vikings? in Goodbye to the Vikings? Re-reading Early Medieval Archaeology,2006,F2,incollection,Hodges R.,,0.917,8,0,False
-hodges1983mohammed,"Mohammed, Charlemagne & the origins of Europe: archaeology and the Pirenne thesis",1983,F2,book,Hodges R.,,0.778,4,0,False
+hodges1983mohammed,"Mohammed, Charlemagne and The Origins of Europe. Archaeology and the Pirenne thesis",1983,F2,book,Hodges R.,,0.778,5,0,False
 holm1986slave,"The Slave Trade of Dublin, Ninth to Twelfth Centuries",1986,F2,article,Holm P.,,0.833,6,0,False
 hunter2007excavations,"Excavations at Pool, Sanday. A multi-period settlement from Neolithic to Late Norse times. Kirkwall: The Orcadian Ltd in association with Historic Scotland",2007,F2,incollection,Hunter J.,,1.0,6,0,False
 johnson2001development,"The development of Irish brooch forms and pins in the Viking Age, c . 850-1170",2001,F2,article,Johnson R.,,0.833,3,0,False
@@ -2774,7 +2773,7 @@ gaut2002britain,"Britain and Western Scandinavia in the Vendel Period, c.570-c.8
 hermannsaudardotir1991early,"The early setlement of Iceland: results based on excavations of a Merovingian and Viking farm site at Herjólfsdalur in the Westman Islands, Iceland",1991,F2,article,Hermanns-Auðardótir M.,,0.833,1,0,False
 hines1996tidlig,Tidlig kontakt over nordsjøen og de baken -forliggende årsaker,1996,F2,incollection,Hines J.,,0.917,2,0,False
 howlet1999dicuill,Dicuill on the Islands of the North,1999,F2,article,Howlet D.,,0.833,1,0,False
-metcalf2007regions,Regions around the North Sea with a monetised economy in the pre-Viking and Viking Ages,2007,F2,incollection,Metcalf D. M.,,0.917,3,0,False
+metcalf2007regions,Regions around the North Sea with a monetised economy in the pre-Viking and Viking Ages,2007,F2,incollection,Metcalf D. M.,,0.917,2,0,False
 munch2003borg,Borg in Lofoten: a chieftain's farm in north Norway,2003,F2,book,Munch Gerd,,0.889,8,0,False
 myhre2003iron,"The Iron Age, in The Cambridge History of Scandinavia",2003,F2,book,Myhre B.,,0.889,1,0,False
 corrain1998viking,Viking Ireland -aterthoughts,1998,F2,incollection,Corráin D.,,0.917,1,0,False
@@ -2900,7 +2899,7 @@ eldorhagen2001ovale,"Ovale spenner i Nord-Norge og Trøndelag. Stil og symbolism
 ellis1969petrography,"The Petrography and Provenance of Anglo-Saxon and Medieval English Honestones, with Notes on Some Other Hones",1969,F2,article,Ellis S. E.,,0.917,1,0,False
 ellmers1985bedeutung,Die Bedeutung der Friesen für die Handelsverbindungen des Ostseeraumes,1985,F2,article,Ellmers D.,,0.833,2,0,False
 etchingham2014names,Names for the Vikings in Irish annals,2014,F2,incollection,Etchingham C.,,0.917,2,0,False
-feveile2000ribe,Ribe in the 8th and 9th Century. A Contribution to the Archaeological Chronology of North Western Europe,2000,F2,article,Feveile C.,10.1034/j.1600-0390.2000.d01-2.x,1.0,12,0,False
+feveile2000ribe,Ribe in the 8th and 9th Century. A Contribution to the Archaeological Chronology of North Western Europe,2000,F2,article,Feveile C.,10.1034/j.1600-0390.2000.d01-2.x,1.0,11,0,False
 frandsen2006aeldste,Det AEldste Ribe. Udgravninger på nordsiden af Ribe Å 1984-2000. Bind 1.2. Højbjerg: Jysk Arkaeologisk Selskab,2006,F2,incollection,Frandsen L. B.,,0.917,5,0,False
 gardner2007agency,"Agency Uncovered: Archaeological Perspectives on Social Agency, Power, and Being Human",2007,F2,book,Gardner A.,,0.889,1,0,False
 gaunt2000small,The small finds,2000,F2,incollection,Gaunt G. D.,,0.917,1,0,False
@@ -2921,7 +2920,7 @@ knol2017paleography,Paleography and People. Historical Frisians in an Archaeolog
 koht1919haalogaland,Om Haalogaland og Haaløyg-aetten,1919,F2,article,Koht H.,,0.917,1,0,False
 krol2006angelsaksisch,Angelsaksisch aardewerk in noord-nederland nieuwe perspectieven op het noordnederlandse kustgebied na het bewoningshiaat in de vierde eeuw,2006,F2,article,Krol T.,,0.833,1,0,False
 lebecq1990frisian,"The Frisian trade in the Dark Ages: A Frisian or a Frankish/Frisian trade? In: Teksten van lezingen gehouden tijdens het symposium ""Handel, handelsplaatsen en handelswaar vanaf de Vroege Middeleeuwen in de Lage Landen"" te Rotterdam van 2 t/m 3 November",1990,F2,article,Lebecq S.,,0.75,1,0,False
-lebecq1999long,Long Distance Merchants and the Forms of Their Ventures at the Time of the Dorestad Heyday,1999,F2,incollection,Lebecq S.,,0.833,1,0,False
+lebecq1999long,Long Distance Merchants and the Forms of Their Ventures at the Time of the Dorestad Heyday,1999,F2,incollection,Lebecq S.,,0.833,2,0,False
 ljungkvist2009continental,Continental imports to Scandinavia. Patterns and changes between AD 400 and 800,2009,F2,incollection,Ljungkvist J.,,0.917,6,0,False
 lonaas2001brynestein,Brynestein i middelalderen. en analyse av brynematerialet fra oslogate 6,2001,F2,book,Lønaas Ole,,0.667,2,0,False
 mcleod1915gothic,"The Gothic history of Jordanes in English version. Speculum Historiale, Cambridge Mitchell JG, Askvik H (1984) Resi HG (1984) Potassium-argon ages of schist honestones from the Viking Age sites at Kaupang (Norway)",1915,F2,incollection,Mcleod S.,,0.75,1,0,False
@@ -3184,7 +3183,7 @@ leethorp1989stable,"Stable Carbon Isotope Ratio Differences Between Bone Collage
 lepiksaar1977untersuchungen,Untersuchungen an Fischresten aus der frühmittelalterlichen Siedlung Haithabu. Berichte über die Ausgrabungen in Haithabu 10,1977,F2,book,Lepiksaar Johannes,,0.889,3,0,False
 mewis2004strontium,"Strontium-90 in der Umwelt. Migrationsverhalten im Boden, Transfer in die Nahrungskette und Strahlenexposition in der nördlichen Ukraine",2004,F2,book,Mewis A.,,0.778,1,0,False
 miller2010fish,The Fish of Lake Titicaca: Implications for Archaeology and Changing Ecology Through Stable Isotope Analysis,2010,F2,article,Miller M. J.,,0.833,1,0,False
-mullerwille2002fruhstadtische,"Frühstädtische Zentren der Wikingerzeit und ihr Umland. Die Beispiele Ribe, Hedeby und Reric. Akad Wiss Lit Mainz, Abh geistes-u sozialwiss Kl Jahrgang",2002,F2,book,Müller-Wille M.,,0.778,3,0,False
+mullerwille2002fruhstadtische,"Frühstädtische Zentren der Wikingerzeit und ihr Umland. Die Beispiele Ribe, Hedeby und Reric. Akad Wiss Lit Mainz, Abh geistes-u sozialwiss Kl Jahrgang",2002,F2,book,Müller-Wille M.,,0.778,4,0,False
 newsome2004dietary,Dietary Reconstruction of an Early to Middle Holocene Human Population From the Central California Coast: Insights From Advanced Stable Isotope Mixing Models,2004,F2,article,Newsome S. D.,,0.833,2,0,False
 oconnor2004archaeology,The Archaeology of Animal Bones,2004,F2,book,O'connor T.,,0.889,2,0,False
 phillips2003source,Source Partitioning Using Stable Isotopes: Coping with Too Many Sources,2003,F2,article,Phillips D. K.,,0.833,2,0,False
@@ -3412,7 +3411,7 @@ christensen1998skipsrestene,Skipsrestene fra Storhaug og Grønhaug,1998,F2,incol
 christensen2016datering,"Datering til besvaer, eller hva gjør vi når naturvitenskapen kolliderer med kulturhistorien? Grønhaugskipet fra Karmøy. Årbok for Norsk Maritimt Museum",2016,F2,book,Christensen Arne,,0.667,2,0,False
 crosman1980do,Do readers make meaning?,1980,F2,incollection,Crosman Robert,,0.917,1,0,False
 crumlinpedersen1991badgrave,Bådgrave og gravbåde på Slusegard. Slusegård-gravpladsen III,1991,F2,article,Crumlin-Pedersen Ole,,0.833,1,0,False
-crumlinpedersen1997viking,"Viking-Age Ships and Shipbuilding in Hedeby/Haithabu and Schleswig. Ships and Boats of the North, 2. Archåologisches Landesmuseum der Christian-Albrechts-Universitåt & The National Museum of Denmark",1997,F2,book,Crumlin-Pedersen Ole,,0.889,8,0,False
+crumlinpedersen1997viking,"Viking-Age Ships and Shipbuilding in Hedeby/Haithabu and Schleswig. Ships and Boats of the North, 2. Archåologisches Landesmuseum der Christian-Albrechts-Universitåt & The National Museum of Denmark",1997,F2,book,Crumlin-Pedersen Ole,,0.889,9,0,False
 crumlinpedersen2002skuldelevshipstopography,"The Skuldelev Ships I. Topography, Archaeology, History, Conservation and Display. Ships and Boats of the North, 4.1. The Viking Ship Museum & The National Museum",2002,F2,book,Crumlin-Pedersen Ole,,0.778,3,0,False
 daly2007timber,"Timber, Trade and Tree-Rings: A Dendrochronological Analysis of Structural Oak Timber in Northern Europe, C.ad 1000 to C.ad 1650",2007,F2,book,Daly Aoife,,0.778,2,0,False
 daly2011norske,"De Norske Vikingeskibsgrave, Indbrudslag",2011,F2,misc,Daly Aoife,,0.75,2,0,False
@@ -3594,7 +3593,7 @@ brather2008bestattungsrituale,Bestattungsrituale zur Merowingerzeit: Fr¨uhmitte
 bill2013revisiting,Revisiting Gokstad: Interdisciplinary Investigations of a Find Complex Investigated in the 19th Century,2013,F2,incollection,Bill,,0.917,1,0,False
 bill2013ny,En ny markeds-og produksjonsplass ved Gokstad i Vestfold. Nicolay,2013,F2,book,Bill Jan,,0.667,3,0,False
 bill2013contextualising,Contextualising a monumental burial: The Gokstad Revitalised Project,2013,F2,incollection,Bill Jan,,0.833,1,0,False
-blackburn2008coinfinds,The coin-finds,2008,F2,incollection,Blackburn M.,,0.917,11,0,False
+blackburn2008coinfinds,The coin-finds,2008,F2,incollection,Blackburn M.,,0.917,10,0,False
 callmer1977tradebeadsbeadtradescandinaviacaacta,"Trade Beads and Bead Trade in Scandinavia ca. 800-1000 A.D. Acta Archaeologica Lundensia, Series in 4˚, 11. Almqvist & Wiksell",1977,F2,book,Callmer Johan ;,,0.889,10,0,False
 gansum1995arkeologisk,Arkeologisk forundersøkelse for FV265 Hegnaveien: Nilsesvingen. Sandefjord kommune i Vestfold. Vestfold fylkeskommune,1995,F2,book,Gansum Terje,,0.667,1,0,False
 hinsch1945ny,En ny båtgrav på klassisk grunn,1945,F2,book,Hinsch Erik,,0.778,2,0,False
@@ -3609,7 +3608,7 @@ martens1988jernvinnamosstrondtelemarkvaria,Jernvinna på Møsstrond i Telemark. 
 nicolaysen1882vikingshipdiscoverednorway,The Viking-Ship Discovered in Norway/Langskipet fra Gokstad ved Sandefjord,1882,F2,article,Nicolaysen Nicolay,,0.667,1,0,False
 oye2011textile,Textile-production Equipment' in Skre,2011,F2,incollection,Øye Ingvild,,0.917,5,0,False
 pedersen2001vektlodd,Vektlodd: sikre vitnesbyrd om handelsvirksomhet? Primitive Tider,2001,F2,book,Pedersen Unn,,0.667,4,0,False
-rispling2008catalogue,Catalogue of the coins,2008,F2,incollection,Rispling Gert,,0.917,3,0,False
+rispling2008catalogue,Catalogue of the coins,2008,F2,incollection,Rispling Gert,,0.917,2,0,False
 ros2009stad,Stad och gård: sigtuna under sen vikingatid och tidlig medeltid,2009,F2,article,Ros Jonas,,0.667,1,0,False
 roslund2007guests,Guests in the House: Cultural Transmission between Slavs and Scandinavians 900 to 1300 A.D.,2007,F2,book,Roslund Mats,,0.889,8,0,False
 sperber1996balances,"Balances, Weights and Weighing in Ancient and Early Medieval Sweden. Theses and Papers in Scientific Archaeology 2",1996,F2,article,Sperber Erik,,0.75,3,0,False
@@ -3622,7 +3621,6 @@ kalmring2011harbour,The harbour of Hedeby,2011,F2,inproceedings,Kalmring Sven,,0
 kruse1992late,Late Saxon balances and weights from England,1992,F2,article,Kruse Susan E.,,0.833,3,0,False
 resi2011gemstones,"Gemstones: Cornelian, Rock Crystal, Amethyst, Fluorspar and Garnet",2011,F2,incollection,Resi Heid Gjøstein,,0.75,2,0,False
 skre2007kaupang,"Kaupang in Skiringssal. Excavation and Surveys at Kaupang and Huseby, 1998-2003, Background and Results",2007,F2,book,Skre Dagfinn,,0.889,13,0,False
-skre2008post,Post-Substantivist Towns and Trade: Ad 600-1000,2008,F2,incollection,Skre Dagfinn,,0.833,11,0,False
 wiker2007monochrome,Monochrome Blue Kaupang-Beads: Local Manufacture or Import?,2007,F2,incollection,Wiker Gry,,0.75,1,0,False
 benecke1994mensch,Der Mensch und seine Haustiere,1994,F2,book,Benecke N.,,0.889,2,0,False
 bergmann1847verhaltnisse,Über die Verhältnisse der Wärmeökonomie der Thiere zu ihrer Grösse,1847,F2,article,Bergmann C.,,0.917,1,0,False
@@ -3756,7 +3754,7 @@ brink1998social,Social Order in the Early Scandi-Navian Landscape,1998,F2,incoll
 callmer1998handelsplatser,Handelsplatser och kustpladser och deras förhållande til lokala politiska sys-tem,1998,F2,incollection,Callmer J.,,0.75,1,0,False
 callmer1995gick,Gick grendel att söka det höga huset . . .' arkeologiska källor till aristokratiska miljöer i skandinavien under yngre järnålder. rapport från ett seminarium i falkenberg 16-17,1995,F2,book,Callmer J.,,0.889,3,0,False
 carballo2016coope,"Coope-Ration, Collective Action, and the Archeology of Large-Scale Societies",2016,F2,article,Carballo D. M.,,0.833,1,0,False
-carlsson1989harbours,Harbours and Trading Places on Gotland AD 600-1000,1989,F2,incollection,Carlsson D.,,0.917,3,0,False
+carlsson1989harbours,Harbours and Trading Places on Gotland AD 600-1000,1989,F2,incollection,Carlsson D.,,0.917,4,0,False
 christaller1933zentralen,Die Zentralen Orte in Süddeutschland: eine ökonomisch-geographische Untersuchung über die Gesetzmässigkeit der Verbreitung und Entwicklung der Siedlungen mit städtischen Funktionend,1933,F2,incollection,Christaller W.,,0.75,3,0,False
 christensen2010stednavne,Stednavne som kilde til yngre jernalders centralpladser. Unpublished PhD dissertation,2010,F2,book,Christensen L. E.,,0.889,3,0,False
 christensen2014centralpladsrelevante,Centralpladsrelevante sted-navne og centrale pladser på fyn -nye fund og mulige strukturer,2014,F2,incollection,Christensen L.,,0.917,2,0,False
@@ -3832,7 +3830,7 @@ lynn1994houses,Houses in rural Ireland A.D. 500-1000,1994,F2,article,Lynn C. J.,
 abrams1989archaeological,Archaeological Watching Brief/excavation,1989,F2,incollection,Abrams L.,,0.917,1,0,False
 aufderheide1998cambridge,The Cambridge Encyclopedia of Human Paleopathology,1998,F2,book,Aufderheide A. C.,,0.667,1,0,False
 barnes1994developmental,Developmental Defects of the Axial Skeleton in Paleopathology,1994,F2,book,Barnes E.,,0.667,1,0,False
-barrett2004dark,"""Dark Age Economics"" Revisited: The English Fish Bone Evidence A.D. 600-1600",2004,F2,article,Barrett J. H.,,0.917,7,0,False
+barrett2004dark,"""Dark Age Economics"" Revisited: The English Fish Bone Evidence A.D. 600-1600",2004,F2,article,Barrett J. H.,,0.917,6,0,False
 bass1995human,Human Osteology: A Laboratory and Field Manual,1995,F2,book,Bass W. M.,,0.778,1,0,False
 beard2000strontium,Strontium Isotope Composition of Skeletal Material Can Determine the Birth Place and Geographic Mobility of Humans and Animals,2000,F2,article,Beard B. L.,,0.833,1,0,False
 brettell2012brewing,Brewing and Stewing: The Effect of Culturally Mediated Behaviour on the Oxygen Isotope Composition of Ingested Fluids and the Implications for Human Provenance Studies,2012,F2,article,Brettell R.,,0.917,2,0,False
@@ -4295,7 +4293,7 @@ hardh2003fler,Fler fynd i centrum: Materialstudier i och kring Uppåkra,2003,F2,
 hardh2010fran,Från romartida skalpeller till senvikingatida urnesspännen,2010,F2,article,Hårdh B.,,0.917,1,0,False
 hardh2011things,Things from the Town: Artefacts and Inhabitants in Viking-Age Kaupang. Kaupang excavation project publication series,2011,F2,book,Hårdh B.,,0.778,1,0,False
 jensen1993handelscentre,Handelscentre Og Centralpladser,1993,F2,misc,Jensen S.,,0.75,1,0,False
-johansen1992forste,Første del. indtil 1100,1992,F2,incollection,Johansen E.,,0.833,1,0,False
+johansen1992forste,Første del. indtil 1100,1992,F2,incollection,Johansen E.,,0.833,2,0,False
 jones2005signatures,Signatures in the Soil: The Use of Pottery in Manure Scatters in the Identification of Medieval Arable Farming Regimes,2005,F2,article,Jones R.,,0.833,1,0,False
 jouttijarvi2002metalhandvaerk,"Metalhåndvaerk og håndvaerkspladser fra yngre germansk jernalder, vikingetid og tidlig middelalder. odense",2002,F2,book,Jouttijärvi A.,,0.778,6,0,False
 jorgensen1991find,The Find Material from the Settlement of Gudme II - Composition and Interpretation,1991,F2,incollection,Jørgensen L.,,0.833,2,0,False
@@ -4376,7 +4374,7 @@ harris1975stratigraphic,The Stratigraphic Sequence: A Question of Time,1975,F2,a
 helle2006innledning,Innledning: Byen Som Historisk Fenomen,2006,F2,incollection,Helle K.,,0.917,1,0,False
 herrmann1978ralswiek,Ralswiek auf Rügen-ein handelsplatz des 9. Jh. und die Fernhandelsbeziehungen im Ostseegebiet,1978,F2,article,Herrmann J.,,0.833,1,0,False
 herrmann1982grundlagen,Grundlagen und Regionen von Frühstadt und Handel in Ost- und Nordwesteuropa,1982,F2,incollection,Herrmann J.,,0.917,1,0,False
-herschend2009early,The Early Iron Age in south Scandinavia: social order in settlement and landscape (Occasional Papers in Archaeology 46),2009,F2,article,Herschend F.,,0.667,14,0,False
+herschend2009early,The Early Iron Age in south Scandinavia: social order in settlement and landscape (Occasional Papers in Archaeology 46),2009,F2,article,Herschend F.,,0.667,13,0,False
 hines1994north,North Sea Trade and the Proto-Urban Sequence,1994,F2,article,Hines J.,,0.833,1,0,False
 hodges1988primitive,Primitive and Peasant Markets,1988,F2,book,Hodges R.,,0.889,1,0,False
 hodges1996dream,Dream Cities. Emporia and the End of the Dark Ages,1996,F2,incollection,Hodges R.,,0.917,1,0,False
@@ -4543,7 +4541,7 @@ roesdahl1992vikingcrusaderscandinavianseurope,From Viking to Crusader: the Scand
 roxburgh2013castaways,Castaways. New Insights from the Metal-Detected Brooches of Early Medieval Frisia,2013,F2,book,Roxburgh Marcus A,,0.667,1,0,False
 samplonius1998friesland,Friesland en de Vikingtijd: de ring van Senja en de Vierentwintig Landrechten,1998,F2,article,Samplonius Kees,,0.917,2,0,False
 sindbaek2008lands,The Lands of Denemearce': Cultural Differences and Social Networks of the Viking Age in South Scandinavia,2008,F2,article,Sindbaek Søren M,10.1484/J.VMS.1.100310,0.917,4,0,False
-steuer1974sudsiedlung,Die südsiedlung von haithabu. studien zur frühmittelalterlichen keramik im nordseeküstenbereich und in schleswig-holstein,1974,F2,article,Steuer Heiko,,0.75,4,0,False
+steuer1974sudsiedlung,Die Südsiedlung von Haithabu. Studien zur frühmittelalterlichen Keramik im Nordseeküstenbereich und in Schleswig-Holstein,1974,F2,article,Steuer Heiko,,0.75,5,0,False
 tummuscheit2018danevirke,The Danevirke in the Light of Recent Excavations,2018,F2,incollection,Tummuscheit Astrid,,0.917,3,0,False
 wawn2002vikings,The Vikings and the Victorians: Inventing the Old Norse in nineteenth-century Britain,2002,F2,book,Wawn Andrew,,0.778,1,0,False
 zettel1977bild,"Das Bild der Normannen und der Normanneneinfälle in westfränkischen, ostfränkischen und angelsächsischen Quellen des 8. bis 11. Jahrhunderts",1977,F2,book,Zettel Horst,,0.889,1,0,False
@@ -4657,7 +4655,7 @@ flad2007specialized,"Specialized' Production in Archaeological Contexts: Rethink
 gebers2004weg,"Auf dem Weg nach Walhal: Die Pferde der Altsachsen, Begleiter in Leben und Tod",2004,F2,book,Gebers W.,,0.889,1,0,False
 henderson2000science,The Science and Archaeology of Materials: An investigation of inorganic materials,2000,F2,book,Henderson J.,,0.889,1,0,False
 hill2001end,End Piece: Definitions and Superficial Ana-Lysis,2001,F2,incollection,Hill D.,,0.917,1,0,False
-hodges2000towns,Towns and Trade in the Age of Charlemagne,2000,F2,book,Hodges R.,,0.889,4,0,False
+hodges2000towns,Towns and Trade in the Age of Charlemagne,2000,F2,book,Hodges R.,,0.889,5,0,False
 holback1999svartolkade,Svårtolkade spår efter en metallurgisk process – ett danskt exempel och dess paralleller i omvärlden,1999,F2,article,Holback Jakobsson,,0.833,2,0,False
 hybel2007danish,The Danish Resources c. 1000- 1550. Growth and recession,2007,F2,book,Hybel N.,,0.889,5,0,False
 jacobs2016economy,The Economy of Cities,2016,F2,book,Jacobs J.,,0.889,1,0,False
@@ -4796,7 +4794,7 @@ nielsen1996borg,Borg. A ritual building from the Viking Age,1996,F2,incollection
 oconnor1989bones,Bones from Anglo-Scandinavian Levels at 16-22 Coppergate. The Archaeology of York – The Animal Bones 15/3,1989,F2,book,O'connor T. P.,,0.889,2,0,False
 pieper1989weser,Die Weser-Runenknochen. Neue Untersuchungen zur Problematik: Original oder Fälschung,1989,F2,article,Pieper P.,,0.75,1,0,False
 richards1992anglo,Anglo-Saxon Symbolism,1992,F2,incollection,Richards J. D.,,0.917,2,0,False
-service1971primitive,Primitive Social Organisation: An Evolutionary Perspective,1971,F2,article,Service E. R.,,0.667,1,0,False
+service1971primitive,Primitive Social Organisation: An Evolutionary Perspective,1971,F2,article,Service E. R.,,0.667,2,0,False
 siebert1999instrumenta,"Instrumenta Sacra. Untersuchungen zu römischen Opfer-, Kult- und Priestergeräten",1999,F2,incollection,Siebert A. V.,,0.75,1,0,False
 sten1988storgravsprojektet,Storgravsprojektet - osteologiska analyser av yngre järnålderns benrika brandgravar,1988,F2,article,Sten S.,,0.833,3,0,False
 stepper2003kaiser,Der Kaiser als Priester. Schwerpunkte und Reichweite seines oberpontifikalen Handelns,2003,F2,incollection,Stepper R.,,0.917,1,0,False
@@ -5071,7 +5069,7 @@ myhre2006vikinger,Vikinger i austerveg,2006,F2,incollection,Myhre B.,,0.75,1,0,F
 persson2011ny,Ny strandlinjekurva,2011,F2,incollection,Persson P.,,0.75,1,0,False
 psmsl2012,,2012,F2,misc,PSMSL,,0.5,1,0,False
 rolfsen1974batnaustjaerkystena,Ba ˚tnaust pa ˚Jaerkysten,1974,F2,article,Rolfsen P.,,0.917,2,0,False
-solberg2003jernalderen,Jernalderen i Norge. 500 før Kristus til 1030 etter Kristus,2003,F2,book,Solberg B.,,0.889,7,0,False
+solberg2003jernalderen,Jernalderen i Norge. 500 før Kristus til 1030 etter Kristus,2003,F2,book,Solberg B.,,0.889,8,0,False
 turner2009laser,Laser Radar Technology and Applications XIV,2009,F2,book,Turner M.D.,,0.667,1,0,False
 brogger1924smakongedomme,Fra småkongedømme til rikssamling,1924,F2,misc,Brøgger A.W.,,0.75,1,0,False
 rolfsen1974batnaustjaerkystenb,Ba˚tnaust pa˚ Jærkysten,1974,F2,misc,Rolfsen P.,,0.75,2,0,False
@@ -5087,7 +5085,7 @@ buckland1996bioarchaeological,Bioarchaeological and Climatological Evidence for 
 buckland1991holt,"Holt in Eyjafjallasveit, Iceland. A Palaeoecological Study of the Impact of Landnám",1991,F2,article,Buckland Paul C,,0.833,2,0,False
 dawson2003late,"Late Holocene North Atlantic Climate ""Seesaws,"" Storminess Changes, and Greenland Ice Sheet (GISP2) Palaeoclimates",2003,F2,incollection,Dawson Alastair G,,0.75,1,0,False
 dennis1993laws,"Laws of Early Iceland, Gragas: The Codex Regius of Gragas with Material from Other Manuscripts",1993,F2,book,Dennis A.,,0.889,1,0,False
-diamond2005collapse,Collapse: How Societies Choose to Fail or Survive,2005,F2,book,Diamond Jared,,0.889,7,0,False
+diamond2005collapse,Collapse: How Societies Choose to Fail or Survive,2005,F2,book,Diamond Jared,,0.889,6,0,False
 dugmore1991tephrochronology,Tephrochronology and late Holocene soil erosion in Southern Iceland,1991,F2,incollection,Dugmore Andrew J,,0.917,2,0,False
 dugmore1994local,Local and Regional Patterns of Soil Erosion in Southern Iceland,1994,F2,article,Dugmore Andrew J,,0.833,2,0,False
 dugmore2004tephrochronology,"Tephrochronology and its Application to Late Quaternary Environmental Reconstruction, with Special Reference to the North Atlantic Islands",2004,F2,incollection,Dugmore Andrew J,,0.917,1,0,False
@@ -5161,8 +5159,8 @@ edvardsson2004coping,"Coping with Hard Times in North-West Iceland: Zooarchaeolo
 edvardsson2005archaeological,Archaeological Excavations at Vatnsfjörður 2003–04,2005,F2,article,Edvardsson Ragnar,,0.833,2,0,False
 einarsson2002extensive,An Extensive System of Medieval Earthworks in Northeast Iceland,2002,F2,article,Einarsson Árni,,0.833,2,0,False
 eysteinsson2003forests,The Forests of Iceland at the Time of Settlement: Their Utilisation and Eventual Fate,2003,F2,incollection,Eysteinsson Þröstur,,0.75,1,0,False
-fagan2000little,The Little Ice Age: how climate made history 1300-1850,2000,F2,book,Fagan Brian,,0.778,3,0,False
-fagan2004long,The Long Summer: How Climate Changed Civilization,2004,F2,book,Fagan Brian,,0.667,2,0,False
+fagan2000little,The Little Ice Age. How climate made history 1300-1850,2000,F2,book,Fagan Brian,,0.778,2,0,False
+fagan2004long,The Long Summer: How Climate Changed Civilization,2004,F2,book,Fagan Brian,,0.667,1,0,False
 flenley2003enigmas,The Enigmas of Easter Island,2003,F2,book,Flenley John,,0.778,2,0,False
 fridriksson1994sagas,Sagas and Popular Antiquarianism in Icelandic Archaeology,1994,F2,book,Friðriksson Adolf,,0.889,7,0,False
 fridriksson2003creating,Creating a Past. A Historiography of the Settlement of Iceland,2003,F2,incollection,Friðriksson Adolf,,0.75,3,0,False
@@ -5376,7 +5374,7 @@ skov2002development,The development of rural house types in the old Danish regio
 welinder1993pots,"Pots, females and food",1993,F2,article,Welinder S.,,0.833,1,0,False
 heggstad1965egils,Egils saga Skalla-Grímssonar,1965,F2,book,Heggstad L.,,0.667,4,0,False
 levistrauss1987anthropology,Anthropology and myth. Lectures 1951–1982,1987,F2,book,Lévi-Strauss C.,,0.667,1,0,False
-lindqvist1941gotlands,Gotlands Bildsteine I. Kungl. Vitterhets Historie och Antikvitets Akademien,1941,F2,book,Lindqvist S.,,0.889,13,0,False
+lindqvist1941gotlands,Gotlands Bildsteine I. Kungl. Vitterhets Historie och Antikvitets Akademien,1941,F2,book,Lindqvist S.,,0.889,12,0,False
 lloydsmith2002tempelvagen,Tempelvägen. Rapport från Arkeologikonsult 2002:2. Delundersökning av Åbygravfältet i Västerhaninge,2002,F2,misc,Lloyd-Smith L.,,0.75,2,0,False
 loken1987corrolation,"The corrolation between the shape of grave monuments and sex in the iron age, based on materials from østfold and vestfold",1987,F2,incollection,Løken T.,,0.833,3,0,False
 loken2001oppkomsten,Oppkomsten av den germanske hallen – hall og sal i eldre jernalder i rogaland,2001,F2,article,Løken T.,,0.833,2,0,False
@@ -5395,7 +5393,7 @@ scudder2001sagas,"The Sagas of Icelanders: A Selection, trans",2001,F2,book,,,0.
 thorsdrapa1900published,"Published as Þórsdrápa Eilífs Goðrúnarsonar, trans. and comm. by F. Jonsson. Oversigt over det Kongelige Danske Videnskabers Selskabs Forhandlinger",1900,F2,book,Thorsdråpa,,0.667,1,0,False
 sourcesalberti2009animating,Animating Archaeology: Local Theories and Conceptually Open-ended Methodologies,2009,F2,article,Sources Alberti Secondary,,0.917,3,0,False
 amundsen2014nar,Når stedsbånd veves og løses opp. en sosial kronologi for bosetning av kalvebeitet i indre sogn i yngre romertid og folkevandringstid,2014,F2,book,Amundsen M.,,0.778,1,0,False
-bjorvand2007vare,"Våre arveord. Etymologisk ordbok. Revidert og utvidet utgave, Novus Forlag",2007,F2,book,Bjorvand H.,,0.889,4,0,False
+bjorvand2007vare,"Våre arveord. Etymologisk ordbok. Revidert og utvidet utgave, Novus Forlag",2007,F2,book,Bjorvand H.,,0.889,5,0,False
 bloch1995resurrection,The Resurrection of the House Amongst the Zafimaniry of Madagascar,1995,F2,incollection,Bloch M.,,0.917,2,0,False
 bruck1999houses,"Houses, Lifecycles and Deposition on Middle Bronze Age Settlements in Southern England",1999,F2,article,Brück J.,,0.833,1,0,False
 bruck2013myth,"The Myth of the Chief: Prestige Goods, Power and Personhood in the European Bronze Age. I The Oxford handbook of the European Bronze Age, A.F. Harding och H. Fokkens (red.), s. 197-215",2013,F2,incollection,Brück J.,,0.917,2,0,False
@@ -5420,7 +5418,7 @@ williams2001ideology,An Ideology of Transformation. Cremation Rites and Animal S
 bernard2001egil,Egil's Saga,2001,F2,incollection,Bernard Scudder,,0.833,9,0,False
 capelle1987eisenzeitliche,Eisenzeitliche Bauopfer,1987,F2,article,Capelle T.,,0.833,2,0,False
 ingold2007writing,"Writing Texts, Reading Materials. A Response to my Critics",2007,F2,article,Ingold T.,,0.833,1,0,False
-renck2008erovrat,Erövrat mark – erövrat släktskap,2008,F2,incollection,Renck A.M.,,0.833,3,0,False
+renck2008erovrat,Erövrat mark – erövrat släktskap,2008,F2,incollection,Renck A.M.,,0.75,2,0,False
 jonsson1900thorsdrapa,Thorsdråpa,1900,F2,article,Jonsson F.,,0.833,1,0,False
 alberti2016archaeologies,Archaeologies of Risk and Wonder,2016,F2,article,Alberti B.,10.1017/S1380203816000179,1.0,1,0,False
 ambrosiani1993birka,Birka: Vikingastaden,1993,F2,book,Ambrosiani B.,,0.778,4,0,False
@@ -5722,7 +5720,7 @@ birkebaek1982sesams,"Sesams Danmarkshistorie. Vikingetiden, vol. 1: Rejselystne 
 carlsson1981fran,Från stengrund till bulhus – gotländska husformer under yngre järnålder–tidig medeltid. ett rekonstruktionsförslag utifrån fjäle i ala,1981,F2,article,Carlsson D.,,0.833,1,0,False
 carlsson2005vikingatidens,Vikingatidens gårdar – en fråga om kontinuitet,2005,F2,article,Carlsson D.,,0.833,1,0,False
 fallgren1998hus,Hus och gård på Öland,1998,F2,article,Fallgren J.-H.,,0.833,1,0,False
-fallgren2006kontinuitet,Kontinuitet och förändring. Bebyggelse och samhälle på Öland 200–1300 e. Kr. (Aun 35),2006,F2,book,Fallgren J.-H.,,0.889,3,0,False
+fallgren2006kontinuitet,Kontinuitet och förändring. Bebyggelse och samhälle på Öland 200–1300 e. Kr. (Aun 35),2006,F2,book,Fallgren J.-H.,,0.778,2,0,False
 hallans1999arkeologi,Arkeologi på väg. Undersökningar för E18. Pollista – bo och bruka under 1 200 år (UV-Uppsala. Rapport 1998:110),1999,F2,misc,Hållans A.-M.,,0.75,1,0,False
 herschend1991olandsk,Om öländsk metallekonomi i första hälften av första årtusendet e. kr.,1991,F2,incollection,Herschend F.,,0.667,1,0,False
 unknown1997livet,Livet i hallen. tre fallstudier i den yngre järnålderns aristokrati,1997,F2,book,Unknown,,0.667,1,0,False
@@ -5981,14 +5979,14 @@ soma2006haugbrott,Haugbrott og herskermakt: om gravrøveri som ritual. upubliser
 tringham1995archaeological,"Archaeological houses, households, housework and the home. i the home: words, interpretations, meanings, and environments, redigert av",1995,F2,book,Tringham Ruth,,0.778,1,0,False
 valum2011forfedre,Med forfedre som beskytter. husoffer på lista i senneolitikum og bronsealder,2011,F2,article,Valum Maria,,0.833,1,0,False
 ostigard2007rituelle,"Rituelle spesialister i bronse-og jernalderen II. GOTARC Serie C, Arkeologiska Skrifter, nr. 65. Institutionen för arkeologi och antikens kultur",2007,F2,incollection,Østigård Terje,,0.75,1,0,False
-graslund2007fimbulvintern,"Fimbulvintern, Ragnarrök och klimatkrisen år 537-537 e. Kr.",2007,F2,misc,Gräslund Bo,,0.75,4,0,False
+graslund2007fimbulvintern,"Fimbulvintern, Ragnarrök och klimatkrisen år 537-537 e. Kr.",2007,F2,misc,Gräslund Bo,,0.75,3,0,False
 randers1992breheimen,Breheimen-undersøkelsene 1982-1984. 2: Stølsområdene,1992,F2,misc,Randers,,0.75,1,0,False
 magnus1986iron,Iron Age Exploitation of High Mountain Resources in Sogn,1986,F2,misc,Magnus,,0.75,2,0,False
 skrede2005shieldings,Shieldings and Landscape in Western Norway: Research Traditions and Recent Trends,2005,F2,misc,Skrede,,0.75,2,0,False
 glorstad2013gambler,En gambler langs veien. nytt blikk på grav og gravritualer i eldre jernalder,2013,F2,misc,Glørstad Zanette,,0.75,1,0,False
 amundsen2013kalvebeitets,Kalvebeitets sosiale kronologi. menneskelig handling i tid og rom,2013,F2,thesis,Amundsen Marie,,1.0,1,0,False
 arrhenius2013helgo,"Helgö in the shadow of the dust veil, 536-37",2013,F2,article,Arrhenius Birgit,,0.833,2,0,False
-axboe2001aret,Året 536,2001,F2,article,Axboe Morten,,0.833,3,0,False
+axboe2001aret,Året 536,2001,F2,article,Axboe Morten,,0.833,2,0,False
 baker1968note,A Note on the Retrogressive and Retrospective Approaches in Historical Geography,1968,F2,article,Baker Alan R. H.,,0.833,1,0,False
 bjorgo1986mountain,Mountain Archaeology. Preliminary results from Nyset-Steggje,1986,F2,article,Bjørgo Tore,,0.833,1,0,False
 bjorgo1992sammendrag,Sammendrag Og Vurdering,1992,F2,incollection,Bjørgo Tore,,0.75,1,0,False
@@ -6001,6 +5999,7 @@ dincauze2000environmental,Environmental Archaeology: Principles and Practice,200
 fredriksen2006two,"Two graves – three metaphors. Changing gender identities in the Migration Period illustrated by graves from Hardanger, western Norway",2006,F2,incollection,Fredriksen Per Ditlef,,0.75,1,0,False
 fredriksen2014innovation,Innovation and Collapse: Bucket-Shaped Pottery and Metalwork in the Terminal Migration Period,2014,F2,article,Fredriksen Per Ditlef,,0.833,1,0,False
 glorstad2008materiality,On the Materiality of Society and Culture,2008,F2,incollection,Glørstad Håkon,,0.75,1,0,False
+graslund2012twilight,Twilight of the Gods? : The 'dust Veil Event' of Ad 536 in Critical Perspective,2012,F2,article,Gräslund Bo,10.1017/S0003598X00062852,1.0,7,0,False
 hanisch2001gravritualene,Gravritualene -fortellinger om aere? et nytt perspektiv på vestnorsk gravmateriale fra romertid og folkevandringstid,2001,F2,thesis,Hanisch Morten,,1.0,1,0,False
 hedeager2007scandinavia,Scandinavia and the Huns: An Interdisciplinary Approach to the Migration Era,2007,F2,article,Hedeager Lotte,,0.917,2,0,False
 hedeager2008paradigm,Paradigm exposed: reply to Ulf Näsman,2008,F2,article,Hedeager Lotte,,0.833,1,0,False
@@ -6150,7 +6149,7 @@ bjorn1943fostbroeora,"FóstbroeÒra Saga , in VestfirÒinga sögur",1943,F2,book
 dronke1997poetic,"The Poetic Edda, Volume II. Mythological Poems",1997,F2,book,Dronke Ursula,,0.778,6,0,False
 einar1934laxdoelasaga,"Laxdoelasaga, íslenzk fornrit 5, Reykjavik: Hid islenzka fornritafélag",1934,F2,book,,,0.444,1,0,False
 sveinsson1935eyrbyggjasagaeiriks,"Eyrbyggja saga , Eiriks saga rauÒa",1935,F2,book,Sveinsson Einar Ól.,,0.778,1,0,False
-faulkes1987snorri,"Snorri Sturluson, Edda: Prologue and Gylfaginning",1987,F2,book,Faulkes Anthony,,0.778,8,0,False
+faulkes1987snorri,"Snorri Sturluson, Edda: Prologue and Gylfaginning",1987,F2,book,Faulkes Anthony,,0.778,7,0,False
 jonsson1929flateyjarbok,"Flateyjarbók: En samling of norské kongsagaermed indskudte mindre fortallinger om begivenheder i ogudenfor Norge samt annaler, I-III",1929,F2,book,Jónsson Finnur,,0.889,1,0,False
 jonsson1976bosa,Bósa saga ok Herraubs,1976,F2,incollection,Jónsson Gudni,,0.75,1,0,False
 jonsson1976gongu,Gôngu-Hrólfs saga,1976,F2,incollection,Jónsson Gudni,,0.75,1,0,False
@@ -6345,7 +6344,7 @@ strom1942sacral,On the Sacral Origin of the Germanic Death Penalties,1942,F2,boo
 hidislenzkafornritafelag1934,,1934,F2,misc,Hið íslenzka fornrítafélag,,0.5,1,0,False
 hemmendoff1984manniskooffer,"Manniskooffer. Ett inslag i järnalders gravritualer, belyst av ett fynd I Bollstanas, Uppland",1984,F2,article,Hemmendoff Ove,,0.833,1,0,False
 gardela2011wiking,Wiking bez głowy. Dekapitacja we wczesno redniowiecznej Skandynawii,2011,F2,article,Gardeła Leszek,,0.833,1,0,False
-carlsson1999vikingahamnen,Vikingahamnen i Fröjel (ArkeoDok Skrifter Nr 2/CCC Papers 2),1999,F2,incollection,Carlsson Dan,,0.833,7,0,False
+carlsson1999vikingahamnen,Vikingahamnen i Fröjel (ArkeoDok Skrifter Nr 2/CCC Papers 2),1999,F2,incollection,Carlsson Dan,,0.833,8,0,False
 nordberg2003krigarna,Krigarna i odins sal – dödsföreställningar och krigarkult i fornnordisk religion,2003,F2,book,Nordberg Andreas,,0.889,6,0,False
 wrzesinski2008czarowniceproba,Czarownice – próba podsumowania warsztatów,2008,F2,incollection,Wrzesiński Jacek,,0.75,1,0,False
 amira1922germanischen,Die germanischen Todestraffen. Untersuchungen zur Rechts- und Religionsgeschichte,1922,F2,book,Amira Karl von,,0.667,2,0,False
@@ -6663,7 +6662,7 @@ dobat2013kongens,Kongens borge: rapport over undersøgelserne 2007-2010,2013,F2,
 dundes1992evil,The Evil Eye: A Casebook,1992,F2,book,Dundes Alan,,0.667,2,0,False
 eisenschmidt1994kammergraber,Kammergräber der Wikingerzeit in Altdänemark,1994,F2,book,Eisenschmidt Silke,,0.889,4,0,False
 hardh1976wikingerzeitlichdepotfundesiidschwedenprobleme,Wikingerzeitlich e Depotfunde aus Siidschweden. Probleme und Analysen,1976,F2,book,Hårdh Brigitta,,0.889,6,0,False
-kuhn1986siedlung,Eine Siedlung des frühen und des hohen Mittelalters bei Schuby (Kreis Schleswig-Flensburg),1986,F2,article,Kühn Hans Joachim,,0.833,1,0,False
+kuhn1986siedlung,Eine Siedlung des frühen und des hohen Mittelalters bei Schuby (Kreis Schleswig-Flensburg),1986,F2,article,Kühn Hans Joachim,,0.833,2,0,False
 musin2012skandinavskoe,Skandinavskoe jazyčestvo na Vostoke po dannym arheologii: obŝee i osobennoe (Scandinavian Paganism in Eastern Europe: General and Specific),2012,F2,article,Musin Aleksandr E.,,0.833,1,0,False
 nylen1994tunabadelundaguldkvinnorbatarbind,"Tuna i Badelunda: Guld, kvinnor, batar. Bind 2 Almavist og Wiksell",1994,F2,book,Nylén Erik,,0.667,5,0,False
 petersen1928vikingetidenssmykkerstavanger,"Vikingetidens smykker. Stavanger museums skrifter, 2. Stavanger: Stavanger museum",1928,F2,book,Petersen Jan,,0.778,13,0,False
@@ -6807,7 +6806,7 @@ mortenssonegnund1928edda,Edda-Kveede. Norrane fornsongar,1928,F2,book,Mortensson
 arrhenius1963smycken,Smycken från järnåldern,1963,F2,book,Arrhenius B.,,0.667,1,0,False
 bjorgo1969innberetning,"Innberetning om undersøkelse av gravfelt på Ytre Kvarøy, gnr. 49 brnr. 1 i Lurøy",1969,F2,misc,Björgo T.,,0.75,1,0,False
 ambrosiani1990beads,Beads of Glass and Semi-Precious Stone,1990,F2,incollection,Ambrosiani Björn,,0.833,1,0,False
-brogger1921ertog,Ertog og Øre: Den gamle norske vekt. Vitenskapsselskapets Skrifter II Hist.-Filos. Klasse 1921,1921,F2,book,Brøgger Anton,,0.778,4,0,False
+brogger1921ertog,Ertog og Øre: Den gamle norske vekt. Vitenskapsselskapets Skrifter II Hist.-Filos. Klasse 1921,1921,F2,book,Brøgger Anton,,0.778,3,0,False
 bull1928okonomisk,Økonomisk og administrativ historie,1928,F2,incollection,Bull Edvard,,0.833,1,0,False
 hellan2014rapport,"Rapport fra arkeologisk utgravning. gravfelt fra vikingtid, bosetningsspor fra mesolitikum, bronsealder, jernalder og middelalder, produksjonsspor fra romertid og dyrkningsspor fra jernalder. langeid øvre, mikkelsen, egil 1980: 'skinnvegen' setesdalen-lysebotn arkeologisk belyst",2014,F2,book,Hellan Terje,,0.667,1,0,False
 munch1962borg,Borg og bygd: Studier i Telemarks eldre jernalder,1962,F2,book,Munch Jens,,0.667,1,0,False
@@ -7043,81 +7042,6 @@ norr2008valsgarde,"Valsgärde studies. he Place and its People, Past and Present
 schulzedorrlamm2010heilige,Heilige Nägel und heilige Lanzen,2010,F2,incollection,Schulze-Dörrlamm M.,,0.75,1,0,False
 skouhansen2008ostergade,"Östergade i ejstrupholm. en gravplads fra 800-tallet, med skibssaetning og mulige dödehuse",2008,F2,incollection,Skou Hansen A.,,0.75,1,0,False
 aberg1953historiska,Den Historiska Relationen Mellan Folkvandringstida Och Vendeltid,1953,F2,book,Åberg N.,,0.667,4,0,False
-andersen1994maps,Maps for terrestrial non-tree pollen (NAP) percentages in north and central Europe 1800 and 1450 yr BP,1994,F2,article,Andersen S. T.,,0.833,2,0,False
-andren2012fragments,Fragments of world-views. Archaeological studies of Old Norse cosmology,2012,F2,book,Andrén A.,,0.889,2,0,False
-arjava2005mystery,The mystery Cloud of the year 536 CE in the Mediterranean sources. Dumbarton Oaks Papers,2005,F2,book,Arjava A.,10.2307/4128751,0.778,3,0,False
-arrigo2001years,Years of Mongolian Temperature Variability Inferred From a Tree-Ring Width Chronology of Siberian Pine,2001,F2,article,Arrigo R.,,0.917,1,0,False
-arrigo2001spatial,"Spatial Response to Major Volcanic Events in or About Ad 536, 934 and 1258: Frost Rings and Other Dendrochronological Evidence From Mongolia and Northern Siberia",2001,F2,article,Arrigo R.,,0.833,2,0,False
-axboe1999year,The year 536 and the Scandinavian gold hoards,1999,F2,article,Axboe M.,,0.833,2,0,False
-baillie1994dendrochronology,Dendrochronology Raises Questions About the Nature of the Ad 536 Dust-Veil Event,1994,F2,article,Baillie M. G. L.,,0.917,2,0,False
-behre1996palaeoecological,Palaeoecological Events During the Last 15 000 Years,1996,F2,book,Behre K.-E,,0.889,2,0,False
-berglund2003human,Human impact and climate changes – synchronous events and a causal link?,2003,F2,article,Berglund B. E.,,0.917,3,0,False
-bernhardsson2007verba,"Verba docenti. Studies in historical and Indo-European linguistics presented to Jay H. Jasanoff by students, colleagues, and friends",2007,F2,book,Bernhar -Dsson H.,,0.778,1,0,False
-bork1998landschaftsentwicklung,Landschaftsentwicklung in Mitteleuropa. Wirkungen des Menschen auf Landschaften,1998,F2,book,Bork H. R.,,0.778,2,0,False
-briffa1990hundred,A 1400-Hundred Tree-Ring Record of Summer Temperatures in Fennoscandia,1990,F2,article,Briffa K. R.,,0.833,2,0,False
-briffa1992fennoscandian,Fennoscandian Summers From Ad 500: Temperature Changes on Short and Long Time Scales,1992,F2,article,Briffa K. R.,,0.833,2,0,False
-buckland1997bronze,Bronze Age myths? Volcanic activity and human response in the Mediterranean and North Atlantic regions,1997,F2,article,Buckland P.,,0.833,2,0,False
-carlsson1979kulturlandskapetsutvecklinggotlandstudie,Kulturlandskapets Utveckling på Gotland: en Studie av Jordbruks-och Bebyggelseföråndringar under Järnåldern. Stockholm,1979,F2,book,Carlsson D.,,0.889,2,0,False
-drancourt2007yersinia,Yersinia Pestis Orientalis in Remains of Ancient Plague Patients,2007,F2,incollection,Drancourt M.,,0.75,1,0,False
-dull2010did,Did the TBJ Ilopango eruption cause the AD 536 event?,2010,F2,incollection,Dull R.,,0.75,2,0,False
-fouque1879santorini,Santorini and Its Eruptions,1879,F2,book,Fouqué F.,,0.778,1,0,False
-friedrich2009santorini,"Santorini: Volcano, Natural History, Mythology",2009,F2,book,Friedrich W. L.,,0.778,1,0,False
-othberg2007hus,Hus och bebyggelse i Uppland (Arkeologi E4 i Uppland -studier,2007,F2,book,Öthberg H.,,0.778,1,0,False
-graslund2004aldre,Äldre ortnamn och forntida bebyggelse,2004,F2,article,Gräslund B.,,0.833,2,0,False
-grattan2007living,Living Under the Shadow: The Cultural Impacts of Volcanic Eruptions,2007,F2,book,Grattan J.,,0.889,2,0,False
-grudd2006tree,Tree Rings as Sensitive Proxies of past Climate Change,2006,F2,book,Grudd H.,,0.889,2,0,False
-grudd2002year,A 7400-Year Tree-Ring Chronology in Northern Swedish Lapland: Natural Climatic Variability Expressed on Annual to Millennial Timescales,2002,F2,article,Grudd H.,,0.917,2,0,False
-hultgard2003fimbulvintern,Fimbulvintern — ett mytmotiv och dess tolkning,2003,F2,article,Hultgård A.,,0.833,2,0,False
-inglis2009beyond,Beyond Determin ism? Engageme nt and Response in Human-En vironmen t Interaction s. Archaeological Review from Cambridg e 24,2009,F2,article,Inglis R. H.,,0.833,2,0,False
-jansen2000century,Century to Decadal Scale Records of Norwegia N Sea Surface Temperatu Re Variations of the past Two Millennia,2000,F2,article,Jansen E.,,0.917,2,0,False
-kaul2004bronzeald,Bronzeald erens Religion: Studier af den Nordiske Bronzeald ers Ikonografi . Copenhagen,2004,F2,book,Kaul F.,,0.889,2,0,False
-keys1999catastroph,Catastroph e: an Investigat ion into the Origins of the Modern World,1999,F2,book,Keys D.,,0.889,2,0,False
-klein2007shock,The Shock Doctrine: The Rise of Disaster Capitalism,2007,F2,book,Klein N.,,0.889,2,0,False
-knappett2011theran,The Theran Eruption and Minoan Palatial Collapse: New Interpretations Gained From Modelling the Maritime Network,2011,F2,article,Knappett C.,,0.833,2,0,False
-larsen2008new,New ice core evidence for a volcanic cause of the A.D. 536 dust veil,2008,F2,article,Larsen L. B.,10.1029/2007GL032450,0.917,3,0,False
-owenborg2010excavating,Excavating the digital landscape: GIS analyses of social relations in central Sweden in the 1 s t millennium AD,2010,F2,book,Öwenborg D.,,0.889,1,0,False
-mcanany2010questioning,"Questioning Collapse: Human Resilience, Ecological Vulnerability and the Aftermath of Empire",2010,F2,book,Mcanany P.,,0.889,2,0,False
-nerman1958hur,Hur gammal är Völuspá?,1958,F2,article,Nerman B.,,0.917,2,0,False
-pomeroy2008then,Then It Was Destroyed by the Volcano'. the Ancient World in Film and on Television,2008,F2,book,Pomeroy A. J.,,0.889,1,0,False
-rampino1988volcanic,Volcanic winters,1988,F2,article,Rampino M. R.,,0.833,2,0,False
-salzer2007bristlecone,Bristlecone Pine Tree Rings and Volcanic Eruptions over the Last 5000 Yr,2007,F2,article,Salzer M. W.,,0.833,2,0,False
-stenberger1933oland,"Öland under Äldre Järnåldern: en Bebyggelsehistorisk Undersökning. Stockholm, Kungl. Vitterhets-, historie-och antikvitetsakademien",1933,F2,misc,Stenberger M.,,0.75,2,0,False
-stenberger1955vallhagar,"Vallhagar: a Migration Period Settlement on Gotland, Sweden. 2 vols",1955,F2,misc,Stenberger M.,,0.75,2,0,False
-stothers1984mystery,Mystery cloud of AD 536,1984,F2,article,Stothers R. B.,,0.833,2,0,False
-stothers1983volcanic,Volcanic eruptions in the Mediterranean before A. D. 630 from written and archeological sources,1983,F2,article,Stothers R. B.,,0.833,2,0,False
-tainter2008collapse,"Collapse, Sustainability, and the Environment: How Authors Choose to Fail or Succeed",2008,F2,article,Tainter J. A.,,0.917,1,0,False
-torrence2002natural,Natural Disasters and Cultural Change. London and,2002,F2,book,Torrence R.,,0.778,2,0,False
-traufetter2004spatiotemporal,Spatiotemporal variability in volcanic sulphate EXCAVATING THE FIMBULWINTER? 131 deposition over the past 2 kyr in snow pits and firn cores from Amundsenis en,2004,F2,article,Traufetter F.,,0.833,2,0,False
-vitaliano1968geomytholo,Geomytholo Gy: The Impact of Geological Events on History and Legend with Special Reference to Atlantis,1968,F2,article,Vitaliano D.,,0.833,2,0,False
-warburton2009time,Time's up! Dating the Minoan eruption of Santorini,2009,F2,book,Warburton D. A.,,0.889,1,0,False
-welinder1975prehistoric,Prehistoric Agriculture in Eastern Middle Sweden,1975,F2,book,Welinder S.,,0.889,2,0,False
-wiechmann2005detection,"Detection of Yersinia pestis DNA in two early medieval skeleton finds from Aschheim (Upper Bavaria, 6 th century AD)",2005,F2,article,Wiechmann I.,,0.833,1,0,False
-vulnerabili2010property,"Property and honour-social change in central Sweden, 200-700 AD mirrored in the area around Old Uppsala",2010,F2,incollection,Vulnerabili Past,,0.917,2,0,False
-darrigo2001years,1738 Years of Mongolian Temperature Variability Inferred From a Tree-Ring Width Chronology of Siberian Pine,2001,F2,article,D'ARRIGO R.,,0.833,2,0,False
-axboe2001amulet,Amulet Pendants and a Darkened Sun,2001,F2,incollection,AXBOE M.,,0.833,2,0,False
-axboe2004goldbrakteaten,Die Goldbrakteaten der Völkerwanderungszeit: Herstellungsprobleme und Chronologie,2004,F2,book,AXBOE M.,,0.667,2,0,False
-axboe2005guld,Guld og guder,2005,F2,incollection,AXBOE M.,,0.75,2,0,False
-axboe2007brakteatstudier,Brakteatstudier,2007,F2,book,Axboe ;. M.,,0.667,3,0,False
-baillie1995slice,A Slice Through Time. Dendochronology and Precision Dating,1995,F2,book,BAILLIE M.G.L.,,0.778,2,0,False
-baillie1998bronze,"Bronze Age myths expose archaeological shortcomings? A reply to Buckland et al., 1997",1998,F2,article,BAILLIE M.G.L.,,0.833,2,0,False
-baillie1999exodus,Exodus to Arthur. Catastrophic encounters with comets,1999,F2,book,BAILLIE M.G.L.,,0.778,2,0,False
-baillie2008proposed,Proposed re-dating of the European ice core chronology by seven years prior to the 7 th century AD,2008,F2,article,BAILLIE M.G.L.,10.1029/2008GLO34755,0.917,2,0,False
-baillie2010volcanoes,"Volcanoes, Ice-Cores and Tree-Rings: One Story or Two?",2010,F2,article,BAILLIE M.G.L.,,0.833,2,0,False
-barnish1992variae,The Variae of Magnus Aurelius Cassiodorus Senator,1992,F2,book,BARNISH S.J.B.,,0.889,2,0,False
-behre1996germany,Germany,1996,F2,incollection,BEHRE K.-E.,,0.75,2,0,False
-bernhardsson2007old,Old Icelandic ragnarök and ragnarökkr,2007,F2,incollection,BERNHAR-DSSON H.,,0.833,2,0,False
-gothberg2007mer,Mer än bara hus og gårdar. Hus och bebyggelse i Uppland. Delar av förhistoriska sammanhang,2007,F2,incollection,Göthberg,,0.75,4,0,False
-graslund2009ekki,Ekki nýtr sólar. när himlen färgades röd av gudarnas blod,2009,F2,inproceedings,GRÄSLUND B.,,0.583,2,0,False
-gunn2000years,The Years Without Summer. Tracing A.D. 536 and its Aftermath,2000,F2,book,GUNN J.D.,,0.667,2,0,False
-holtsmark1968ragnarok,Ragnarök,1968,F2,article,HOLTSMARK A.,,0.833,2,0,False
-little2006plague,Plague and the end of Antiquity: the pandemic of 541-750,2006,F2,book,LITTLE L.K.,,0.667,2,0,False
-nerman1963voluspa,Völuspá 61:3 gullnor tofflor,1963,F2,article,NERMAN B.,,0.917,2,0,False
-piccardi2007myth,Myth and geology,2007,F2,book,PICCARDI L.,,0.667,2,0,False
-rosen2006justinian,"Justinian's Flea: Plague, Empire and the Birth of Europe",2006,F2,book,ROSEN W.,,0.667,1,0,False
-rundkvist2011myths,Myths and meteorites,2011,F2,article,RUNDKVIST M.,,0.833,2,0,False
-stothers1999volcanic,"Volcanic dry fogs, climate cooling, and plague pandemics in Europe and the Middle East",1999,F2,article,STOTHERS R.B.,,0.833,2,0,False
-vervruggen1996belgium,Belgium,1996,F2,incollection,VERVRUGGEN C.,,0.833,2,0,False
-lowenborg2010excavating,Excavating the Digital Landscape: GIS Analyses of Social Relations in Central Sweden in the Ist Millennium AD. Uppsala,2010,F2,thesis,Löwenborg D.,,1.0,2,0,False
 eldjarn1948gaulverjabaer,Gaulverjabaer-fundet og nogle mindre islandske møntfund fra vikingtiden,1948,F2,article,Eldjárn K.,,0.833,1,0,False
 eldjarn1953nyt,Et nyt sölvfund på Island. Nordisk Numismatisk Unions Medlems blad,1953,F2,book,Eldjárn K.,,0.667,1,0,False
 gelsinger1981icelandic,Icelandic Enterprise. Commerce and Economy in the Middle Ages,1981,F2,book,Gelsinger B. E.,,0.889,4,0,False
@@ -7129,7 +7053,7 @@ holt1998ord,"Ord med mening, festskrift til Jørgen Steen Jensen 1",1998,F2,book
 johannesson1969islands,Islands Historie I Mellomalderen Fristatstida,1969,F2,book,Jóhannesson J.,,0.778,1,0,False
 jonsson1993routes,The routes for the importation of German and English coins to the Northern lands in the viking Age,1993,F2,incollection,Jonsson K.,,0.833,1,0,False
 olafsson1990excavations,The Excavations at bessastaðir 1987. The Colonial Official's Residence in Iceland,1990,F2,article,Ólafsson G.,,0.833,1,0,False
-risvaag2006mynt,"Mynt og by. myntens rolle i trondheim by i perioden ca. 1000- 1630, belyst gjennom myntfunn og utmynting",2006,F2,book,Risvaag J. A.,,0.778,1,0,False
+risvaag2006mynt,"Mynt og by. myntens rolle i trondheim by i perioden ca. 1000- 1630, belyst gjennom myntfunn og utmynting",2006,F2,book,Risvaag J. A.,,0.778,2,0,False
 soga1978jan,Jan Ragnar Hagland (Trans.). Norrøne bokverk 30,1978,F2,book,Soga Fosterbrødrene,,0.889,1,0,False
 soga1981leiv,leiv Dyrhaug (Trans.),1981,F2,article,Soga Røykdølane,,0.75,1,0,False
 soga1994bjarne,bjarne Fidjestøl (Trans.). Norrøne bokverk,1994,F2,book,Soga Laksdølane,,0.889,1,0,False
@@ -7144,7 +7068,7 @@ holt1998fynd,Fynd av mynt från vikingatiden på Island,1998,F2,incollection,Hol
 hakonhakonssonssaga1964hakon,Håkon Håkonssons saga,1964,F2,book,Håkon Håkonssons saga,,0.667,2,0,False
 kristjansdottir1998last,The last viking in Iceland,1998,F2,article,kristjánsdóttir S.,,0.833,1,0,False
 larusson1982priser,Priser (Island),1982,F2,incollection,lárusson M. M.,,0.75,1,0,False
-lunden1978korn,Korn og kaup. studiar over prisar og jordbruk på vestlandet i mel lomalderen,1978,F2,book,lunden K.,,0.778,2,0,False
+lunden1978korn,Korn og kaup. studiar over prisar og jordbruk på vestlandet i mel lomalderen,1978,F2,book,lunden K.,,0.778,3,0,False
 skaare1969olav,Olav kyrres” myntreform,1969,F2,article,Skaare K.,,0.833,1,0,False
 sogaomfosterbrodrene1978soga,Soga om Fosterbrødrene,1978,F2,book,Soga om Fosterbrødrene,,0.667,1,0,False
 sogaomroykdolane1981soga,Soga om Røykdølane,1981,F2,book,Soga om Røykdølane,,0.667,1,0,False
@@ -8107,7 +8031,7 @@ lindstrom2011sveriges,Sveriges Geologi Fra ˚n Urtid Till Nutid (Studentlitterat
 genomesprojectconsortium2010b,,2010,F2,article,1000 Genomes Project Consortium,,0.667,1,0,False
 andersen2004vikingtidens,Vikingtidens Sverdtyper. Deres Sosiale og Symbolske Betydning,2004,F2,book,Andersen E.,,0.667,2,0,False
 blindheim1977vikingerpirater,Vikingerpirater eller handelsmenn? noen refleksjoner over importmaterialet fra markedsplassen på kaupang,1977,F2,incollection,Blindheim C.,,0.75,1,0,False
-blindheim1999kaupang,Kaupang-funnene Bind II. Gravplassene i Bikjholbergene/Lamøya. Undersøkelsene 1950-1957. Del B. Oldsaksformer. Kulturhistorisk tilbakeblikk. Del C. Tekstilene,1999,F2,book,Blindheim C.,,0.889,4,0,False
+blindheim1999kaupang,"Kaupang-funnene. Bind II. Gravplassene i Bikjholbergene/Lamøya Undersøkelsene 1950–1957. Del. B. Oldsaksformer. Kulturhistorisk tilbakebilikk. Del C. Tekstilene. Norske Oldfunn, vol. 19",1999,F2,book,Blindheim C.,,0.889,5,0,False
 boe1926ornamented,"An ornamented Celtic bronze object found in a Norwegian grave', Bergens Museums Årbok 1924-25",1926,F2,book,Bøe J.,,0.889,1,0,False
 boe1926bergen,Bergen Museums tilvekst av oldsaker,1926,F2,book,Bøe J.,,0.889,1,0,False
 corrain1972ireland,Ireland Before the Normans,1972,F2,book,Corrain O. D.,,0.889,1,0,False
@@ -8241,6 +8165,7 @@ randerz2014report,"Report on XRF analysis of the Melhus shrine, T8144",2014,F2,m
 williams2015early,"Early Medieval Stone Monuments. Materiality, Biography, Landscape",2015,F2,book,Williams H.,,0.667,1,0,False
 andresen2010interaction,Interaction Between Subsurface Ocean Waters and Calving of the Jakobshavn Isbrae During the Late-Holocene,2010,F2,article,Andresen C. A.,,0.833,1,0,False
 baker2015composite,A Composite Annual-Resolution Stalagmite Record of North Atlantic Climate over the Last Three Millennia,2015,F2,article,Baker A.,,0.833,1,0,False
+berglund2003human,Human impact and climate changes – synchronous events and a causal link?,2003,F2,article,Berglund B. E.,,0.917,2,0,False
 blackford1991proxy,Proxy records of climate from blanket mires: Evidence for a Dark Age (1400 BP) climatic deterioration in the British Isles,1991,F2,article,Blackford J. J.,,0.833,1,0,False
 bond2001persistent,Persistent solar influence on North Atlantic climate during the Holocene,2001,F2,article,Bond G.,,0.833,1,0,False
 bond1997pervasive,A pervasive millennial-scale cycle in North Atlantic Holocene and Glacial climates,1997,F2,article,Bond G.,,0.833,1,0,False
@@ -8267,6 +8192,7 @@ jones2001evolution,The Evolution of Climate over the Last Millennium,2001,F2,art
 krawczyk2010late,"Late-Holocene diatom-inferred reconstruction of temperature variations of the West Greenland Current from Disko Bugt, central West Greenland",2010,F2,article,Krawczyk D.,,0.833,1,0,False
 lamb1982climate,"Climate, History and the Modern World",1982,F2,book,Lamb H. H.,,0.778,1,0,False
 lamb1985climatic,Climatic History and the Future,1985,F2,book,Lamb H. H.,,0.889,1,0,False
+larsen2008new,New ice core evidence for a volcanic cause of the A.D. 536 dust veil,2008,F2,article,Larsen L. B.,10.1029/2007GL032450,0.917,2,0,False
 li2016temporal,Temporal succession of ancient phytoplankton community in qinghai lake and implication for paleo-environmental change,2016,F2,article,Li G.,,0.833,1,0,False
 linderholm2008reconstructing,Reconstructing Summer North Atlantic Oscillation (SNAO) variability over the last five centuries. TRACE: Tree Rings in Archaeology,2008,F2,article,Linderholm H. W.,,0.833,1,0,False
 ljungqvist2010new,A New Reconstruction of Temperature Variability in the Extra-Tropical Northern Hemisphere During the Last Two Millennia,2010,F2,article,Ljungqvist F. C.,,0.833,1,0,False
@@ -8506,7 +8432,7 @@ janssen1987importkeramik,"Die Importkeramik von Haithabu, Wachholtz, Neumu ¨nst
 kaiser2014mittelmeerwelt,Die Mittelmeerwelt und Europa in Spätantike und Frühmittelalter,2014,F2,book,Kaiser R.,,0.667,1,0,False
 kleingartner2014fruhe,Die frühe Phase der Urbanisierung an der südlichen Ostseeküste im ersten nachchristlichen Jahrtausend. Studien zur Siedlungsgeschichte und Archäologie der Ostseegebiete 13,2014,F2,book,Kleingärtner S.,,0.889,4,0,False
 kronz2015glas,Glas aus Haithabu,2015,F2,article,Kronz A.,,0.833,1,0,False
-meier1994wikingerzeitliche,"Die wikingerzeitliche Siedlung von Kosel (Kosel-West), Kreis Rendsburg-Eckernförde",1994,F2,book,Meier D.,,0.667,4,0,False
+meier1994wikingerzeitliche,"Die wikingerzeitliche Siedlung von Kosel (Kosel-West), Kreis Rendsburg-Eckernförde",1994,F2,book,Meier D.,,0.667,5,0,False
 palmer2009anglo,Anglo-Saxons in a Frankish World,2009,F2,book,Palmer B.,,0.667,1,0,False
 lilie2001prosopographie,Prosopographie der mittelbyzantinischen Zeit. Erste Abteilung (641–867). 4. Band: Platon (# 6266) – Theophylaktos (# 8345),2001,F2,book,Lilie R.-J.,,0.667,1,0,False
 pohle2014karl,Karl der Große – Charlemagne. Orte der Macht [Katalog zur Ausstellung Aachen],2014,F2,book,Pohle F.,,0.667,1,0,False
@@ -8544,7 +8470,7 @@ hilberg2007haithabu,Haithabu im 11. Jahrhundert: auf der Suche nach dem Niederga
 hingst1955tauchaktion,Die Tauchaktion vor Haithabu im Jahre 1953,1955,F2,article,Hingst Hans,,0.833,2,0,False
 jansson1988wikingerzeitlicher,Wikingerzeitlicher orientalischer Import in Skandinavien,1988,F2,article,Jansson Ingmar,,0.833,5,0,False
 jorgensen1998beromte,Den berømte bro,1998,F2,article,Jørgensen Mogens,,0.833,1,0,False
-kilger2008kaupang,Kaupang from Afar: Aspects of the Interpretation of Dirham Finds in Northern and Eastern Europe Between the Late 8th and Early 10th Centuries,2008,F2,incollection,Kilger Christoph,,0.917,8,0,False
+kilger2008kaupang,Kaupang from Afar: Aspects of the Interpretation of Dirham Finds in Northern and Eastern Europe Between the Late 8th and Early 10th Centuries,2008,F2,incollection,Kilger Christoph,,0.917,7,0,False
 lund1991danish,The Danish Perspective,1991,F2,incollection,Lund Niels,,0.917,4,0,False
 marold2001haithabu,Haithabu in der altisländischen Literatur,2001,F2,incollection,Marold Edith,,0.833,1,0,False
 mehler2003bronzene,"Die bronzene Ringkopfnadel aus Hofstaðir, Island",2003,F2,article,Mehler Natascha,,0.833,1,0,False
@@ -8585,7 +8511,7 @@ reichstein1984tierische,Tierische Nahrung in Haithabu,1984,F2,incollection,Reich
 roesdahl2007walrus,Walrus Ivory,2007,F2,incollection,Roesdahl Else,,0.75,1,0,False
 skre2007sciringes,The Sciringes Healh of Ohthere's time,2007,F2,incollection,Skre Dagfinn,,0.75,1,0,False
 ulbricht1984verarbeitung,"Die Verarbeitung von Knochen, Geweih und Horn im mittelalterlichen Schleswig",1984,F2,book,Ulbricht Ingrid,,0.667,1,0,False
-verhulst2000roman,"Roman Cities, Emporia and New Towns (Sixth-Ninth Centuries)",2000,F2,incollection,Verhulst Adriaan,,0.75,2,0,False
+verhulst2000roman,"Roman Cities, Emporia and New Towns (Sixth-Ninth Centuries)",2000,F2,incollection,Verhulst Adriaan,,0.75,3,0,False
 alper2003mittelalterlicher,Ein mittelalterlicher Blei-/Silbergewinnungsplatz bei Clausthal-Zellerfeld im Oberharz. Materialhefte zur Ur-und Frühgeschichte Niederschsens 32,2003,F2,incollection,Alper G.,,0.667,1,0,False
 arbman1939birka,Birka. Sveriges äldsta handelsstad. Från forntid och medeltid 1. Stockholm: Thule. -1940/1943: Birka I. Die Gräber,1939,F2,book,Arbman H.,,0.889,8,0,False
 asmus2012medieval,"Medieval Copper Smelting in the Harz Mountains, Germany",2012,F2,article,Asmus B.,,0.75,1,0,False
@@ -8642,7 +8568,7 @@ schledermann1966slesvig,Slesvig/Hedebys tilblivelse. Sted navne og fund I. Sønd
 schwantes1932fuhrer,Führer durch Haithabu,1932,F2,article,Schwantes G.,,0.833,1,0,False
 simonhiernard2011vase,Le vase de Saint-Savin en Poitou et les verres médiévaux bleu-cobalt à décors blancs,2011,F2,misc,Simon-Hiernard D.,,0.75,1,0,False
 sindbaek2012raumbildung,Raumbildung durch Netzwerke? Der Ostseeraum zwischen Wikingerzeit und Spätmittelalter aus archäologischer und geschichtswissenschaftlicher Perspektive. Beiträge des am 28,2012,F2,incollection,Sindbaek S. M.,,1.0,3,0,False
-spuford1988money,Money and its use in Medieval Europe,1988,F2,book,Spuford P.,,0.778,2,0,False
+spuford1988money,Money and its use in Medieval Europe,1988,F2,book,Spuford P.,,0.778,3,0,False
 stieldorf2012marken,Marken und Markgrafen. Studien zur Grenzsicherung durch die fränkisch-deutschen Herrscher,2012,F2,article,Stieldorf A.,,0.75,1,0,False
 stoklund2000inschriften,"Die Inschriften von Ribe, Hedeby und Schleswig und die Bedeutung der Schwedeherr-schaft",2000,F2,incollection,Stoklund M.,,0.833,2,0,False
 tummuscheit2010gesellschaft,Gesellschaft für Schleswig-Holsteinische Geschichte Mitteilungen,2010,F2,book,Tummuscheit A.,,0.667,1,0,False
@@ -8972,7 +8898,7 @@ almgren1955bronsnycklar,Bronsnycklar och djurornamentik vid övergången från v
 ambrosiani2002haithabu,Haithabu und die frühe Stadtentwicklung im nördlichen Europa,2002,F2,book,Ambrosiani B.,,0.778,2,0,False
 anglert2001kyrkplatsen,Kyrkplatsen i Uppåkra – undersökningarna 1997–1999,2001,F2,incollection,Anglert M.,,0.833,2,0,False
 arrhenius1992pressbleck,"""Pressbleck"" Frag-Ments From the East Mound in Old Uppsala Ana-Lyzed with a Laser Scanner",1992,F2,article,Arrhenius B.,,0.833,4,0,False
-callmer1995hantverksproduktion,"Hantverksproduktion, samha¨llsfo¨ra¨ndringar och bebyggelse. iakttagelser fra˚n o¨stra sydskandinavien ca. 600–1100 e.kr",1995,F2,incollection,Callmer J.,,0.833,8,0,False
+callmer1995hantverksproduktion,"Hantverksproduktion, samhällsforandringar och bebyggelse. iakttagelser från östra sydskandinavien ca. 600-1100 e. kr.",1995,F2,incollection,Callmer J.,,0.833,8,0,False
 eriksson2001vag,En väg till Uppåkra,2001,F2,incollection,Eriksson M.,,0.833,1,0,False
 gjosteinresi1979specksteinfunde,Die Specksteinfunde aus Haithabu. Berichte über die Ausgrabungen in Haithabu,1979,F2,book,Gjöstein Resi H.,,0.778,1,0,False
 gramstorp2000fint,Fint ska det vaere -om tinbelaegning på bronzesmykker fra yngre jernalder og vikingetid,2000,F2,article,Gramstorp D.,,0.833,1,0,False
@@ -8981,7 +8907,7 @@ gustin1999vikter,Vikter och varuutbyte i Uppåkra,1999,F2,incollection,Gustin I.
 hardh2007uppakralundforelundforeningen,Uppåkra -Lund före Lund. Föreningen Gamla Lund Årsbok,2007,F2,book,Hårdh B.,,0.778,3,0,False
 hedegaard2007brynshoj,Brynshøj i Højby -en gravplads fra 8. til 10. år hundrede. Fra Nordvestsjaelland 2007. Årbog for kulturhistorien i Nordvestsjaelland,2007,F2,book,Hedegaard K. R.,,0.667,2,0,False
 herschend1989vikings,Vikings Following Gresham's Law,1989,F2,incollection,Herschend F.,,0.833,2,0,False
-hjarthnerholdar2002metalworking,Metalworking and Central Places,2002,F2,book,Hjärthner-Holdar E.,,0.778,3,0,False
+hjarthnerholdar2002metalworking,Metalworking and Central Places,2002,F2,book,Hjärthner-Holdar E.,,0.667,3,0,False
 horby1988foredrag,Föredrag och diskussioner vid symposium kring knut den heliges gåvobrev 1085 och den tidiga medeltidens nordiska samhälle,1988,F2,incollection,Hørby K.,,0.833,1,0,False
 jansson1978rembeslag,Ett rembeslag av orientalisk typ funnet på island. vikingatidens orientaliska bälten och deras eurasiska sammanhang,1978,F2,article,Jansson I.,,0.833,1,0,False
 johanssonherven2001martenstorget,Mårtenstorget i Lund. Arkeologisk undersökning 1997. En kulturhistorisk redogörelse,2001,F2,article,Johansson Hervén C.,,0.75,1,0,False
@@ -9243,6 +9169,7 @@ oslo1991universitetets,"Universitetets oldsakssamlings skrifter. Oslo. Øye, I. 
 graver2012bronner,Brønner og bosetningsspor fra bronsealder til middelalder på hesby. lokalitet 13. jordbruksbosetning og graver i tønsberg og stokke,2012,F2,misc,Graver,,0.75,1,0,False
 bungten2011years,2500 Years of Climate Variability and Human Susceptibility,2011,F2,article,Büngten,,0.833,1,0,False
 erikson1991runstenar,Runstenar,1991,F2,book,Erikson O.,,0.667,1,0,False
+gothberg2007mer,Mer än bara hus og gårdar. Hus och bebyggelse i Uppland. Delar av förhistoriska sammanhang,2007,F2,incollection,Göthberg,,0.75,3,0,False
 svare1934historia,Historia de profecitione Danorum in Hierosolyman = Jorsalsferda åt danene,1934,F2,book,Svare B.,,0.667,1,0,False
 iversen2009nyere,Den nyere norske forskningen om jordegods i vikingtid og tidlig middelalder. en sammenligning med undersøkelsene av manor- og grundherrschaft-systemer i vest-europa,2009,F2,incollection,Iversen F.,,0.75,1,0,False
 iversen1997trelldommen,Trelldommen: Norsk slaveri i middelalderen,1997,F2,book,Iversen T.,,0.667,2,0,False
@@ -9635,10 +9562,11 @@ ruhmann2004hunenburg,"Die Hünenburg bei Stadtlohn, Kreis Borken. (Frühe Burgen
 sawyer1986anglo,Anglo-Scandinavian trade in the Viking Age and after,1986,F2,incollection,Sawyer P. H.,,0.917,1,0,False
 schafer1977archaologische,"Archäologische Untersuchungen bei der ""Oldenburgskuhle",1977,F2,article,Schäfer G.,,0.833,1,0,False
 skov1992hustyper,Hustyper i vikingetid og tidlig middelalder. udviklingen af hustyperne i det gammeldanske område fra ca. 800-1200 e,1992,F2,article,Skov H.,,0.833,1,0,False
+skre2015post,Post-substantivist production and trade: specialized sites for trade and craft production in scandinavia c. 600-1000 ad,2015,F2,incollection,Skre D.,,0.917,2,0,False
 soderberg2003integrating,"Integrating power. Some aspects of a magnate's farm and presumed central place in Järrestad, South-East Scania",2003,F2,incollection,Söderberg B.,,0.917,4,0,False
 sundqvist2006fran,Från vikingatida aristokratiska hallar till medeltida stormannakyrkor,2006,F2,book,Sundqvist O.,,0.667,1,0,False
 sundqvist2009question,The Question of Ancient Scandinavian Cultic Buildings - with Particular Reference to Old Norse Hof,2009,F2,book,Sundqvist O.,,0.778,1,0,False
-svanberg2000porten,"Porten til Skåne: Löddeköpinge under järnålder och medeltid. Arkeologiska studier kring Borgeby och Löddeköpinge 2; Riksantikvarieämbetet, Arkeologiska undersökningar 32",2000,F2,article,Svanberg F.,,0.833,3,0,False
+svanberg2000porten,"Porten til Skåne: Löddeköpinge under järnålder och medeltid. Arkeologiska studier kring Borgeby och Löddeköpinge 2; Riksantikvarieämbetet, Arkeologiska undersökningar 32",2000,F2,article,Svanberg F.,,0.833,4,0,False
 terkildsen2014hovdingen,Høvdingen på Toftum Naes,2014,F2,book,Terkildsen K. F.,,0.778,1,0,False
 terkildsen2015hovdingen,Høvdingen på Toftum Naes -en fortsat fortaelling,2015,F2,book,Terkildsen K. F.,,0.778,1,0,False
 dobat2012zwischen,Zwischen mission und markt - ansgars kirchen im norden. eine interdisziplinäre betrachtung der kontinentalen mission im skandinavien des 9. jahrhunderts,2012,F2,article,Dobat A.S.,,0.833,1,0,False
@@ -9705,7 +9633,7 @@ sorensen2006metal,"Metal detector inds from Lærkefryd, Zealand. Votive oferings
 sundqvist2004uppsala,"Uppsala och Asgård. Makt, offer och kosmos i forntida Skandinavien",2004,F2,incollection,Sundqvist O.,,0.833,5,0,False
 sundqvist2006universe,The universe of myths – on the powers and their dwellings,2006,F2,incollection,Sundqvist O.,,0.75,1,0,False
 vennersdorf2008fosfatkartering,Fosfatkartering Og Kulturlagsanalyse,2008,F2,incollection,Vennersdorf M.,,0.75,1,0,False
-zachrisson2004heliga,Det Heliga pa˚ Helgo¨ og dess kosmiska referenser,2004,F2,incollection,Zachrisson T.,,0.833,5,0,False
+zachrisson2004heliga,Det Heliga pa˚ Helgo¨ og dess kosmiska referenser,2004,F2,incollection,Zachrisson T.,,0.833,6,0,False
 schulke2007kommunikationslandschaft,"Kommunikationslandschaft – Wasserwege versus Landwege im Umfeld des wikingerzeitlichen Zentralplatzes Tissøs, Westseeland",2007,F2,incollection,Schülke A.,,0.75,1,0,False
 sorensen1995gudmehallerne,Gudmehallerne. Kongeligt Byggeri Fra Jernalderen,1995,F2,article,Sørensen P. Ø.,,0.75,3,0,False
 callmer1997aristokratisk,Aristokratisk präglade residens från yngre järnåldern i forskningshistorien och deres problematik,1997,F2,incollection,Callmer J.,,0.75,1,0,False
@@ -9844,7 +9772,7 @@ white2010building,Building Innovative Sites,2010,F2,incollection,White J.,,0.833
 robinson1921anskar,Anskar: Apostle of the North. 801-65,1921,F2,misc,Robinson,,0.75,2,0,False
 helmoldofbosau1966chronicle,The chronicle of the Slavs,1966,F2,book,Helmold of Bosau,,0.667,1,0,False
 rimbert1921vita,"Vita Ansgarii. Anskar. The Apostle of the North, 801-865",1921,F2,book,Rimbert,,0.667,2,0,False
-back1997no,No Island is a Society. Regional and Interregional interaction in Central Sweden during the Viking-period,1997,F2,incollection,Bäck M.,,0.75,2,0,False
+back1997no,No Island is a Society. Regional and Interregional interaction in Central Sweden during the Viking-period,1997,F2,incollection,Bäck M.,,0.75,3,0,False
 kalmring2016hedeby,"Hedeby Hochburg - Theories, State of Research and Dating",2016,F2,article,Kalmring S.,,0.75,1,0,False
 kalmring2013where,Where do we go from here? A comprehensive approach to Birka research,2013,F2,inproceedings,Kalmring S.,,0.5,1,0,False
 larsson2002central,Central Places in the Migration and Merovingian Periods,2002,F2,book,Larsson L.,,0.778,2,0,False
@@ -9928,7 +9856,7 @@ goodman2013gpr,GPR Remote Sensing in Archaeology,2013,F2,book,Goodman D.,,0.889,
 hedman1991platahusen,Platåhusen,1991,F2,incollection,Hedman A.,,0.75,1,0,False
 holmquistolausson1987bosattningen,Bosättningen på Björkö i Mälaren,1987,F2,article,Holmquist-Olausson L.,,0.833,1,0,False
 holmquistolausson2002patterns,"Patterns of settlement and defence at the Proto-town of Birka, Lake Mälar",2002,F2,incollection,Holmquist-Olausson L.,,0.75,1,0,False
-holmqvist1980vikingar,Vikingar på Helgö och Birka,1980,F2,book,Holmqvist W.,,0.667,2,0,False
+holmqvist1980vikingar,Vikingar på Helgö och Birka,1980,F2,book,Holmqvist W.,,0.667,3,0,False
 hyenstrand1996lejonet,"Lejonet, draken och korset. Sverige 500-1000",1996,F2,book,Hyenstrand Å.,,0.889,2,0,False
 olausson2011forord,Förord,2011,F2,incollection,Olausson M.,,0.75,1,0,False
 olausson2014great,The Great House at Runsa - a House of Representation,2014,F2,incollection,Olausson M.,,0.75,2,0,False
@@ -10281,7 +10209,7 @@ naismith2013english,"The English Monetary Economy, C. 973-1100: The Contribution
 williams2009hoards,Hoards From the Northern Danelaw From Cuerdale to the Vale of York,2009,F2,incollection,Williams G.,,0.75,2,0,False
 williams2011cuerdale,The Cuerdale coins,2011,F2,incollection,Williams G.,,0.75,1,0,False
 arrhenius1972arabiskt,Arabiskt Silver Och Nordiska Vikingasmycken,1972,F2,article,Arrhenius B.,,0.833,1,0,False
-blackburn2007coin,The coin-ﬁnds,2007,F2,incollection,Blackburn M.A.S.,,0.75,2,0,False
+blackburn2007coin,The coin-ﬁnds,2007,F2,incollection,Blackburn M.A.S.,,0.75,1,0,False
 broadberry2010english,English Medieval Population: Reconciling Time Series and Cross-Sectional Evidence,2010,F2,book,Broadberry S.,,0.667,1,0,False
 durkin2014borrowed,Borrowed Words: A History of Loanwords in English,2014,F2,book,Durkin P.,10.1093/acprof:oso/9780199574995.001.0001,0.778,1,0,False
 fenner2005cross,Cross-cultural estimation of the human generation interval for use in genetics-based population divergence studies,2005,F2,article,Fenner J. N.,10.1002/ajpa.20188,0.917,1,0,False
@@ -12869,6 +12797,7 @@ romersdal1961thorshammer,Thorshammer und Stäbe aus Silber. -M. 1 : 1. 51 Arrhen
 nasman1942,,1942,F2,misc,Näsman,,0.5,1,0,False
 schnittger1912trolldosa,En trolldosa från vikingatiden. et bidrag till kännedom om ormens betydelse inom folkmedicinen,1912,F2,misc,Schnittger,,0.75,1,0,False
 brondsted1942frog,A frog as a Viking age burial git,1942,F2,misc,Brøndsted,,0.75,1,0,False
+axboe2007brakteatstudier,Brakteatstudier,2007,F2,misc,Axboe ;. M.,,0.75,2,0,False
 corsten1991buhformigen,Die buhförmigen Anhänger des frühen Mitelalters – Ein Beitrag zur Amuletforshung,1991,F2,article,Corsten ;. M.,,0.833,1,0,False
 hammarbergrispling1976hardh,"Hårdh 1976 B. Hårdh, Wikingerzeitlihe Depotfunde aus Südshweden",1976,F2,incollection,Hammarberg / Rispling ;. I.,,0.833,1,0,False
 mullerwille1976wikingerzeitliche,Das wikingerzeitliche Gräberfeld von Thumby-Bienebek (Kr. Rendsburg-Eckernförde) Teil 1,1976,F2,article,Müller-Wille M.,,0.75,3,0,False
@@ -12958,7 +12887,7 @@ jouttijarvi2006analyser,Analyser af digler fra Kaupang,2006,F2,misc,Jouttijärvi
 pedersen2000vektlodd,Vektlodd – sikre vitnesbyrd om handelsvirksomhet? vektloddenes funksjoner i vikingtid. en analyse av vektloddsmaterialet fra kaupang og sørøst-norge,2000,F2,thesis,Pedersen U.,,1.0,2,0,False
 pedersen2015into,Into the melting pot. Nonferrous metalworkers in Viking period Kaupang,2015,F2,book,Pedersen U.,,0.667,1,0,False
 pedersen2015noe,Noe for enhver smak – smykkeproduksjon i vikingtidsbyene,2015,F2,incollection,Pedersen U.,,0.75,2,0,False
-skre2008meansexchangedealing,Means of Exchange: Dealing with Silver in the Viking Period,2008,F2,book,Skre D.,,0.667,2,0,False
+skre2008meansexcange,Means of Excange. Dealing with Silver in the Viking Age,2008,F2,book,Skre D.,,0.667,1,0,False
 blindheim1982commerce,Commerce and Trade in Viking Age Norway. Exchange of Products or Organized Transactions?,1982,F2,article,Blindheim Charlotte,,0.833,1,0,False
 duner2006barva,Barva: 2000 år vid Mälarens södra strand. UV mitt rapport 2006: 20. Arkeologiska förundersökningar och undersökningar,2006,F2,book,Dunér Jan,,0.667,2,0,False
 gaut2015manors,Manors and Markets: Continental Perspectives on Viking-Age Trade and Exchange,2015,F2,book,Gaut Bjarne,,0.667,1,0,False
@@ -13218,6 +13147,7 @@ armit2014rapid,Rapid climate change did not cause population collapse at the end
 mann2015life,Life and Extinction of Megafauna in the Ice-Age Arctic,2015,F2,article,Mann D. H.,10.1073/pnas.1516573112,0.917,1,0,False
 callanan2013central,Central Norwegian Snow Patch Archaeology: Patterns past and Present,2013,F2,article,Callanan M.,10.1017/S0003598X00049425,0.917,3,0,False
 callanan2015chronological,Chronological Patterns Among Archaeological Finds From Snow Patches in Central Norway 1914-2011,2015,F2,incollection,Callanan M.,,0.833,1,0,False
+arjava2005mystery,The mystery Cloud of the year 536 CE in the Mediterranean sources. Dumbarton Oaks Papers,2005,F2,book,Arjava A.,10.2307/4128751,0.778,2,0,False
 helama2017limited,Limited Late Antique Cooling,2017,F2,article,Helama S.,10.1038/ngeo2926,0.917,1,0,False
 buntgen2017reply,Reply to 'Limited late antique cooling',2017,F2,article,Büntgen U.,10.1038/ngeo2927,0.917,1,0,False
 nesje2009latest,Latest Pleistocene and Holocene alpine glacier fluctuations in Scandinavia,2009,F2,article,Nesje A.,10.1016/j.quascirev.2008.12.016,0.917,1,0,False
@@ -13314,7 +13244,7 @@ higham1997convert,The Convert Kings: Power and Religious Affiliation in Early An
 hooke1998landscape,The Landscape of Anglo-Saxon England,1998,F2,book,Hooke D.,,0.667,1,0,False
 lucy2000anglo,The Anglo-Saxon Way of Death: Burial Rites in Early England,2000,F2,book,Lucy S.,,0.667,1,0,False
 matthews2000reading,Reading Romanesque Sculpture: The Iconography and Reception of the South Portal Sculpture at Santiago De Compostela,2000,F2,article,Matthews K.R.,,0.833,1,0,False
-moreland2000ethnicity,"Ethnicity, Power and the English",2000,F2,incollection,Moreland J.,,0.75,1,0,False
+moreland2000ethnicity,"Ethnicity, Power and the English",2000,F2,incollection,Moreland J.,,0.75,2,0,False
 north1997heathen,Heathen Gods in Old English Literature,1997,F2,book,North R.,,0.667,1,0,False
 north1997haustlong,The Haustlöng of Þjódólfr of Hvinir,1997,F2,book,North R.,,0.667,1,0,False
 oconnor1998boar,The Boar Tusk Buckle,1998,F2,incollection,O'Connor S.,,0.75,1,0,False
@@ -13348,7 +13278,7 @@ paludan1991,,1991,F2,misc,Paludan,,0.5,1,0,False
 koch1936,,1936,F2,misc,Koch,,0.5,1,0,False
 steensberg1952,,1952,F2,misc,Steensberg,,0.5,1,0,False
 steensberg1973,,1973,F2,misc,Steensberg,,0.5,1,0,False
-dobat2007ohthere,Ohthere's Voyages: A Late 9th-Century Account of Voyages Along the Coasts of Norway and Denmark and its Cultural Context,2007,F2,misc,Dobat Andres S,,0.75,3,0,False
+dobat2007fifth,The fifth day. Ohthere's route through the Schlei fjord,2007,F2,misc,Dobat,,0.75,4,0,False
 meier2007,,2007,F2,misc,Meier,,0.5,1,0,False
 riddersporre1988,,1988,F2,misc,Riddersporre,,0.5,1,0,False
 riddersporre1989,,1989,F2,misc,Riddersporre,,0.5,1,0,False
@@ -13467,7 +13397,7 @@ montgomery2006ibn,Ibn Fadlan and the Caliphal Mission Through Inner Asia to the 
 stromback1961helskor,Helskor,1961,F2,article,Strömbäck D.,,0.833,1,0,False
 beskowsjoberg1987olandsjarnaldersgravfaltraa,Ölands järnåldersgravfält I. Raä & SHM,1987,F2,book,Beskow Sjöberg M.,,0.667,3,0,False
 arne1932rus,Rus' erövring av Berda'a år 943: Ibn Miskaweichs berättelse om ett vikingatåg,1932,F2,book,Arne T.,,0.778,1,0,False
-a2007ohtherevoyageslatecenturyaccountvoyagesalongcoastsnorwaydenmarkitsculturalcontext,Ohthere's Voyages: A Late 9th-Century Account of Voyages Along the Coasts of Norway and Denmark and its Cultural Context,2007,F2,book,,,0.667,1,0,False
+dobat2007ohthere,Ohthere's Voyages: A Late 9th-Century Account of Voyages Along the Coasts of Norway and Denmark and its Cultural Context,2007,F2,book,Dobat Andres S,,0.889,3,0,False
 blindheim2008kaupang,Kaupang-funnene. B. IIc. Whetstones and Grindstones in the Settlement Area: The 1956-1974 Excavations,2008,F2,article,Blindheim C.,,0.75,1,0,False
 brogger1997universitetets,Universitetets Oldsaksamling. passing into poetry Børsheim,1997,F2,article,Brøgger A. W.,,0.75,1,0,False
 carver2002refl,Refl ections on the meaning of Anglo-Saxon barrows,2002,F2,incollection,Carver M.,,0.917,2,0,False
@@ -13595,7 +13525,7 @@ schwartz2017after,After Collapse: the Regeneration of Complex Societies,2017,F2,
 deangelo2016ohthere,"Ohthere, Wulfstan, and Cultural Transmission in the Ninth-Century Baltic",2016,F2,article,DeAngelo J.,,0.833,1,0,False
 dining1998writing,"Writing, Rewriting the Beach: an Essay",1998,F2,article,Dining G.,,0.833,1,0,False
 dining2004beach,"Beach Crossings: Voyaging Across Times, Cultures and Self",2004,F2,book,Dining G.,,0.667,1,0,False
-earle1991chiefdoms,"Chiefdoms: Power, Economy, and Ideology",1991,F2,book,Earle T.,,0.667,1,0,False
+earle1991chiefdoms,"Chiefdoms: Power, Economy, and Ideology",1991,F2,book,Earle T.,,0.667,2,0,False
 glorstad2017viking,"Viking Age Transformations: Trade, Craft and Resources in Western Scandinavia",2017,F2,book,Glørstad Z.T.,,0.667,2,0,False
 graeber2017,,2017,F2,misc,Graeber D.,,0.5,1,0,False
 hermann2017old,Old Norse Mythology - Comparative Perspectives,2017,F2,book,Hermann P.,,0.667,1,0,False
@@ -13675,31 +13605,86 @@ price2016ginnungagap,2015b From Ginnungagap to the Ragnarök: Archaeologies of t
 price2018my,"My Vikings and Real Vikings: Drama, Documentary and Historical Consultancy",2018,F2,incollection,Price Neil,,0.667,1,0,False
 abbott2008magnetite,Magnetite and silicate spherules from the GISP2 Core at the 536 A.D. Horizon,2008,F2,misc,Abbott D. H.,,0.75,1,0,False
 horizon2008fall,Fall Meeting,2008,F2,book,Horizon A. D.,,0.778,1,0,False
+andersen1994maps,Maps for terrestrial non-tree pollen (NAP) percentages in north and central Europe 1800 and 1450 yr BP,1994,F2,article,Andersen S. T.,,0.833,1,0,False
 andren2012fran,Från solnedgång till solnedgång. en tolkning av de tidiga gotlåndska bildstenarna,2012,F2,article,Andrén A.,,0.833,1,0,False
+axboe1999year,The year 536 and the Scandinavian gold hoards,1999,F2,article,Axboe M.,,0.833,1,0,False
+axboe2001amulet,Amulet Pendants and a Darkened Sun,2001,F2,incollection,Axboe M.,,0.917,1,0,False
+baillie1994dendrochronology,Dendrochronology Raises Questions About the Nature of the Ad 536 Dust-Veil Event,1994,F2,article,Baillie M. G. L.,,0.917,1,0,False
+baillie1995slice,A Slice through Time. Dendochronology and Precision Dating,1995,F2,book,Baillie M. G. L.,,0.778,1,0,False
 baillie1997bronze,Bronze Age myths expose archaeological shortcomings? A reply to,1997,F2,article,Baillie M. G. L.,,0.833,1,0,False
+baillie1999exodus,Exodus to Arthur. Catastrophic Encounters with Comets,1999,F2,book,Baillie M. G. L.,,0.778,1,0,False
 baillie2001ad,The AD 540 event,2001,F2,article,Baillie M. G. L.,,0.917,1,0,False
 baillie2006tree,Tree-Rings Indicate Global Environmental Downturns that Could Have Been Caused by Comet Debris,2006,F2,incollection,Baillie M. G. L.,,0.917,1,0,False
+baillie2008proposed,Proposed re-dating of the European ice core chronology by seven years prior to the 7th century AD,2008,F2,article,Baillie M. G. L.,10.1029/2008GLO34755,0.917,1,0,False
+baillie2010volcanoes,"Volcanoes, Ice-Cores and Tree-Rings: One Story or Two?",2010,F2,article,Baillie M. G. L.,,0.833,1,0,False
 barbante2012greenland,Greenland ice core evidence of the 79 AD Vesuvius eruption,2012,F2,article,Barbante C.,,0.833,1,0,False
+barnish1992variae,The Variae of Magnus Aurelius Cassiodorus Senator,1992,F2,book,Barnish S. J. B.,,0.889,1,0,False
+behre1996germany,Germany,1996,F2,incollection,Behre K.-E,,0.833,1,0,False
+bernhardsson2007old,Old Icelandic ragnarok and ragnarökkr,2007,F2,incollection,Bernhardsson Haraldur,,0.917,1,0,False
+bork1998landschaftsentwicklung,Landschaftsentwicklung in Mitteleuropa. Wirkungen des Menschen auf Landschaften,1998,F2,incollection,Bork H. R.,,0.667,1,0,False
 bosley1989kalevala,The Kalevala,1989,F2,book,Bosley K. M.,,0.889,1,0,False
+briffa1990hundred,A 1400-Hundred Tree-Ring Record of Summer Temperatures in Fennoscandia,1990,F2,article,Briffa K. R.,,0.833,1,0,False
+briffa1992fennoscandian,Fennoscandian Summers From Ad 500: Temperature Changes on Short and Long Time Scales,1992,F2,article,Briffa K. R.,,0.833,1,0,False
+buckland1997bronze,Bronze Age myths? Volcanic activity and human response in the Mediterranean and North Atlantic regions,1997,F2,article,Buckland P.,,0.833,1,0,False
+carlsson1979kulturlandskapetsutvecklinggotlandstudie,Kulturlandskapets Utveckling på Gotland: en Studie av Jordbruks-och Bebyggelseföråndringar under Järnåldern. Stockholm,1979,F2,book,Carlsson D.,,0.778,1,0,False
 dorfler1992evaluation,Evaluation of Land Surfaces Cleared from Forests by Prehistoric Man in Early Neolithic Times and the Time of Migrating Germanic Tribes,1992,F2,incollection,Dörfler W.,,0.833,1,0,False
 dorfler2012high,"A High-Quality Annually Laminated Sequence From Lake Belau, Northern Germany: Revised Chronology and Its Implications for Palynological and Tephrochronological Studies",2012,F2,article,Dörfler W.,,0.917,1,0,False
 dull2001volcanism,"Volcanism, ecology and culture: a reassessment of the Volcan Ilopango TBJ eruption in the southern Maya realm",2001,F2,article,Dull R. A.,,0.917,1,0,False
+dull2010did,Did the TBJ Ilopango eruption cause the AD 536 event?,2010,F2,incollection,Dull R.,,0.75,1,0,False
 eggum2007edvard,Edvard Munch som maler. Munchmuseet. Available online at Munchs maleri,2007,F2,book,Eggum A.,,0.667,1,0,False
+hultgard2003fimbulvin,Fimbulvin Tern -Ett Mytmotiv Och Dess Tolkning,2003,F2,article,Hultgå Rd A.,,0.75,1,0,False
+inglis2009beyond,Beyond Determin ism? Engageme nt and Response in Human-En vironmen t Interaction s. Archaeological Review from Cambridg e 24,2009,F2,book,Inglis R. H.,,0.667,1,0,False
+jansen2000century,Century to Decadal Scale Records of Norwegia N Sea Surface Temperatu Re Variations of the past Two Millennia,2000,F2,article,Jansen E.,,0.917,1,0,False
+kaul2004bronzeald,Bronzeald erens Religion: Studier af den Nordiske Bronzeald ers Ikonografi . Copenhagen,2004,F2,book,Kaul F.,,0.778,1,0,False
+keys1999catastroph,Catastroph e: an Investigat ion into the Origins of the Modern World,1999,F2,book,Keys D.,,0.778,1,0,False
 kuttero2008pacific,Pacific Offshore Record of Plinian Arc Volcanism in Central America: 2. Tephra Volumes and Erupted Masses,2008,F2,incollection,Kuttero L. E.,DO1:10.1029/2007GC001791,0.75,1,0,False
+lowenborg2010excavating,Excavating the Digital Landscape: GIS Analyses of Social Relations in Central Sweden in the Ist Millennium AD. Uppsala,2010,F2,book,Löwenborg D.,,0.778,1,0,False
+mcanany2010questioning,"Questioning Collapse: Human Resilience, Ecological Vulnerability and the Aftermath of Empire",2010,F2,book,McANANY P.,,0.889,1,0,False
 nasman2012comments,"Comments on *An Iron Age shock doctrine: the 536-7 AD event as a trigger large-scale social change in the Mälaren valley area"" by Daniel Löwenborg",2012,F2,article,Näsman U.,,0.833,1,0,False
+nerman1963voluspa,Völuspå 61:3 gullnor tofflor,1963,F2,article,Nerman B.,,0.917,1,0,False
 oppenheimer2011eruptions,Eruptions that Shook the World,2011,F2,book,Oppenheimer C.,,0.778,1,0,False
 pentikainen1989kalevala,Kalevala Mythology,1989,F2,misc,Pentikäinen J. Y.,,0.75,1,0,False
 price1988hard,"""Hard it is in the world"": Helgö and the Migration Period 'catastrophe hypothesis'",1988,F2,article,Price N.,,0.917,1,0,False
 rigby2004comet,A comet impact in AD 536?,2004,F2,article,Rigby E.,,0.917,1,0,False
+salzer2007bristlecone,Bristlecone Pine Tree Rings and Volcanic Eruptions over the Last 5000 Yr,2007,F2,article,Salzer M. W.,,0.833,1,0,False
+stenberger1933oland,"Öland under Äldre Järnåldern: en Bebyggelsehistorisk Undersökning. Stockholm, Kungl. Vitterhets-, historie-och antikvitetsakademien",1933,F2,book,Stenberger M.,,0.667,1,0,False
+stenberger1955vallhagar,"Vallhagar: a Migration Period Settlement on Gotland, Sweden. 2 vols",1955,F2,book,Stenberger M.,,0.778,1,0,False
+stothers1984mystery,Mystery cloud of AD 536,1984,F2,article,Stothers R. B.,,0.833,1,0,False
+stothers1983volcanic,Volcanic eruptions in the Mediterranean before A. D. 630 from written and archeological sources,1983,F2,article,Stothers R. B.,,0.833,1,0,False
 textor2003emissions,Emissions From Volcanoes,2003,F2,incollection,Textor C.,,0.833,1,0,False
+torrence2002natural,Natural Disasters and Cultural Change. London and,2002,F2,book,Torrence R.,,0.778,1,0,False
+traufetter2004spatiotemporal,Spatiotemporal variability in volcanic sulphate EXCAVATING THE FIMBULWINTER? 131 deposition over the past 2 kyr in snow pits and firn cores from Amundsenis en,2004,F2,article,Traufetter F.,,0.833,1,0,False
+vervruggen1996belgium,Belgium,1996,F2,misc,Vervrugg En C.,,0.75,1,0,False
+vitaliano1968geomytholo,Geomytholo Gy: The Impact of Geological Events on History and Legend with Special Reference to Atlantis,1968,F2,article,Vitaliano D.,,0.833,1,0,False
+welinder1975prehistoric,Prehistoric Agriculture in Eastern Middle Sweden,1975,F2,book,Welinder S.,,0.778,1,0,False
 wylie1989archaeologic,Archaeologic Al Cables and Tacking: The Implications of Practice for Bernstein's 'options Beyond Objectivism and Relativism,1989,F2,article,Wylie A.,,0.833,1,0,False
+vulnerabili2011property,"Property and honoursocial change in central Sweden, 200-700 AD mirrored in the area around Old Uppsala",2011,F2,incollection,Vulnerabili Past,,0.833,1,0,False
 zerefos2007atmospheri,Atmospheri C Effects of Volcanic Eruptions as Seen by Famous Artists and Depicted in Their Paintings,2007,F2,article,Zerefos C. S.,,0.833,1,0,False
 andersson1999germanerna,Germanerna och Rom,1999,F2,book,ANDERSSON K.,,0.667,1,0,False
 arjava2006mystery,The mystery Cloud of the year 536 CE in the Mediterranean sources,2006,F2,article,ARJAVA A.,,0.75,1,0,False
+darrigo2001years,1738 Years of Mongolian Temperature Variability Inferred From a Tree-Ring Width Chronology of Siberian Pine,2001,F2,article,d'ARRIGO R.,,0.833,1,0,False
+darrigo2001spatial,"Spatial response to major volcanic events in or about AD 536, 934 and 1258: Frost rings and other dendrochronological evidence from Mongolia and Northern Siberia",2001,F2,article,d'ARRIGO R.,,0.833,1,0,False
+axboe2004goldbrakteaten,Die Goldbrakteaten der Völkerwanderungszeit: Herstellungsprobleme und Chronologie,2004,F2,book,AXBOE M.,,0.667,1,0,False
+axboe2005guld,Guld og guder,2005,F2,incollection,AXBOE M.,,0.75,1,0,False
+baillie1998bronze,"Bronze Age myths expose archaeological shortcomings? A reply to Buckland et al., 1997",1998,F2,article,BAILLIE M. G. L.,,0.833,1,0,False
 dorfler1992landscape,"Landscape development about 6500 B.P. and about 500 A.D. in Kosel, Schleswig-Holstein",1992,F2,incollection,DÖRFLER W.,,0.75,1,0,False
+holtsmark1968ragnarok,Ragnarök,1968,F2,incollection,HOLTSMARK A.,,0.75,1,0,False
+hultgard2004fimbulvintern,Fimbulvintern - Ett Mytmotiv Och Dess Tolkning,2004,F2,article,HULTGÅRD A.,,0.833,1,0,False
+little2006plague,Plague and the End of Antiquity: the Pandemic of 541-750,2006,F2,book,LITTLE L.K.,,0.667,1,0,False
 magoun1969old,The Old Kalevala and Certain Antecedants,1969,F2,book,MAGOUN F. P.,,0.667,1,0,False
+nerman1958hur,Hur gammal är Völuspå?,1958,F2,article,NERMAN B.,,0.833,1,0,False
+piccardi2007myth,Myth and Geology,2007,F2,book,PICCARDI L.,,0.667,1,0,False
+rampino1988volcanic,Volcanic winters,1988,F2,article,RAMPINO M. R.,,0.833,1,0,False
+rundkvist2011myths,Myths and meteorites,2011,F2,article,RUNDKVIST M.,,0.833,1,0,False
+stothers1999volcanic,"Volcanic Dry Fogs, Climate Cooling, and Plague Pandemics in Europe and the Middle East",1999,F2,article,STOTHERS R. B.,,0.833,1,0,False
 fehr2011volkerwanderung,Die Völkerwanderung,2011,F2,book,FEHR H.,,0.667,1,0,False
+graslund2004aldre,Äldre ortnamn och forntida bebyggelse,2004,F2,article,GRÄSLUND B.,,0.833,1,0,False
 graslund2008fimbulvintern,"Fimbulvintern, Ragnarök och klimatkrisen år 536-537 e. Kr.",2008,F2,article,GRÄSLUND B.,,0.833,1,0,False
+graslund2009ekki,Ekki nytr sölar. når himlen fårgades röd av gudarnas blod,2009,F2,inproceedings,GRÄSLUND B.,,0.583,1,0,False
+grattan2007living,Living Under the Shadow: the Cultural Impact of Volcanic Eruptions,2007,F2,book,GRATTAN J.,,0.667,1,0,False
+grudd2006tree,Tree Rings as Sensitive Proxies of Past Climate Change,2006,F2,book,GRUDD H.,,0.667,1,0,False
+grudd2002year,A 7400-Year Tree-Ring Chronology in Northern Swedish Lapland: Natural Climaric Variability Expressed on Annual to Millennial Timescales,2002,F2,article,GRUDD H.,,0.833,1,0,False
+gunn2000years,The Years Without Summer. Tracing A.D. 536 and its Aftermath,2000,F2,book,GUNN J. D.,,0.667,1,0,False
 gunnel2013nordic,The Nordic Apocalypse: Approaches to Völuspå and Nordic Days of Judgement,2013,F2,book,GUNNEL T.,,0.667,1,0,False
 erikson2015kungen,Kungen av Birka. Hjalmar Stolpe - arkeolog och etnograf,2015,F2,book,Erikson B. G.,,0.889,1,0,False
 heyerdahl1938jakt,På jakt efter Paradiset: et år på en sydhavsø,1938,F2,book,Heyerdahl T.,,0.889,1,0,False
@@ -15536,7 +15521,7 @@ lieber1989did,Did a 'silver crisis' in Central Asia affect the flow of Islamic c
 mauss1923gift,The Gift: Forms and Functions of Exchange in Archaic Societies [trans. by I. Cunnison,1923,F2,book,Mauss M.,,0.778,1,0,False
 miller1986gift,"Gift, sale, payment, raid: case studies in the negotiation and classiĳication of exchange in medieval iceland",1986,F2,article,Miller W. I.,,0.917,1,0,False
 mullerboyson1987stundum,"Stundum i viking, en stundum i kaupferðum: die rolle der wikinger im wirtschaftsleben des mittelalterlichen europa",1987,F2,article,Müller-Boyson C.,,0.833,1,0,False
-polanyi1944greattransformationfarrar,"The Great Transformation, Farrar & Rinehart, New York Polanyi, K, 1957 'The economy as instituted process",1944,F2,book,Polanyi K.,,0.889,3,0,False
+polanyi1944greattransformationpolitical,The Great Transformation: The Political and Economic Origins of Our Time,1944,F2,book,Polanyi K.,,0.889,4,0,False
 saunders1995trade,"Trade, Towns and States: A Reconsideration of Early Medieval Economies",1995,F2,article,Saunders T.,,0.917,1,0,False
 sawyer1985birka,"Birka, the Baltic and beyond",1985,F2,incollection,Sawyer P.,,0.833,1,0,False
 gurevic1968,,1968,F2,misc,Gurevič,,0.5,1,0,False
@@ -15546,7 +15531,7 @@ myhre1998,,1998,F2,misc,Myhre,,0.5,1,0,False
 lucas1966b,,1966,F2,misc,Lucas,,0.5,1,0,False
 gaimster2007viking,Viking Economies: Evidence From the Silver Hoards,2007,F2,incollection,Gaimster M.,,0.75,1,0,False
 hardh2007oriental,"Oriental-Scandinavian Contacts on the Volga, as Manifested by Silver Rings and Weights Systems",2007,F2,incollection,Hårdh B.,,0.75,2,0,False
-sawyer1990coins,Coins and commerce,1990,F2,incollection,Sawyer P.,,0.75,2,0,False
+sawyer1990coins,Coins and commerce,1990,F2,incollection,Sawyer P.,,0.75,1,0,False
 barabasi1999emergence,Emergence of Scaling in Random Networks,1999,F2,article,Barab Ási A.-L,10.1126/science.286.5439.509,0.917,3,0,False
 blinkhorn1999cabbages,"Of Cabbages and Kings: Production, Trade, and Consumption in Middle-Saxon England",1999,F2,book,Blinkhorn P.,,0.667,1,0,False
 brather1996feldberger,Feldberger Keramik und frühe Slawen. Studien zur nordwestslawischen Keramik der Karolingerzeit,1996,F2,incollection,Brather S.,,0.667,1,0,False
@@ -15559,7 +15544,7 @@ anon1997ausgrabungen,Ausgrabungen auf dem frühgeschichtlichen Seehandelsplatz v
 kirpichnikov1985rannesrednevekovaya,Rannesrednevekovaya Ladoga (itogi Arkheologicheskikh Issledovanij),1985,F2,incollection,Kirpichnikov A.N.,,0.833,1,0,False
 kirpichnikov1997rannesrednevekovaya,"Rannesrednevekovaya Ladoga Po Dannym Istoriko-Arkheologicheskikh Issledovanij, in A",1997,F2,incollection,Kirpichnikov A.N.,,0.75,1,0,False
 ohlsson1976loddekopinge,"The Löddeköpinge Investigations I. The Settlement at Vikhögsvägen. Meddelanden från Lunds universitets historiska museum 1975-76, New series",1976,F2,book,Ohlsson T.,,0.667,2,0,False
-palmer2003hinterlands,The Hinterlands of Three Southern English Emporia: Some Common Themes,2003,F2,incollection,Palmer B.,,0.917,2,0,False
+palmer2003hinterlands,The Hinterlands of Three Southern English Emporia: Some Common Themes,2003,F2,incollection,Palmer B.,,0.917,3,0,False
 sawyer1977vikings,The Vikings. Proceedings of the Symposium of the Faculties of Arts of Uppsala University,1977,F2,book,Sawyer P. H.,,0.778,1,0,False
 schoknecht1977menzlin,Menzlin. Ein frühgeschichtlicher Handelsplatz an der Peene,1977,F2,book,Schoknecht U.,,0.889,2,0,False
 stanislawski2000ceramika,Ceramika typu fresendorf w badaniach nad wczesnos ´redniowieczna ˛ceramika ˛słowian ´ska ˛,2000,F2,article,Stanisławski B.,,0.833,2,0,False
@@ -15588,7 +15573,7 @@ albert2002attack,Attack and Error Tolerance of Complex Networks,2002,F2,article,
 barabasi2003linked,Linked: How Everything Is Connected to Everything Else,2003,F2,book,Baraba ´si A.-L,,0.889,1,0,False
 becker1999vendeltida,De vendeltida ga ˚rdsla ¨mningarna I Dagstorp. UV Syd rapport,1999,F2,book,Becker N.,,0.667,1,0,False
 becker2003mer,Mer grophusbebyggelse vid Bja ¨rred,2003,F2,article,Becker N.,,0.75,1,0,False
-christaller1933central,Central places in Southern Germany,1933,F2,book,Christaller W.,,0.889,1,0,False
+christaller1933central,Central places in Southern Germany,1933,F2,book,Christaller W.,,0.889,2,0,False
 clarke1972models,Models and Paradigms in Contemporary Archaeology,1972,F2,incollection,Clarke D. L.,,0.917,1,0,False
 dodds2003experimental,An Experimental Study of Search in Global Social Networks,2003,F2,article,Dodds P. S.,,0.833,1,0,False
 donat1984mecklenburg,Die Mecklenburg: eine Hauptburg der Obodriten. Schriften zur Ur-und Fru ¨hgeschichte,1984,F2,book,Donat P.,,0.889,2,0,False
@@ -15619,13 +15604,13 @@ ludtke2001handbuch,Handbuch zur mittelalterlichen Keramik in Nordeuropa,2001,F2,
 lundquist1997kunglig,Med kunglig utsikt. varla under jaernålder och tidig medeltid. arkeologiska undersoekningar 1988-1993,1997,F2,book,Lundquist L.,,0.667,2,0,False
 lutke2001handbuch,Handbuch zur mittelalterlichen Keramik in Nordeuropa,2001,F2,book,Lütke H.,,0.667,1,0,False
 newman2006structure,The Structure and Dynamics of Networks,2006,F2,book,Newman M.,,0.667,1,0,False
-pestell2003markets,"Markets in Early Medieval Europe. Trading and 'Productive' sites, 650-850",2003,F2,book,Pestell T.,,0.667,3,0,False
+pestell2003markets,"Markets in Early Medieval Europe. Trading and 'Productive' sites, 650-850",2003,F2,book,Pestell T.,,0.667,4,0,False
 schuldt1981gross,Groß Raden. Die Keramik einer slawischen Siedlung des 9./10. Jahrhunderts,1981,F2,book,Schuldt E.,,0.667,1,0,False
 sindbaek2005ruterogrutiniseringstrukturationen,Ruter og rutinisering. strukturationen af fjernudveksling i nordeuropa ca. 700-1000,2005,F2,book,Sindbaek S.M.,,0.667,1,0,False
 arnorsdottir1973gjutformar,"Gjutformar og Deglar, påträfade i Birka",1973,F2,incollection,Arnórsdóttir A.,,0.917,1,0,False
 blackburn2009currency,Currency under the Vikings. Part 5: The Scandinavian achievement and legacy,2009,F2,article,Blackburn M. A. S.,,0.833,1,0,False
 bourdieu1990bridewealth,Bridewealth: An Interpretation of Viking Age Silver Hoards on Gotland,1990,F2,article,Bourdieu P.,,0.833,1,0,False
-dalton1977aboriginal,Aboriginal Economies in Stateless Societies,1977,F2,incollection,Dalton G.,,0.917,2,0,False
+dalton1977aboriginal,Aboriginal Economies in Stateless Societies,1977,F2,incollection,Dalton G.,,0.917,3,0,False
 ed1984aeldste,Det aeldste Ribe. Udgravninger på nordsiden af Ribe Å,1984,F2,book,,,0.444,1,0,False
 grahamcampbell2000beretning,Beretning Fra Nittende Tvaerfaglige Vikingesymposium,2000,F2,incollection,Graham-Campbell J.,,0.75,1,0,False
 gustin1996silver,"Silver in the Viking Age. A Regional-Economic Study, Acta Archaeologica Lundensia series in 8º, no. 25, Almqvist & Wiksell",1996,F2,incollection,Gustin I. ;.,,0.75,1,0,False
@@ -15636,7 +15621,7 @@ kromann1985kuiske,Kuiske dirhemer fremkommet i Danmark efter 1938,1985,F2,articl
 malmer1966importen,Om importen av islamiska mynt till gotland under vikingatiden,1966,F2,incollection,Malmer B.,,0.75,1,0,False
 metcalf1997viking,Viking Age Numismatics 3: What happened to Islamic Dirhams after their Arrival in the Northern Lands?,1997,F2,article,Metcalf M.,,0.833,1,0,False
 mikkelsen2001yngre,Yngre Jernalder Og Vikingetid,2001,F2,incollection,Mikkelsen P.,,0.833,1,0,False
-naumann1987untersuchungen,"Untersuchungen zu Handel und Verkehr der vor-und frühgeschichtlichen Zeit in Mittel-und Nordeuropa. Teil IV. Der Handel der Karolinger-und Wikingerzeit, Abhandlungen der Akademie der Wissenschaften in Göttingen",1987,F2,article,Naumann H.,,0.75,2,0,False
+naumann1987untersuchungen,"Untersuchungen zu Handel und Verkehr der vor-und frühgeschichtlichen Zeit in Mittel-und Nordeuropa. Teil IV. Der Handel der Karolinger-und Wikingerzeit, Abhandlungen der Akademie der Wissenschaften in Göttingen",1987,F2,article,Naumann H.,,0.75,1,0,False
 north1990institutions,"Institutions, Institutional Change, and Economic Performance",1990,F2,book,North D.,,0.889,2,0,False
 odeback2009familje,Familje- och släktskatter under äldre vikingatid,2009,F2,article,Odebäck K.,,0.833,1,0,False
 pertz1895annales,"Annales regni Francorum, Monumenta Germaniae Historica",1895,F2,article,Pertz G.,,0.75,1,0,False
@@ -15651,7 +15636,7 @@ weichmann1996edelmetalldepots,"Edelmetalldepots der Wikingerzeit in Schleswig-Ho
 arnorsdottir2010property,Property and Virginity: The Christianization of Marriage in Medieval Iceland 1200-1600,2010,F2,book,Arnórsdóttir A. S.,,0.667,1,0,False
 henrich2004overview,Overview and Synthesis,2004,F2,incollection,Henrich J.,,0.75,1,0,False
 horsnaes2006single,"Single Finds, the Nordic Perspective: 6th Nordic Numismatic Symposium",2006,F2,book,Horsnaes H.,,0.667,1,0,False
-naumann1987warenpreise,Warenpreise und Wertverha ¨ltnisse im alten Norden,1987,F2,incollection,Naumann H. P.,,0.75,3,0,False
+naumann1987warenpreise,Warenpreise und Werteverhältnisse im alten Norden,1987,F2,incollection,Naumann H. P.,,0.75,3,0,False
 roesdahl1996vikingerne,Vikingerne og de islamiske lande,1996,F2,incollection,Roesdahl E.,,0.75,1,0,False
 ross1954nicomachean,The Nicomachean Ethics of Aristotle,1954,F2,book,Ross D.,,0.667,1,0,False
 skre2008meansexchange,The Means of Exchange,2008,F2,book,Skre D.,,0.667,1,0,False
@@ -15843,6 +15828,7 @@ forster2006steatite,"Steatite, Resource Control and the Orkney Earldom",2006,F2,
 hage1996island,"Island Networks: Communication, Kinship and Classification Structures in Oceania",1996,F2,book,Hage P.,10.1017/CBO9780511759130,0.667,1,0,False
 hincker2006ceramique,"La céramique du Haut Moyen Age dans le nord-ouest de lʼEurope du Ve au Xe siècle, Acte du colloques de Caen, 2004",2006,F2,book,Hincker V.,,0.667,1,0,False
 khvoshchinskaya2007kamennye,Kamennye litejnye formochki v kollektsii ryurikova gorodishcha i steatitovye nakhodki na rusiʼ [small steatite moulds from the collection from ryurik gorodishche and other steatite finds in rus],2007,F2,incollection,Khvoshchinskaya N. V.,,0.833,2,0,False
+knappett2011theran,The Theran Eruption and Minoan Palatial Collapse: New Interpretations Gained From Modelling the Maritime Network,2011,F2,article,Knappett C.,,0.833,1,0,False
 labianca2006connectivityantiquityglobalizationaslongtermhistoricalprocess,Connectivity in Antiquity: Globalization as a Long Term Historical Process,2006,F2,book,LaBianca O.,,0.667,1,0,False
 muller2009netzwerkanalysen,Netzwerkanalysen in der Historischen Archäologie. Begriffe und beispiele,2009,F2,incollection,Müller U.,,0.75,1,0,False
 piton1993ceramique,La céramique du Vème au Xème siècle dans l'Europe du Nord-ouest,1993,F2,book,Piton D.,,0.667,1,0,False
@@ -15991,14 +15977,59 @@ stankevich1962shestovitskoeposeleniemogilnik,Shestovitskoe Poselenie I Mogilnik 
 skorokhod2019topohrafichna,"Topohrafichna Ziomka Kurhannykh Hrup Shestovytskoho Nekropolia (obstezhennia, Obmiry Ta Analiz Stanu Pamiatky)",2019,F2,incollection,Skorokhod V.,,0.75,1,0,False
 smolichev1926rozkopky,Rozkopky Siverianskykh Mohyl v S. Shestovytsi Na Chernihivshchyni Vlitku 1925 R.,1926,F2,article,Smolichev P. I.,,0.833,1,0,False
 sytyi2006do,Do Pytannia Pro Mistseznakhodzhennia Kurhaniv Ta Kurhannykh Hrup v Ur. Korovel v S. Shestovytsia,2006,F2,incollection,Sytyi Yu.,,0.75,1,0,False
+schmidt2000marked,"Marked, torg og kaupang – språklige vitnemål om handel i middelalderen",2000,F2,article,Schmidt Tom,,0.833,1,0,False
+ljunggren1937koping,"Køping, køpinge och kaupangr",1937,F2,article,Ljunggren Karl Gustav,,0.833,1,0,False
+seip1930trondhjems,Trondhjems bynavn,1930,F2,book,Seip Didrik Arup,,0.667,1,0,False
+verhulst1985fruhmittelalterliche,Der frühmittelalterliche Handel der Niederlande und der Friesenhandel,1985,F2,misc,Verhulst Adriaan,,0.75,1,0,False
+hodges1989anglo,The Anglo-Saxon Achievement,1989,F2,book,Hodges Richard,,0.667,1,0,False
+smith1976exchange,Exchange systems and the spatial distibution of elites: the organisation of stratiﬁcation in agrarian societies,1976,F2,incollection,Smith Carol A.,,0.75,1,0,False
+hirth1978interregional,Interregional Trade and the Formation of Prehistoric Gateway Communities,1978,F2,article,Hirth Kenneth G.,,0.833,1,0,False
+bohannan1962markets,"Markets in Africa. Northwestern University African Studies, vol. 9",1962,F2,book,Bohannan Paul,,0.667,1,0,False
+gullbekk2003pengevesenets,Pengevesenets fremvekst og fall i norge i middelalderen,2003,F2,book,Gullbekk Svein Harald,,0.778,3,0,False
+steinnes1936mal,"Mål, vekt og verderekning i noreg i millomalderen og ei tid etter",1936,F2,incollection,Steinnes Asgaut,,0.75,2,0,False
+lunden1972okonomi,Økonomi og samfunn. synspunkt på økonomisk historie,1972,F2,book,Lunden Kåre,,0.667,1,0,False
+pettersen2000handel,Handel og priser i Norge i middelalderen,2000,F2,article,Pettersen Gunnar I.,,0.833,1,0,False
+nedkvitne1983utenrikshandelen,Utenrikshandelen fra det vestafjelske Norge 1100–1600,1983,F2,book,Nedkvitne Arnved,,0.667,1,0,False
+norseng1983administrativ,"Administrativ prisfastsettelse i det norske middelaldersamfunnet. en vurdering av den eksplicitte pris- og lønnsnormeringens omfang og karakter sett mot en allmenn europeisk bakgrunn, med hovedvekten på tiden frem til unionen med danmark",1983,F2,thesis,Norseng Per G.,,1.0,1,0,False
+hagland1997bjarkoyretten,Bjarkøyretten. Nidaros eldste bylov,1997,F2,book,Hagland Jan Ragnar,,0.667,1,0,False
+benedictow1972konge,"Konge, hird og retterboten av 17. juni 1308. (Norsk)",1972,F2,article,Benedictow Ole Jørgen,,0.833,1,0,False
+gudeman1986economics,Economics as Culture. Models and Metaphors of Livelihood,1986,F2,book,Gudeman Stephen,,0.667,1,0,False
+hirsch1987dirty,Dirty Hands” versus “Clean Models”: Is Sociology in Danger of Being Seduced by Economics?,1987,F2,article,Hirsch Paul,,0.833,1,0,False
+granovetter1985economic,Economic Action and Social Structure. The Problem of Embeddedness,1985,F2,article,Granovetter Mark,,0.833,2,0,False
+lie1991embedding,Embedding Polanyi’s Market Society,1991,F2,article,Lie John,,0.833,2,0,False
+davis1992exchange,Exchange,1992,F2,book,Davis John,,0.667,1,0,False
+lie1992concept,The Concept of Mode of Exchange,1992,F2,article,Lie John,,0.833,1,0,False
+wilk1996economies,Economies and Cultures: Foundations of Economic Anthropology,1996,F2,book,Wilk Richard R.,,0.667,1,0,False
+lie1997sociology,Sociology of Markets,1997,F2,article,Lie John,,0.833,1,0,False
+gudeman2001anthropology,"The Anthropology of Economy. Community, Market, and Culture",2001,F2,book,Gudeman Stephen,,0.667,1,0,False
+zafirovski2001exchange,"Exchange, Action and Social Structure",2001,F2,book,Zaﬁrovski Milan,,0.667,1,0,False
+sahlins2004stone,Stone Age economics,2004,F2,book,Sahlins Marshall,,0.667,1,0,False
+gudeman1998economic,Economic anthropology,1998,F2,book,Gudeman Stephen,,0.667,1,0,False
+brumfiel1987specialization,"Specialization, Exchange, and complex Societies: An Introduction",1987,F2,incollection,Brumfiel Elizabeth M.,,0.75,1,0,False
+johnson2000evolution,The Evolution of Human Societies : From Foraging Group to Agrarian State,2000,F2,book,Johnson Allen W.,,0.667,1,0,False
+ensminger2002theory,Theory in Economic Anthropology,2002,F2,book,Ensminger Jean,,0.667,1,0,False
+fenger1992nordisk,En nordisk retskreds?,1992,F2,incollection,Fenger Ole,,0.75,1,0,False
+hastrup1992oldnordisk,Den oldnordisk verden,1992,F2,incollection,Hastrup Kirsten,,0.75,1,0,False
+rau1955quellen,"Quellen zur karolingischen Reichsgeschichte, erster Teil",1955,F2,book,Rau Reinhold,,0.778,2,0,False
+schultze2005frage,Zur Frage der Entwiklung des zentralen Siedlungskernes von Haithabu,2005,F2,incollection,Schultze Joachim,,0.75,2,0,False
+willroth1987fruhmittelalterliche,"Eine frühmittelalterliche Siedlung bei Gammelby, Kreis Rendsburg-Eckernförde",1987,F2,article,Willroth Karl-Heinz,,0.833,1,0,False
+dobat2004neufund,Die Neufund eines Wikingerzeitlichen Krummsielbeschlagfragments aus dem Landesteil Schleswig,2004,F2,article,Dobat Andres S. Minos,,0.833,1,0,False
+andersen1985vandt,Vandt sig hele Danmark,1985,F2,article,Andersen H. Hellmuth,,0.833,1,0,False
+ulmschneider2003introduction,Introduction: Early Medieval Markets and ‘Productive’ Sites,2003,F2,incollection,Ulmschneider Katharina,,0.75,1,0,False
+polanyi1968primitive,"Primitive, Archaic and Modern Economies. Essays of Karl Polanyi",1968,F2,book,Polanyi Karl,,0.667,2,0,False
+hardh1978trade,Trade and money in Scandinavia in the Viking Age,1978,F2,article,Hårdh Birgitta,,0.833,1,0,False
+hodges1999dark,Dark Age Economics Revisited,1999,F2,incollection,Hodges Richard,,0.75,1,0,False
+grierson1959commerce,Commerce in the Dark Ages: a critique of the evidence,1959,F2,article,Grierson Philip,,0.833,3,0,False
+gullbekk2005natural,Natural and Money Economy in Medieval Norway,2005,F2,article,Gullbekk Svein Harald,,0.917,3,0,False
+skre2000kaupang,Kaupang – et handelssted? om handel og annen vareutveksling i vikingtid,2000,F2,article,Skre Dagﬁnn,,0.833,2,0,False
+porlaksson1992social,Social ideals and the concept of proﬁt in thirteenth century iceland,1992,F2,incollection,Porláksson Helgi,,0.75,2,0,False
+meulengrachtsorensen1992sprogene,Sprogene i Norden,1992,F2,incollection,Meulengracht Sørensen Preben,,0.75,1,0,False
 anderlini1992some,"Some Notes on the Economics of Barter, Money and Credit",1992,F2,incollection,Anderlini L.,,0.917,1,0,False
 bloch1967natural,Natural Economy or money Economy? A False Dilemma,1967,F2,book,Bloch M.,,0.889,1,0,False
 boyes1921mal,Mål og vekt i forhistorisk tid i Norge,1921,F2,incollection,Boyes W.,,0.833,2,0,False
 carrier2005kjope,"Kjøpe, selge, bytte, gi. Vareutveksling og byuppkomst i Norge ca Soo-noo: en modell",2005,F2,incollection,Carrier J.,,0.917,1,0,False
-grierson1959commerce,Commerce in the Dark Ages: a critique of the evidence,1959,F2,article,Grierson P.,,0.833,2,0,False
 grierson1967volume,The Volume of Anglo-Saxon Coinage,1967,F2,article,Grierson P.,,0.833,1,0,False
 gulibekk2002medieval,Medieval Law and Money in Norway,2002,F2,incollection,Gulibekk S.,,0.833,1,0,False
-gulibekk2005natural,Natural and Money Economy in Medieval Norway,2005,F2,article,Gulibekk S.,,0.917,2,0,False
 gulibekk2009pengevesenets,"Pengevesenets fremvekst og fall i Norge i middelalderen, Museum Tusculanums Forlag",2009,F2,book,Gulibekk,,0.667,1,0,False
 jevons1876commodity,Commodity Theories of the Acceptablility of Money,1876,F2,article,Jevons W.,,0.833,1,0,False
 lunden1999money,Money Economy in Medieval Norway,1999,F2,article,Lunden K.,,0.833,2,0,False
@@ -16011,8 +16042,7 @@ radford1946economic,The Economic Organization ofa Prisoner of War Camp,1946,F2,a
 seip1957dealing,Dealing with Silver. Economic Agency in South-Western Scandinavia AD 6oo-iooo,1957,F2,incollection,Seip D. A.,,0.833,1,0,False
 skre1968markets,"Markets, towns and currencies in Scandinavia c. AD 200-1000",1968,F2,incollection,Skre D.,,0.917,1,0,False
 steinnes1929gamal,Gamal myntrekning endå ein gong,1929,F2,article,Steinnes A.,,0.833,1,0,False
-steinnes1936ma,"Ma ˚l, vekt og verderekning i noreg i millomalderen og ei tid etter",1936,F2,book,Steinnes A.,,0.667,2,0,False
-pormksson1992social,Social Ideals and the Concept of Profit in Thirteenth Century Iceland,1992,F2,incollection,Pormksson H.,,0.917,2,0,False
+pormksson1992social,Social Ideals and the Concept of Profit in Thirteenth Century Iceland,1992,F2,incollection,Pormksson H.,,0.917,1,0,False
 christophersen1989handbook,A Handbook of Economic Anthropology,1989,F2,book,Christophersen Å.,,0.667,1,0,False
 boyes2008econornies,Econornies,2008,F2,book,Boyes W.,,0.667,1,0,False
 einzig1966primitive,"Primitive Money in its Ethnological, Historical and Economic Aspects",1966,F2,book,Einzig P.,,0.667,1,0,False
@@ -16040,31 +16070,11 @@ thorvildsen1951tylvt,En tylvt økser fra vikingetiden,1951,F2,article,Thorvildse
 duwel1987handel,Handel und Verkehr der Wikingerzeit nach dem Zeugnis der Runeninschriften,1987,F2,book,Düwel K.,,0.667,2,0,False
 moreland2000concepts,Concepts of the Early Medieval Economy,2000,F2,incollection,Moreland J.,,0.75,1,0,False
 moreland2010archaeology,"Archaeology, Theory and the Middle Ages. Understanding the Early Medieval Past",2010,F2,book,Moreland J.,,0.667,1,0,False
-skre2000kaupang,Kaupang – et handelssted?,2000,F2,article,Skre D.,,0.833,1,0,False
 jouttijarvi2006bly,Bly fra Kaupang. Analyse af Pb-isotoper,2006,F2,misc,Jouttijärvi A.,,0.75,1,0,False
 lebecq1998friesenhandel,Friesenhandel,1998,F2,article,Lebecq S.,,0.833,1,0,False
 butt2002daily,Daily life in the age of Charlemagne,2002,F2,book,Butt J.J.,,0.667,1,0,False
-bakka1978two,Two Aurar of Gold: Contributions to the Weight History of the Migration Period,1978,F2,article,Bakka E.,,0.833,2,0,False
-bourdieu1921ertog,"Ertog og øre: den gamle norske vegt, Dybwad, Kristiania Callmer, J, 1995 'Hantverksproduktion, samha ¨llsfo ¨ra ¨ndringar och bebyggelse. Iakttagelser fra ˚n o ¨stra Sydskandinavien ca. 600-1100 e.Kr",1921,F2,incollection,Bourdieu P. ;.,,0.917,1,0,False
-davis1992aeldste,Det aeldste Ribe: Udgravninger pa ˚nordsiden af Ribe A ˚1984-2000,1992,F2,article,Davis J.,,0.833,1,0,False
-granovetter1985economic,Economic Action and Social Structure: The Problem of Embeddedness,1985,F2,article,Granovetter M.,,0.833,2,0,False
-gudeman1986economics,"Economics as Culture: Models and Metaphors of Livelihood, Routledge & Kegan Paul",1986,F2,book,Gudeman S.,,0.667,1,0,False
-gudeman2001anthropology,"The Anthropology of Economy: Community, Market, and Culture",2001,F2,book,Gudeman S.,,0.667,1,0,False
-herschend1980myntat,Myntat och omyntat guld. tva˚ studier i o¨la¨ndska guldfynd,1980,F2,incollection,Herschend F.,,0.75,2,0,False
-hirsch1987dirty,Dirty Hands'' Versus ''clean Models'': Is Sociology in Danger of Being Seduced by Economics?,1987,F2,article,Hirsch P.,,0.833,1,0,False
-lie1991embedding,Embedding Polanyi's market society,1991,F2,article,Lie J.,,0.833,2,0,False
-lie1992concept,The Concept of Mode of Exchange,1992,F2,article,Lie J.,,0.833,1,0,False
-lie1997sociology,Sociology of markets,1997,F2,article,Lie J.,,0.833,1,0,False
-lunden1972note,"A Note on Sceattas as a Measure of International Trade, and on the Earliest Danish Coinage",1972,F2,incollection,Lunden K. ;.,,0.917,1,0,False
-munksgaard1978justerede,Justerede ringe af aedelmetal fra germansk jernalder og vikingetid,1978,F2,article,Munksgaard E.,,0.833,2,0,False
-wilk1996economies,Economies and Cultures: Foundations of Economic Anthropology,1996,F2,book,Wilk R.,,0.778,1,0,False
-zafirovski2001exchange,"Exchange, Action and Social Structure",2001,F2,book,Zafirovski M.,,0.778,1,0,False
-bohannan1962markets,Markets in Africa,1962,F2,book,Bohannan P.,,0.667,1,0,False
-davis1992exchange,Exchange,1992,F2,book,Davis J.,,0.667,1,0,False
-lunden1972okonomi,Økonomi og samfunn. synspunkt pa ˚økonomisk historie,1972,F2,book,Lunden K.,,0.667,1,0,False
-munksgaard1980justerede,Justerede ringe af ædelmetal fra germansk jernalder og vikingetid,1980,F2,article,Munksgaard E.,,0.833,2,0,False
-thorlaksson1992social,Social ideals and the concept of proﬁt in thirteenth century iceland,1992,F2,incollection,Þorla´ksson H.,,0.75,1,0,False
 axboe1991guld,Guld og guder i folkevandringstiden. brakteaterne som kilde til politisk/religiøse forhold,1991,F2,book,Axboe M.,,0.667,2,0,False
+bakka1978two,Two Aurar of gold: contributions to the weight history of the Migration Period,1978,F2,article,Bakka E.,,0.833,1,0,False
 bakka1981set,"A set of weights from late Roman and early Migration times found at Bråten in Ringerike, eastern Norway",1981,F2,article,Bakka E.,,0.833,1,0,False
 brink2013creation,The Creation of a Scandinavian Provincial Law: How Was It Done?,2013,F2,article,Brink S.,,0.833,1,0,False
 bursche2002roman,Roman Coins in Scandinavia: Some Remarks From the Continental Perspective,2002,F2,incollection,Bursche A.,,0.833,1,0,False
@@ -16081,6 +16091,7 @@ graeber2011debt,"Debt: The First 5,000 Years",2011,F2,book,Graeber D.,,0.778,1,0
 guest2008roman,Roman Gold and Hun Kings: The Use and Hoarding of Solidi in the Late Fourth and Fifth Centuries,2008,F2,incollection,Guest P.,,0.917,1,0,False
 frostatingslova1994frostatingslova,Frostatingslova,1994,F2,misc,Frostatingslova,,0.75,3,0,False
 hedeager1988pengeokonomi,Pengeøkonomi og prestisjeøkonomi i romersk jernalder,1988,F2,incollection,Hedeager L.,,0.917,1,0,False
+herschend1980myntat,Myntat och omyntat guld: två studier i öländska guldfynd,1980,F2,book,Herschend F.,,0.778,1,0,False
 herschend1987metrological,Metrological problems,1987,F2,article,Herschend F.,,0.833,1,0,False
 herschend1991case,A case-study in metrology: the Szikáncs Hoard,1991,F2,book,Herschend F.,,0.667,1,0,False
 humphrey1985barter,Barter and Economic Disintegration,1985,F2,article,Humphrey C.,,0.833,1,0,False
@@ -16095,10 +16106,10 @@ leeper1933germans,"Germans, Avars and Slavs",1933,F2,article,Leeper A.,,0.833,1,
 meikle1994aristotle,Aristotle on money,1994,F2,article,Meikle S.,,0.833,1,0,False
 munch1956folkevandringstidens,Folkevandringstidens gullskatter i Norge,1956,F2,article,Munch J.,,0.833,1,0,False
 munksgaard1956late,"Late-Antique scrap silver found in Denmark: the Hardenberg, Høstentorp and Simmersted hoards",1956,F2,article,Munksgaard E.,,0.833,1,0,False
+munksgaard1978justerede,Justerede ringe af aedelmetal fra germansk jernalder og vikingetid,1978,F2,article,Munksgaard E.,,0.833,1,0,False
 naismith2012kings,"Kings, Crisis and Coinage Reforms in the Mid-Eighth Century",2012,F2,article,Naismith R.,,0.833,1,0,False
 painter2013hacksilber,Hacksilber: A Means of Exchange?,2013,F2,book,Painter K.,,0.667,1,0,False
 pare2013weighing,"Weighing, Commodification, and Money",2013,F2,incollection,Pare C.,,0.917,1,0,False
-polanyi1944greattransformationpolitical,The Great Transformation: The Political and Economic Origins of Our Time,1944,F2,book,Polanyi K.,,0.889,1,0,False
 rau2013where,Where did the late empire end? Hacksilber and coins in Continental and northern Barbaricum c ad 340-500,2013,F2,book,Rau A.,,0.667,1,0,False
 rolfsen1980pottemakerverksted,Et pottemakerverksted fra romertiden,1980,F2,article,Rolfsen P.,,0.833,1,0,False
 rovelli2012jernproduksjon,Jernproduksjon i norge i romertid; en marginal eller sentral ressurs?,2012,F2,incollection,Rovelli A.,,0.833,1,0,False
@@ -16115,6 +16126,7 @@ zelizer1994social,The Social Meaning of Money,1994,F2,misc,Zelizer V. A.,,0.75,1
 zimmermann2003ring,Ring und ringschmuck: Literarische quellen,2003,F2,incollection,Zimmermann C.,,0.917,1,0,False
 wray2004credit,Credit and State Theories of Money: The Contributions of A. Mitchell Innes,2004,F2,misc,Wray,,0.75,1,0,False
 brogger1936,,1936,F2,misc,Brøgger,,0.5,1,0,False
+munksgaard1980justerede,Justerede ringe af ædelmetal fra germansk jernalder og vikingetid,1980,F2,misc,Munksgaard Elisabeth,,0.75,1,0,False
 hunter2013late,Late Roman Silver: The Traprain Treasure in Context,2013,F2,book,Hunter F.,,0.667,1,0,False
 lind1988romerska,Romerska denarer funna i Sverige,1988,F2,book,Lind L.,,0.667,1,0,False
 miller2006eye,Eye for an Eye,2006,F2,book,Miller W. I.,,0.667,1,0,False
@@ -16135,18 +16147,16 @@ lie1988mindets,"Mindets Tomt'-'Søndre felt': Animal Bones, Moss-, Plant-, Insec
 mikkelsen2006arkaeobotaniske,Arkaeobotaniske undersøgelser af korn fra ASR 926 Ribelund I og ASR 1357 Giørtzvej,2006,F2,article,Mikkelsen Per,,0.917,1,0,False
 ostmo2011stadier,Stadier i de sjøverts forbindelser over skagerak i oldtiden,2011,F2,incollection,Østmo Einar,,0.917,1,0,False
 pilo1990early,Early soapstone vessels in Norway from the Late Bronze Age to the Early Roman Iron Age,1990,F2,article,Pilø Lars,,0.833,1,0,False
+polanyi1944greattransformationfarrar,The Great Transformation. Farrar and Rinehart,1944,F2,book,Polanyi Karl,,0.778,1,0,False
 rundberget2009iron,Iron production in østerdalen in medieval times: a consequence of regional technological change?,2009,F2,incollection,Rundberget Bernt,,0.833,2,0,False
 skjolsvold1961dagfinn,"Dagfinn 2007: Towns and Markets, Kings and Central Places in South-Western Scandinavia C. Ad 800-950",1961,F2,incollection,Skjølsvold Arne,,0.917,1,0,False
 swedberg2014theuws,"Theuws, Frans 2012: A world of connections and peasant agency",2014,F2,incollection,Swedberg Richard,,0.917,1,0,False
 wiberg1977kammer,Kammer,1977,F2,incollection,Wiberg Christina,,0.833,1,0,False
 hardh2002north,"North-European trading centres and the early medieval craftsman: craftsmen at Åhus, north-eastern Scania, Sweden ca. ad 750-850+",2002,F2,incollection,Hårdh Birgitta,,0.75,1,0,False
-dobat2007fifth,The fifth day. Ohthere's route through the Schlei fjord,2007,F2,incollection,Dobat Andres S. Minos,,0.75,2,0,False
 faerden1990metallgjenstander,Metallgjenstander,1990,F2,incollection,Faerden Gerd,,0.75,1,0,False
 faerden1990smijern,Smijern fra gamlebyen – en analyse av spikermaterialet,1990,F2,incollection,Faerden Gerd,,0.75,1,0,False
-polanyi1968primitive,"Primitive, Archaic and Modern Economies: Essays of Karl Polanyi",1968,F2,book,Polanyi Karl,,0.667,1,0,False
 resi2011amber,Amber and jet,2011,F2,incollection,Resi Heid Gjøstein,,0.75,1,0,False
 robinson2006arkaeobotaniske,"Arkaeobotaniske analyser af prøver fra markedspladsen i Ribe, ASR 9 Posthuset",2006,F2,incollection,Robinson David,,0.833,2,0,False
-skre2015post,Post-substantivist production and trade: specialized sites for trade and craft production in scandinavia c. 600-1000 ad,2015,F2,incollection,Skre Dagfinn,,0.75,1,0,False
 swedberg2014art,The Art of Social Theory,2014,F2,book,Swedberg Richard,,0.667,1,0,False
 ambrosiani1994urbanization,"Urbanization in scandinavia and the baltic region c. ad 700–1000: trading places, centres and early urban sites",1994,F2,incollection,Ambrosiani Björn,,0.75,1,0,False
 resi1995hantverksproduktion,"Hantverksproduktion, samhällsförändringar och bebyggelse. iakttagelser från östra sydskandinavien ca. 600–1100 e.kr.",1995,F2,incollection,Resi Heid Gjøstein,,0.75,1,0,False
@@ -16188,7 +16198,6 @@ osborn2007legends,"Legends of Lejre, Home of Kings",2007,F2,incollection,Osborn 
 ostmo2018avaldsnes,Avaldsnes. A Sea Kings' Manor in First-Millennium Western Scandinavia,2018,F2,article,Østmo Mari,,0.833,1,0,False
 pilo1993jernalderens,Jernalderens bosetningshistorie på hedemarken. noen hypoteser i forbindelse med åker-prosjektets forskningsresultater,1993,F2,book,Pilø Lars,,0.778,1,0,False
 pohl2009regnum,Regnum und gens,2009,F2,incollection,Pohl Walter,,0.917,1,0,False
-rau1955quellen,"Quellen zur karolingischen Reichsgeschichte, 1",1955,F2,book,Rau Reinhold,,0.778,1,0,False
 reichert1987lexikon,"Lexikon der altgermanischen Namen. Schriftenreihe der Kommission für Altgermanistik, 1. Verlag der Österreichischen Akademie der Wissenschaften",1987,F2,book,Reichert Hermann,,0.667,1,0,False
 reichert1990lexikon,Lexikon der altgermanischen Namen,1990,F2,incollection,Reichert Hermann,,0.667,1,0,False
 rix2015barbarian,"The Barbarian North in Medieval Imagination. Ethnicity, Legend, and Literature. Routledge studies in medieval religion and culture",2015,F2,book,Rix Robert,,0.889,1,0,False
@@ -16505,7 +16514,6 @@ eriksen1993sma,"Sma steder, store sp0rsmal. jnnf 0ring i sosialantropolog i",199
 fjellstriim1962lapskt,Lapskt silver. Studier over en foremalsgrupp och dess stiillning inom lapskt kulturliv. I. Textdel. Skrifter utgivna genom Landsmals-och fo lkminnesarkivet i Uppsala Ser,1962,F2,book,Fjellstriim Phebe,,0.667,1,0,False
 gjessing1927finsk,Finsk-ugriske vikingetidssmykker i Norge. Universitetets Oldsaksamlings Arbok,1927,F2,book,Gjessing Gutorm,,0.667,1,0,False
 ell1990viking,Viking treasure from the North West: the Cuerdale hoard in its context. Selected papers from The Vikings of the Irish Sea Conference,1990,F2,book,Ell Graham-Campb,,0.889,1,0,False
-gullbekk2003pengevesenets,Pengevesenets fremvekst og fall i norge i middelalderen,2003,F2,book,Gullbekk Svein,,0.778,1,0,False
 hardh1976wikingerzeitlichdepotfundesiidschwedentafeln,"Wikingerzeitlich e Depotfunde aus Siidschweden. Tafeln. Ac/a Archaeologica Lundensia, series in 4° minore 9",1976,F2,book,Hardh Birgitta,,0.667,1,0,False
 jasinski1998th,Th e European Arctic Archangel Region: Research Problems and Sources I,1998,F2,book,Jasinski Marek E,,0.778,1,0,False
 kivikoski1964finlandsforhistoriahelsingfors,Finlands forhistoria. Helsingfors,1964,F2,book,Kivikoski Ella,,0.667,1,0,False
@@ -16749,7 +16757,7 @@ stene2014randen,I randen av taigaen: bosetning og ressursutnyttelse i jernalder 
 stene2014rapport,"Rapport: arkeologisk utgravning. Grav fra vikingtid. Grimsdalen statsallmenning, 86/1, Dovre kommune, Oppland",2014,F2,misc,Stene Kathrine,,0.75,1,0,False
 stene2011arkeologiske,Arkeologiske undersøkelser,2011,F2,incollection,Stene Kathrine,,0.75,1,0,False
 evenstad1960afhandling,"Afhandling om jern=Malm som findes i Myrer og Moradser i Norge og Omgangsmaaden med at forvandle den til jern og Staal, af Ole Evenstad, lensmand og Bonde af Aamods Præstegield i Østerdalen i Norge. Et Priisskrift som vandt det Kongelige Landhuusholdnings=Selskabs 2den Guldmedaille, i Aaret 1782",1960,F2,book,Evenstad Ole,,0.667,1,0,False
-a2007ohtherevoyageslatecenturyaccountvoyagesalongcoastsnorwaydenmarkitsculturalcontextmaritime,Ohthere's Voyages. A Late 9th Century Account of Voyages along the Coasts of Norway and Denmark and Its Cultural Context. Maritime Culture of the North 1. Viking Ship Museum,2007,F2,book,,,0.556,1,0,False
+a2007ohthere,Ohthere's Voyages. A Late 9th Century Account of Voyages along the Coasts of Norway and Denmark and Its Cultural Context. Maritime Culture of the North 1. Viking Ship Museum,2007,F2,book,,,0.556,1,0,False
 barrett1994fragments,"Fragments from Antiquity. An Archaeology of Social Life in Britain, 2900-1200 B.C.",1994,F2,book,Barrett J.,,0.778,1,0,False
 binford1972archaeological,An Archaeological Perspective,1972,F2,book,Binford L.,,0.889,1,0,False
 brogger1950vikinge,Vikinge-skipene. deres forgjengere og etterfølgere,1950,F2,book,Brøgger A. W.,,0.889,1,0,False
@@ -18627,6 +18635,7 @@ scrimshaw1968,,1968,F2,misc,Scrimshaw,,0.5,1,0,False
 vanginneken1974,,1974,F2,misc,van Ginneken,,0.5,1,0,False
 gejvall1952,,1952,F2,misc,Gejvall,,0.5,1,0,False
 kristjansdottir2005,,2005,F2,misc,kristjánsdóttir,,0.5,1,0,False
+kleingirtner2007,,2007,F2,misc,Kleingirtner,,0.5,1,0,False
 baudou1964,,1964,F2,misc,Baudou,,0.5,1,0,False
 bengtsson1954,,1954,F2,misc,Bengtsson,,0.5,1,0,False
 gregson1997,,1997,F2,misc,Gregson,,0.5,1,0,False
@@ -18869,9 +18878,12 @@ hornfuglesang1987,,1987,F2,misc,Horn Fuglesang,,0.5,1,0,False
 hoilundpedersen1999,,1999,F2,misc,Høilund Pedersen,,0.5,1,0,False
 harary1991,,1991,F2,misc,Harary,,0.5,1,0,False
 thomas2002,,2002,F2,misc,Thomas,,0.5,1,0,False
+green1999,,1999,F2,misc,Green,,0.5,1,0,False
+norseng2000,,2000,F2,misc,Norseng,,0.5,1,0,False
+ricoeur1994,,1994,F2,misc,Ricoeur,,0.5,1,0,False
+meier1998,,1998,F2,misc,Meier,,0.5,1,0,False
 melitz1974,,1974,F2,misc,Melitz,,0.5,1,0,False
 bioch1967,,1967,F2,misc,Bioch,,0.5,1,0,False
-porlaksson1992,,1992,F2,misc,Porlåksson,,0.5,1,0,False
 cherry1986,,1986,F2,misc,Cherry,,0.5,1,0,False
 hermand2005,,2005,F2,misc,Hermand,,0.5,1,0,False
 resi1987,,1987,F2,misc,Resi,,0.5,1,0,False
