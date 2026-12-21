@@ -1069,7 +1069,7 @@ knitr::kable(category_table("annotated", "source", group_data, "Group"))
 
 ## Groups of clusters and the seed paper's sections
 
-The seed paper reviews the field in ten thematic sections, and the F1 corpus is its reference list. This section asks how far the groups of clusters from Part 2 follow those sections. Each F1 paper that the seed cites in the text of a thematic section is assigned to every section that cites it, and to the group of its own cluster. In-text citations are read from the seed paper's text: each author and year in a citation is matched to an entry in the seed's two reference lists, and each entry to an F1 paper by its year, the first words of its title and its first author's family name. Agreement between groups and sections is the normalised mutual information between the two, over the F1 papers that the seed cites in exactly one section. It runs from 0, for no more agreement than independent labels, to 1, for groups that coincide with sections. A permutation test shuffles the papers' groups 1,000 times and recomputes it, so the result can be read against agreement by chance.
+The seed paper reviews the field in ten thematic sections, and the F1 corpus is its reference list. This section asks how far the groups of clusters from Part 2 follow those sections. Each F1 paper that the seed cites in the text of a thematic section is assigned to every section that cites it, and to the group of its own cluster. In-text citations are read from the seed paper's text: each author and year in a citation is matched to an entry in the seed's two reference lists, and each entry to an F1 paper by its year, the first words of its title and its first author's family name. Agreement between groups and sections is the normalised mutual information between the two, over every F1 paper that the thematic sections cite, a paper cited in several sections counting once for each. It runs from 0, for no more agreement than independent labels, to 1, for groups that coincide with sections. A permutation test shuffles the groups among the papers 1,000 times, each paper keeping one group across its sections, and recomputes it, so the result can be read against agreement by chance.
 
 ```{r}
 #| label: seed-section-functions
@@ -1194,18 +1194,25 @@ seed_nmi <- function(a, b) {
   if (ha == 0 || hb == 0) 0 else mi / sqrt(ha * hb)
 }
 
+# A paper cited in several sections counts once for each section, each time
+# with its own group. The permutation shuffles groups among papers, so a
+# paper keeps one group across all its sections.
 seed_agreement <- function(key, column = group_columns[[key]]) {
-  d <- seed_group_data(key, column) |> group_by(citekey) |> filter(n() == 1) |> ungroup()
+  d <- seed_group_data(key, column)
   real <- seed_nmi(d$group, d$section)
+  papers <- distinct(d, citekey, group)
   set.seed(1)
-  null <- replicate(seed_reps, seed_nmi(sample(d$group), d$section))
-  list(papers = nrow(d), nmi = real, null_mean = mean(null), null_q95 = unname(quantile(null, 0.95)),
-       p = (1 + sum(null >= real)) / (1 + seed_reps))
+  null <- replicate(seed_reps, {
+    g <- setNames(sample(papers$group), papers$citekey)
+    seed_nmi(g[d$citekey], d$section)
+  })
+  list(papers = nrow(papers), pairs = nrow(d), nmi = real, null_mean = mean(null),
+       null_q95 = unname(quantile(null, 0.95)), p = (1 + sum(null >= real)) / (1 + seed_reps))
 }
 
 seed_agreement_note <- function(key) {
   a <- seed_agreement(key)
-  paste0("Over the ", a$papers, " F1 papers cited in one section, groups and sections share a normalised mutual information of ",
+  paste0("Over the ", a$papers, " F1 papers cited in the thematic sections, counted once for each section that cites them (", a$pairs, " in all), groups and sections share a normalised mutual information of ",
          round(a$nmi, 2), ", against ", round(a$null_mean, 2), " on average with the groups shuffled, whose 95th percentile is ",
          round(a$null_q95, 2), " (p ", { p <- format.pval(a$p, digits = 2, eps = 1 / seed_reps); if (startsWith(p, "<")) sub("<", "< ", p) else paste("=", p) }, ").",
          seed_alone_note(key, a))
