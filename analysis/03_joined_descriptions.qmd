@@ -1104,21 +1104,33 @@ seed_section_names <- c(
 # The entries of the seed's two reference lists: family name of the first
 # author, year with its letter, and the normalised text after the year.
 seed_references <- if (seed_available) local({
-  start <- "(*UTF8)^\\p{Lu}[^,()]{1,45}[,.] (?:\\p{Lu}\\.|\\p{Lu}\\p{Ll}+\\.?)"
-  year <- "\\((\\d{4}[a-z]?)\\.?\\)|\\(eds?\\.\\) \\((\\d{4}[a-z]?)\\)"
+  start <- "(*UTF8)^(?:(?:von|van|de|af) )?\\p{Lu}[^,()]{1,45}?(?:[,.]|(?= \\p{Lu}\\. )) (?:\\p{Lu}\\.|\\p{Lu}\\p{Ll}+\\.?)"
+  # The year in brackets, after "(eds.)", or, in a few entries, bare after the
+  # initials ("Roslund, M. 2015.").
+  year <- "\\((\\d{4}[a-z]?)\\.?\\)|\\(eds?\\.\\) \\((\\d{4}[a-z]?)\\)|^[^()]{0,60}?\\p{Lu}\\. (\\d{4}[a-z]?)\\. "
   from <- match("References Cited", seed_lines)
   lines <- seed_lines[(from + 1):length(seed_lines)]
   lines <- lines[lines != "" & !grepl("^\\d+$|Journal of Archaeological Research|^Bibliography of Recent Literature$", lines)]
+  # The PDF text sometimes runs the next entry on in the same line, after the
+  # previous entry's final full stop. Such entries start on a line of their own.
+  lines <- unlist(strsplit(lines, "(?<=[.)] )(?=(?:(?:von|van|de|af) )?\\p{Lu}\\p{Ll}[^,()]{0,44},? (?:\\p{Lu}\\.[ -]?){1,3}(?:, |,? and | \\(|\\.? \\())", perl = TRUE))
   nxt <- c(substr(lines[-1], 1, 40), "")
+  # A long author list can push the year two lines down, the first line ending
+  # on an initial ("T.") or a hyphenated name ("Richard-").
+  nxt2 <- c(paste(lines[-1], c(substr(lines[-(1:2)], 1, 40), "")), "")
+  author_line <- grepl("^(?:[^()]*?, (?:\\p{Lu}\\.[ -]?)+,? )+(?:and )?[^()]*$", lines, perl = TRUE)
   is_start <- grepl(start, lines, perl = TRUE) &
-    (grepl(year, lines, perl = TRUE) | (grepl("(,|al\\.)$", lines) & grepl(year, nxt, perl = TRUE)))
+    (grepl(year, lines, perl = TRUE) | (grepl("(,|al\\.)$", lines) & grepl(year, nxt, perl = TRUE)) |
+     (author_line & grepl("(\\p{Lu}\\.|-)$", lines, perl = TRUE) & grepl(year, nxt2, perl = TRUE)))
   entries <- tapply(lines, cumsum(is_start), paste, collapse = " ")[-1]
   m <- regmatches(entries, regexec(year, entries, perl = TRUE))
   tibble(entry = unname(entries),
-         year = map_chr(m, function(x) if (length(x) == 0) NA_character_ else if (x[2] != "") x[2] else x[3]),
-         family = seed_norm(sub("[,.].*$", "", entries))) |>
+         year = map_chr(m, function(x) if (length(x) == 0) NA_character_ else x[-1][x[-1] != ""][1]),
+         family = seed_norm(sub("(?:[,.]| \\p{Lu}\\. ).*$", "", entries, perl = TRUE))) |>
+    # Words broken across lines ("cul- tural") are joined again.
+    mutate(entry = gsub("(\\p{Ll})- (\\p{Ll})", "\\1\\2", entry, perl = TRUE)) |>
     filter(!is.na(year)) |>
-    mutate(rest = seed_norm(map2_chr(entry, year, function(e, y) sub(paste0("^.*?", y, "\\.?\\)"), "", e))))
+    mutate(rest = seed_norm(map2_chr(entry, year, function(e, y) sub(paste0("^.*?", y, "\\.?\\)?\\.?"), "", e))))
 })
 
 # Each F1 paper's seed reference: same year and at least 80% of the first six
@@ -1129,19 +1141,30 @@ seed_f1_keys <- if (seed_available) local({
   f1 <- read_csv(here("data", "references.csv"), show_col_types = FALSE) |>
     transmute(citekey, year = substr(as.character(year), 1, 4), title = seed_norm(title),
               family = seed_norm(sub(",.*$", "", authors)))
-  refs <- seed_references |> mutate(words = map(strsplit(rest, " "), head, 40))
+  refs <- seed_references |> mutate(words = map(strsplit(rest, " "), head, 40),
+                                     title = seed_norm(sub("[.?!] .*$", "", map2_chr(entry, year, function(e, y) sub(paste0("^.*?", y, "\\.?\\)?\\.? "), "", e)))))
   score <- function(t, words) { w <- head(strsplit(t, " ")[[1]], 6); mean(w %in% words) }
+  # An entry can carry a short title ("Viking phenomena") that begins the full
+  # title of the F1 paper; such an entry matches outright.
+  short <- function(t, title) nchar(title) > 0 & startsWith(t, paste0(title, " ")) & lengths(strsplit(title, " ")) >= 2
+  # Two-part family names ("Domeij Lundborg", "Kastholm Hansen") match either part.
+  same_family <- function(a, b) a == b | map_lgl(strsplit(a, " "), ~ b %in% .x) | map_lgl(a, ~ .x %in% strsplit(b, " ")[[1]])
   map_dfr(seq_len(nrow(f1)), function(i) {
     p <- f1[i, ]
     cand <- refs |> filter(substr(year, 1, 4) == p$year) |>
-      mutate(s = map_dbl(words, ~ score(p$title, .x)) + 0.3 * (family == p$family))
+      mutate(s = pmax(map_dbl(words, ~ score(p$title, .x)), short(p$title, title)) + 0.3 * same_family(family, p$family))
     if (nrow(cand) == 0 || max(cand$s) < 0.8) {
-      cand <- refs |> filter(family == p$family) |> mutate(s = map_dbl(words, ~ score(p$title, .x)) + 0.3)
+      cand <- refs |> filter(same_family(family, p$family)) |> mutate(s = map_dbl(words, ~ score(p$title, .x)) + 0.3)
       cand <- cand |> filter(s >= 1.29)
     }
     if (nrow(cand) == 0 || max(cand$s) < 0.8) return(NULL)
     best <- cand[which.max(cand$s), ]
-    tibble(citekey = p$citekey, family = best$family, year = best$year)
+    # The first author's first initial, and whether the entry has one author,
+    # tell apart two works by the same family name in the same year.
+    head_part <- sub("\\(\\d{4}.*$", "", best$entry)
+    tibble(citekey = p$citekey, family = as.vector(best$family), year = best$year,
+           initial = sub("^[^,]+,? (\\p{Lu}).*$", "\\1", head_part, perl = TRUE),
+           solo = !grepl(" and |et al", head_part))
   })
 })
 
@@ -1149,29 +1172,51 @@ seed_f1_keys <- if (seed_available) local({
 # narrative citations.
 seed_sections <- if (seed_available) local({
   at <- match(c(seed_section_names, "Discussion"), seed_lines)
-  name <- "(?:\\p{Lu}\\. )?(\\p{Lu}[\\p{L}\\x{2019}'\\-]+(?: (?:de|van|von|af) ?\\p{Lu}[\\p{L}\\-]+)?)"
-  second <- "(?: and (?:\\p{Lu}\\. )?\\p{Lu}[\\p{L}\\x{2019}'\\-]+| et al\\.)?"
-  years <- "((?:\\d{4}[a-z]?(?:, (?=\\d))?)+)"
+  # A family name may have two parts ("Domeij Lundborg", "Kastholm Hansen"),
+  # and a second author several ("IJssennagger-Van Der Pluijm").
+  name <- "(?:(\\p{Lu})\\. )?((?:von |van |de )?\\p{Lu}[\\p{L}\\x{2019}'\\-]+(?: (?:de|van|von|af) ?\\p{Lu}[\\p{L}\\-]+| \\p{Lu}[\\p{L}\\-]+)?)"
+  second <- "( and (?:\\p{Lu}\\. )?\\p{Lu}[\\p{L}\\x{2019}'\\-]+(?: \\p{Lu}[\\p{L}\\-]+){0,2}| et al\\.)?"
+  # Years, with letters run on after the first ("2009a, b").
+  years <- "((?:\\d{4}[a-z]?(?:, [a-z](?=[,;) ]|$))*(?:, (?=\\d))?)+)"
   item <- paste0("(*UTF8)", name, second, ",? ", years)
   narrative <- paste0("(*UTF8)", name, second, "(?:\\x{2019}s|'s)? \\(", years)
-  keys_for <- function(family, yrs) {
+  # Where two works share a family name and year, a citation's initial
+  # ("A. Pedersen") and its form ("Ashby 2015" or "Ashby et al. 2015") pick one.
+  narrow <- function(k, initial, second) {
+    if (length(k) < 2) return(k)
+    r <- seed_f1_keys[match(k, seed_f1_keys$citekey), ]
+    if (initial != "" && any(r$initial == initial)) r <- r[r$initial == initial, ]
+    keep <- if (second == "") r$solo else !r$solo
+    if (any(keep)) r <- r[keep, ]
+    r$citekey
+  }
+  keys_for <- function(initial, family, second, yrs) {
+    while (grepl("(\\d{4})[a-z], ([a-z])(?![a-z0-9])", yrs, perl = TRUE))
+      yrs <- sub("(\\d{4})([a-z]), ([a-z])(?![a-z0-9])", "\\1\\2, \\1\\3", yrs, perl = TRUE)
     ys <- regmatches(yrs, gregexpr("\\d{4}[a-z]?", yrs))[[1]]
     f <- seed_norm(family)
     unique(unlist(map(ys, function(y) {
       exact <- seed_f1_keys$citekey[seed_f1_keys$family == f & seed_f1_keys$year == y]
-      if (length(exact) > 0 || nchar(y) > 4) exact
-      else seed_f1_keys$citekey[seed_f1_keys$family == f & substr(seed_f1_keys$year, 1, 4) == y]
+      # The text sometimes adds a letter that the reference list lacks
+      # ("H. Williams 2014b" for "Williams, H. (2014)"), so a lettered year
+      # without an exact entry falls back to the year alone.
+      k <- if (length(exact) > 0) exact
+           else seed_f1_keys$citekey[seed_f1_keys$family == f & substr(seed_f1_keys$year, 1, 4) == substr(y, 1, 4)]
+      narrow(k, initial, second)
     })))
   }
   found <- function(text, pattern) {
     m <- regmatches(text, gregexpr(pattern, text, perl = TRUE))[[1]]
     if (length(m) == 0) return(character(0))
     parts <- regmatches(m, regexec(pattern, m, perl = TRUE))
-    unlist(map(parts, function(p) keys_for(p[2], p[3])))
+    unlist(map(parts, function(p) keys_for(p[2], p[3], p[4], p[5])))
   }
   map_dfr(seq_along(seed_section_names), function(i) {
     text <- paste(seed_lines[(at[i] + 1):(at[i + 1] - 1)], collapse = "\n")
     text <- gsub("\\s+", " ", gsub("-\n(?=\\p{Ll})", "", text, perl = TRUE))
+    # Page headers ("13 198 Journal of Archaeological Research (2022) 30:169-229")
+    # break citations that run across a page.
+    text <- gsub("(?:\\d+ )*Journal of Archaeological Research \\(2022\\) 30:169\\S*229 ?(?:\\d+ )*", "", text, perl = TRUE)
     brackets <- regmatches(text, gregexpr("\\(([^()]*\\d{4}[^()]*)\\)", text))[[1]]
     keys <- c(unlist(map(unlist(strsplit(brackets, ";")), found, pattern = item)), found(text, narrative))
     tibble(citekey = unique(keys), section = seed_section_names[i])
