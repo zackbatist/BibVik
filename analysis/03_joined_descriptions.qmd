@@ -1974,3 +1974,91 @@ Only citations from one annotated paper to another have a coding at both ends, s
 #| echo: false
 homophily_table()
 ```
+
+### Citations to papers led by women, by group
+
+```{r}
+#| label: women-cited-functions
+#| echo: false
+# Citations from one annotated paper to another, both with the first author's gender coded,
+# grouped by the group of the citing paper. For each group: the share of these citations that
+# go to papers led by women, with a 95% interval from resampling the group's citing papers, set
+# against the share across all groups. The seed paper's citations are left out in both versions.
+women_cited_data <- function(key) {
+  gcol <- group_columns[[key]]
+  first_gender <- cluster_table_annotated$Authors..Genders..Author.1.
+  woman <- set_names(case_when(first_gender == "Woman" ~ 1, first_gender == "Man" ~ 0),
+                     cluster_table_annotated$name)
+  group <- set_names(node_table[[gcol]], node_table$name)
+  read_csv(here("data", citation_age_edges[[key]]), show_col_types = FALSE) |>
+    filter(source != "lund2021", target != "lund2021", source != target) |>
+    mutate(from = unname(woman[source]), to = unname(woman[target]), group = unname(group[source])) |>
+    filter(!is.na(from), !is.na(to), !is.na(group), group %in% group_data[[key]]$groups$group)
+}
+
+women_cited_comparison <- function(key) {
+  e <- women_cited_data(key)
+  names_lookup <- group_data[[key]]$names
+  overall <- 100 * mean(e$to)
+  e |>
+    group_by(group) |>
+    group_modify(function(g, k) {
+      per <- g |> group_by(source) |> summarise(from = first(from), cites = n(), hits = sum(to), .groups = "drop")
+      n <- nrow(per)
+      w <- with_fixed_seed(1, replicate(selfcat_reps, tabulate(sample.int(n, n, replace = TRUE), nbins = n)))
+      bounds <- quantile(colSums(w * per$hits) / colSums(w * per$cites), c(0.025, 0.975), na.rm = TRUE)
+      tibble(citing = n, women_citing = 100 * mean(per$from), citations = sum(per$cites),
+             share = 100 * sum(per$hits) / sum(per$cites), lower = 100 * bounds[1], upper = 100 * bounds[2])
+    }) |>
+    ungroup() |>
+    mutate(name = paste0(group, ". ", names_lookup[as.character(group)]), overall = overall,
+           differs = lower > overall | upper < overall) |>
+    arrange(desc(share))
+}
+
+women_cited_note <- function(key) {
+  d <- women_cited_comparison(key)
+  above <- d$name[d$differs & d$share > d$overall]
+  below <- d$name[d$differs & d$share < d$overall]
+  paste0("Across all groups, ", round(d$overall[1], 1), "% of the citations between annotated papers with a coded first author go to papers led by women. ",
+         if (length(above) > 0) paste0("Groups whose interval lies above that share: ", paste(above, collapse = "; "), ". ") else "No group's interval lies above that share. ",
+         if (length(below) > 0) paste0("Groups whose interval lies below it: ", paste(below, collapse = "; "), ".") else "No group's interval lies below it.")
+}
+
+women_cited_table <- function(key) {
+  women_cited_comparison(key) |>
+    transmute(Group = name, `Citing papers` = citing, `Citing papers led by women (%)` = round(women_citing, 1),
+              Citations = citations, `Share to papers led by women (%)` = round(share, 1),
+              `95% interval (%)` = paste0(round(lower, 1), " to ", round(upper, 1)),
+              `Differs from all groups` = if_else(differs, "yes", "no")) |>
+    knitr::kable()
+}
+```
+
+For each group, the share of its citations to other annotated papers that go to papers led by women, set against the share across all groups. Only citations with the first author's gender coded at both ends count. Each citing paper in the group is a unit in the resampling that gives the 95% intervals. The share depends in part on how many of the group's own papers are led by women, which the table also shows.
+
+::: {.panel-tabset}
+
+#### Annotated, seed filtered
+
+```{r}
+#| label: tbl-women-cited-seed-filtered
+#| tbl-cap: "Share of citations between annotated papers that go to papers led by women, by group of the citing paper (Annotated, seed filtered)."
+#| echo: false
+if (has_groups("seed_filtered")) women_cited_table("seed_filtered")
+```
+
+`r if (has_groups("seed_filtered")) women_cited_note("seed_filtered") else ""`
+
+#### Annotated
+
+```{r}
+#| label: tbl-women-cited-annotated
+#| tbl-cap: "Share of citations between annotated papers that go to papers led by women, by group of the citing paper (Annotated)."
+#| echo: false
+if (has_groups("annotated")) women_cited_table("annotated")
+```
+
+`r if (has_groups("annotated")) women_cited_note("annotated") else ""`
+
+:::
