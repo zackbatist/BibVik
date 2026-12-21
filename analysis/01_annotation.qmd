@@ -3229,7 +3229,7 @@ tab below says what to do if its column is empty.
 The enrichment baseline here is different from the tabset above, on
 purpose: each cell compares a group's rate against the rate among only
 the papers that resolved to *some* value at that nesting level, not
-against the whole 369-paper F1 corpus. The flat-token tabset above uses
+against the whole F1 corpus. The flat-token tabset above uses
 the whole-corpus rate, since every F1 paper is a fair comparison point
 for a raw region tag. Nesting-level resolution is a narrower subset
 (only papers whose region successfully resolved up to a country, say),
@@ -3274,7 +3274,7 @@ make_nesting_heatmaps <- function(group_col, min_papers = 5) {
 
   # Baseline for enrichment here is the rate among papers that actually
   # have a value for this nesting level (n_nested_papers), not the whole
-  # 369-paper F1 corpus. The whole-corpus rate mixes in papers with no
+  # F1 corpus. The whole-corpus rate mixes in papers with no
   # region tag at all, or a region tag that never resolved to this
   # nesting level, which would understate enrichment for anything
   # genuinely concentrated within the resolved subset. long_df is

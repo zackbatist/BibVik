@@ -3352,7 +3352,7 @@ gn_paper_label <- function(x) {
   paste0(str_trunc(node_attrs$title[i], 60), if_else(nzchar(node_attrs$year[i]), paste0(" (", node_attrs$year[i], ")"), ""))
 }
 
-# The authors of each paper, one row per author. The 369 annotated papers take their
+# The authors of each paper, one row per author. The annotated papers take their
 # authors from data/references.csv, the checked record for those papers; every other
 # work takes them from the bibliography. The key is the family name and the first
 # initial of the given name, lower case and without accents, so "Price, Neil" and

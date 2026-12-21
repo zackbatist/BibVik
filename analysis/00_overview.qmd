@@ -63,7 +63,7 @@ No other structured record of exclusion reasons for the remaining works in the s
 
 ## Corpus composition
 
-The following sections describe the corpus by publication year, entry type, authorship, venue, and language. Each has a tab for the 369-paper F1 set and a tab for the full bibliography (`r scales::comma(n_live)` live entries). The year, entry type, authorship, venue and language sections also have a Table tab with the counts behind both charts.
+The following sections describe the corpus by publication year, entry type, authorship, venue, and language. Each has a tab for the `r n_papers`-paper F1 set and a tab for the full bibliography (`r scales::comma(n_live)` live entries). The year, entry type, authorship, venue and language sections also have a Table tab with the counts behind both charts.
 
 ### Publications by year
 
