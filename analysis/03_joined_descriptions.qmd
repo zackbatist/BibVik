@@ -1821,3 +1821,156 @@ selfcat_table()
 ```
 
 :::
+### First author's gender
+
+```{r}
+#| label: selfgender-functions
+#| echo: false
+# Self-citation of the annotated papers by the coded gender of their first author. The rates and
+# the resampled 95% interval on the difference work as for the categories above.
+selfgender_data <- function() {
+  cluster_table_annotated |>
+    filter(!is.na(publication_year), !is.na(citations_known_authors),
+           Authors..Genders..Author.1. %in% c("Woman", "Man")) |>
+    select(name, gender = Authors..Genders..Author.1., citations = citations_known_authors,
+           any_author = self_citations_any_author, first_author = self_citations_first_author)
+}
+
+selfgender_comparison <- function() {
+  p <- selfgender_data()
+  n <- nrow(p)
+  woman <- p$gender == "Woman"
+  weights <- with_fixed_seed(1, replicate(selfcat_reps, tabulate(sample.int(n, n, replace = TRUE), nbins = n)))
+  measure <- function(events) {
+    rate <- function(w, keep) colSums(w * events * keep) / colSums(w * p$citations * keep)
+    point <- rate(matrix(1, n, 1), woman) - rate(matrix(1, n, 1), !woman)
+    boot <- rate(weights, woman) - rate(weights, !woman)
+    bounds <- quantile(boot, c(0.025, 0.975), na.rm = TRUE)
+    tibble(women = 100 * sum(events[woman]) / sum(p$citations[woman]),
+           men = 100 * sum(events[!woman]) / sum(p$citations[!woman]),
+           difference = 100 * point, lower = 100 * bounds[1], upper = 100 * bounds[2],
+           excludes_zero = bounds[1] > 0 | bounds[2] < 0)
+  }
+  bind_rows(`First author` = measure(p$first_author), `Shared author` = measure(p$any_author), .id = "measure") |>
+    mutate(papers_women = sum(woman), papers_men = sum(!woman))
+}
+
+selfgender_note <- function() {
+  d <- selfgender_comparison()
+  f <- d[d$measure == "First author", ]
+  a <- d[d$measure == "Shared author", ]
+  paste0("Of the annotated papers with citations to works with a known author list, ", f$papers_women, " have a woman and ", f$papers_men,
+         " a man as first author. Papers led by women send ", round(f$women, 1), "% of their citations to their first author's own work and papers led by men ",
+         round(f$men, 1), "%, a difference of ", sprintf("%+.1f", f$difference), " points (95% interval ", round(f$lower, 1), " to ", round(f$upper, 1),
+         "). By any shared author the rates are ", round(a$women, 1), "% and ", round(a$men, 1), "% (", sprintf("%+.1f", a$difference), " points, ",
+         round(a$lower, 1), " to ", round(a$upper, 1), ").")
+}
+
+selfgender_table <- function() {
+  selfgender_comparison() |>
+    transmute(Measure = measure, `Women first author (%)` = round(women, 1), `Men first author (%)` = round(men, 1),
+              `Difference (points)` = round(difference, 1), `95% interval (points)` = paste0(round(lower, 1), " to ", round(upper, 1)),
+              `Interval excludes zero` = if_else(excludes_zero, "yes", "no")) |>
+    knitr::kable()
+}
+```
+
+The papers are split by the coded gender of their first author. A positive difference means that papers led by women self-cite more. `r if (has_self()) selfgender_note()`
+
+```{r}
+#| label: tbl-self-citation-gender
+#| tbl-cap: "Self-citation rates of annotated papers by the gender of their first author."
+#| echo: false
+#| eval: !expr has_self()
+selfgender_table()
+```
+
+### Citations between annotated papers
+
+```{r}
+#| label: homophily-functions
+#| echo: false
+# Citations from one annotated paper to another, in the seed-filtered graph: the only
+# citations with a coding at both ends. For the first author's gender and for every category,
+# the share of citations that reach a paper carrying the trait is compared between citing papers
+# that carry the trait and citing papers that do not. A positive difference means that papers
+# cite others like themselves more often. Each citing paper is a unit in the resampling.
+homophily_data <- function() {
+  papers <- cluster_table_annotated |>
+    filter(!is.na(publication_year)) |>
+    mutate(`Gender||Woman first author` = if_else(Authors..Genders..Author.1. %in% c("Woman", "Man"),
+                                                  as.numeric(Authors..Genders..Author.1. == "Woman"), NA_real_)) |>
+    select(name, `Gender||Woman first author`, contains("Topics.."), contains("Methods.."), contains("Sources.of.Evidence.."))
+  cat_cols <- setdiff(names(papers), c("name", "Gender||Woman first author"))
+  traits <- tibble(column = c("Gender||Woman first author", cat_cols)) |>
+    mutate(family = case_when(column == "Gender||Woman first author" ~ "Gender",
+                              str_detect(column, fixed("Topics..")) ~ "Topic",
+                              str_detect(column, fixed("Methods..")) ~ "Method",
+                              TRUE ~ "Source of evidence"),
+           trait = if_else(family == "Gender", "Woman first author", str_squish(str_replace_all(
+             str_remove(column, "^(Topics|Methods|Sources\\.of\\.Evidence)\\.\\."), fixed("."), " "))))
+  carry <- papers |> mutate(across(all_of(cat_cols), ~ as.numeric(!is.na(.x))))
+  edges <- read_csv(here("data", "citation_edgelist_annotated_no_seed.csv"), show_col_types = FALSE) |>
+    filter(source %in% papers$name, target %in% papers$name, source != target)
+  list(carry = carry, traits = traits, edges = edges)
+}
+
+homophily_comparison <- function() {
+  d <- homophily_data()
+  citing <- unique(d$edges$source)
+  n <- length(citing)
+  weights <- with_fixed_seed(1, replicate(selfcat_reps, tabulate(sample.int(n, n, replace = TRUE), nbins = n)))
+  map_dfr(seq_len(nrow(d$traits)), function(i) {
+    col <- d$traits$column[i]
+    value <- set_names(d$carry[[col]], d$carry$name)
+    e <- d$edges |> mutate(from = value[source], to = value[target]) |> filter(!is.na(from), !is.na(to))
+    # Per citing paper: its trait, its citations, and how many of them reach a paper with the trait.
+    per <- e |> group_by(source) |> summarise(from = first(from), cites = n(), hits = sum(to), .groups = "drop")
+    w <- weights[match(per$source, citing), , drop = FALSE]
+    share <- function(wt, keep) colSums(wt * per$hits * keep) / colSums(wt * per$cites * keep)
+    point <- share(matrix(1, nrow(per), 1), per$from == 1) - share(matrix(1, nrow(per), 1), per$from == 0)
+    boot <- share(w, per$from == 1) - share(w, per$from == 0)
+    bounds <- quantile(boot, c(0.025, 0.975), na.rm = TRUE)
+    tibble(family = d$traits$family[i], trait = d$traits$trait[i], citations = nrow(e),
+           citing_with = sum(per$from == 1), with = 100 * share(matrix(1, nrow(per), 1), per$from == 1),
+           without = 100 * share(matrix(1, nrow(per), 1), per$from == 0),
+           difference = 100 * point, lower = 100 * bounds[1], upper = 100 * bounds[2],
+           excludes_zero = bounds[1] > 0 | bounds[2] < 0)
+  }) |>
+    filter(citing_with > 0) |>
+    mutate(family = factor(family, levels = c("Gender", selfcat_families))) |>
+    arrange(family, desc(difference))
+}
+
+homophily_note <- function() {
+  d <- homophily_comparison()
+  g <- d[d$family == "Gender", ]
+  cats <- d[d$family != "Gender", ]
+  shown <- cats[cats$excludes_zero, ]
+  paste0("Annotated papers cite each other ", format(nrow(homophily_data()$edges), big.mark = ","), " times. Of the citations from papers led by women, ",
+         round(g$with, 1), "% go to papers led by women, against ", round(g$without, 1), "% of the citations from papers led by men (",
+         sprintf("%+.1f", g$difference), " points, 95% interval ", round(g$lower, 1), " to ", round(g$upper, 1), "). For ", nrow(shown), " of the ", nrow(cats),
+         " categories, papers that carry the category cite others that carry it more often than papers without it do, with an interval that excludes zero",
+         if (nrow(shown) > 0) paste0(" (strongest: ", paste0(head(shown$trait[order(-shown$difference)], 5), collapse = ", "), ")") else "", ".")
+}
+
+homophily_table <- function() {
+  homophily_comparison() |>
+    transmute(Kind = as.character(family), Trait = trait, Citations = citations, `Citing papers with it` = citing_with,
+              `Citing papers with it, share to papers with it (%)` = round(with, 1),
+              `Citing papers without it, share to papers with it (%)` = round(without, 1),
+              `Difference (points)` = round(difference, 1),
+              `95% interval (points)` = paste0(round(lower, 1), " to ", round(upper, 1)),
+              `Interval excludes zero` = if_else(excludes_zero, "yes", "no")) |>
+    knitr::kable()
+}
+```
+
+Only citations from one annotated paper to another have a coding at both ends, so this section works on those citations in the seed-filtered graph. For the first author's gender and for each topic, method and source of evidence, it compares the share of citations that reach a paper carrying the trait between citing papers that carry it and citing papers that do not. A positive difference means that papers cite others like themselves more often than the rest do. Each citing paper is a unit in the resampling that gives the 95% intervals, which are not adjusted for the number of traits compared. `r homophily_note()`
+
+```{r}
+#| label: tbl-homophily
+#| tbl-cap: "Citations between annotated papers by the first author's gender and by category."
+#| echo: false
+homophily_table()
+```
