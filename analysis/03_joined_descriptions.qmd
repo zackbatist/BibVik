@@ -1067,6 +1067,126 @@ knitr::kable(category_table("annotated", "source", group_data, "Group"))
 
 :::
 
+### Groups by age of cited works
+
+```{r}
+#| label: citation-age-functions
+#| echo: false
+# One row per citation from a paper in a group: the citing and cited works, the group of the
+# citing paper and the age of the citation in years. The seed paper's citations are left out
+# in both versions of the graph.
+citation_age_edges <- c(seed_filtered = "citation_edgelist_annotated_no_seed.csv",
+                        annotated = "citation_edgelist_annotated.csv")
+citation_ages <- function(key) {
+  gcol <- group_columns[[key]]
+  year <- set_names(suppressWarnings(as.integer(substr(node_table$year, 1, 4))), node_table$name)
+  group <- set_names(node_table[[gcol]], node_table$name)
+  read_csv(here("data", citation_age_edges[[key]]), show_col_types = FALSE) |>
+    filter(source != "lund2021", target != "lund2021") |>
+    mutate(age = unname(year[source] - year[target]), group = unname(group[source])) |>
+    filter(!is.na(age), !is.na(group), group %in% group_data[[key]]$groups$group)
+}
+citation_age_data <- map(set_names(names(group_columns)), function(key) {
+  if (!has_groups(key)) return(NULL)
+  citation_ages(key)
+})
+
+# One row per group: its citations, the median age and interquartile range, and the Price index.
+citation_age_summary <- function(key) {
+  d <- citation_age_data[[key]]
+  names_lookup <- group_data[[key]]$names
+  d |>
+    filter(age >= 0) |>
+    group_by(group) |>
+    summarise(citations = n(), median = median(age), q1 = quantile(age, 0.25), q3 = quantile(age, 0.75),
+              price = mean(age <= 5), .groups = "drop") |>
+    mutate(name = paste0(group, ". ", names_lookup[as.character(group)])) |>
+    arrange(desc(price))
+}
+
+citation_age_table <- function(key) {
+  citation_age_summary(key) |>
+    transmute(Group = name, Citations = format(citations, big.mark = ","),
+              `Median age (years)` = median, `Interquartile range` = paste0(q1, "–", q3),
+              `Price index (%)` = round(100 * price, 1)) |>
+    knitr::kable()
+}
+
+citation_age_figure <- function(key) {
+  s <- citation_age_summary(key)
+  citation_age_data[[key]] |>
+    filter(age >= 0) |>
+    mutate(name = factor(paste0(group, ". ", group_data[[key]]$names[as.character(group)]), levels = rev(s$name))) |>
+    ggplot(aes(x = age + 1, y = name)) +
+    geom_boxplot(outlier.alpha = 0.15, outlier.size = 0.6) +
+    scale_x_log10(breaks = c(1, 2, 6, 11, 21, 51, 101, 301), labels = c(0, 1, 5, 10, 20, 50, 100, 300)) +
+    labs(x = "Age of cited work at the time of citing (years, log scale)", y = NULL) +
+    theme_minimal(base_size = 12)
+}
+
+citation_age_note <- function() {
+  if (!has_groups("seed_filtered")) return("")
+  d <- citation_age_data[["seed_filtered"]]
+  s <- citation_age_summary("seed_filtered")
+  kept <- filter(d, age >= 0)
+  paste0("In Annotated, seed filtered, ", format(nrow(kept), big.mark = ","), " citations from papers in groups have a year at both ends (",
+         sum(d$age < 0), " more point to a later work and are left out). Their median age is ", median(kept$age),
+         " years and their Price index ", round(100 * mean(kept$age <= 5), 1), "%. By group, the Price index runs from ",
+         round(100 * min(s$price), 1), "% in Group ", s$group[which.min(s$price)], " to ",
+         round(100 * max(s$price), 1), "% in Group ", s$group[which.max(s$price)], ".")
+}
+```
+
+The age of a citation is the citing paper's year of publication minus the cited work's year. Each citation belongs to the group of the paper that makes it. The Price index of a group is the share of its citations that go to works at most five years older than the citing paper, a common measure of how far a field builds on recent work. Citations to a work dated later than the citing paper are year errors and are left out. `r citation_age_note()`
+
+::: {.panel-tabset}
+
+#### Annotated, seed filtered
+
+```{r}
+#| label: fig-group-citation-age-seed-filtered
+#| fig-cap: "Age of the works cited by each group's papers, Annotated, seed filtered. Groups are ordered by Price index, highest at the top."
+#| echo: false
+#| fig-width: 10
+#| fig-height: 5
+#| eval: !expr has_groups("seed_filtered")
+citation_age_figure("seed_filtered")
+```
+
+#### Annotated
+
+```{r}
+#| label: fig-group-citation-age-annotated
+#| fig-cap: "Age of the works cited by each group's papers, Annotated. Groups are ordered by Price index, highest at the top."
+#| echo: false
+#| fig-width: 10
+#| fig-height: 5
+#| eval: !expr has_groups("annotated")
+citation_age_figure("annotated")
+```
+
+#### Table, seed filtered
+
+```{r}
+#| label: tbl-group-citation-age-seed-filtered
+#| tbl-cap: "Age of cited works by group, Annotated, seed filtered."
+#| echo: false
+#| eval: !expr has_groups("seed_filtered")
+citation_age_table("seed_filtered")
+```
+
+#### Table, annotated
+
+```{r}
+#| label: tbl-group-citation-age-annotated
+#| tbl-cap: "Age of cited works by group, Annotated."
+#| echo: false
+#| eval: !expr has_groups("annotated")
+citation_age_table("annotated")
+```
+
+:::
+
 ## Groups of clusters and the seed paper's sections
 
 The seed paper reviews the field in ten thematic sections, and the F1 corpus is its reference list. This section asks how far the groups of clusters from Part 2 follow those sections. Each F1 paper that the seed cites in the text of a thematic section is assigned to every section that cites it, and to the group of its own cluster. In-text citations are read from the seed paper's text: each author and year in a citation is matched to an entry in the seed's two reference lists, and each entry to an F1 paper by its year, the first words of its title and its first author's family name. Agreement between groups and sections is the normalised mutual information between the two, over every F1 paper that the thematic sections cite, a paper cited in several sections counting once for each. It runs from 0, for no more agreement than independent labels, to 1, for groups that coincide with sections. A permutation test shuffles the groups among the papers 1,000 times, each paper keeping one group across its sections, and recomputes it, so the result can be read against agreement by chance.
