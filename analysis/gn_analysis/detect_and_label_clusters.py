@@ -15,8 +15,10 @@ program:
   labels           The model labels the clusters in batches of 10; a failed
                    batch is split, a lone leftover cluster gets its own
                    request, and clusters still missing get up to 3 more passes.
-  check            One duplicate-label pass: flagged pairs are judged in pair
-                   order, and a pair judged "same" gets two new labels.
+  check            One duplicate-label pass: for each flagged pair, in pair
+                   order, the model says whether a reader can tell the two
+                   clusters apart from their labels; a pair answered "no" gets
+                   two new labels.
 
 A step runs only when its output is missing or older than one of its inputs,
 so the program can be run again at any time and picks up where it stopped.
@@ -968,40 +970,33 @@ def label_batch_with_retry(
 
 # ===================== duplicate-label check (from resolve_duplicate_labels.py) =====================
 
-RESOLVE_PROMPT = """You are reviewing two clusters of academic paper titles from a citation graph about {corpus}. Each cluster was independently labeled by a language model, in a separate batch, with no visibility into the other cluster's content — these two labels were flagged afterward by a word-overlap heuristic as *possibly* describing the same real theme, but that heuristic has no understanding of meaning, only shared words, so it produces real false positives on genuine synonyms and real false negatives on true duplicates worded differently.
+RESOLVE_PROMPT = """You are reviewing two cluster labels from a citation graph about {corpus}. Each cluster is a real, separate group of papers. A reader of the paper sees only the labels, not the titles. Judge whether the two labels, as written, let that reader tell the two clusters apart: does each label name something specific to its own cluster that the other label does not?
 
-Cluster A — label: "{label_a}"
-Representative titles:
-{titles_a}
-
-Cluster B — label: "{label_b}"
-Representative titles:
-{titles_b}
-
-Judge only from the actual titles listed above, not from the labels' wording alone. Answer with exactly one JSON object, one line, no other text:
-
-{{"verdict": "same" or "distinct", "reasoning": "one sentence, grounded in what the titles actually cover, not the label text"}}
-
-"same" means: read together, these two clusters' titles describe one real, coherent theme that happened to get split into two labels by the batching process.
-"distinct" means: the titles cover two genuinely different real subjects, even though the labels share surface words.
-"""
-
-
-DIFFERENTIATE_PROMPT = """You are relabeling two clusters of academic paper titles from a citation graph about {corpus}. These two clusters were labeled separately, in different batches, with no visibility into each other — a second pass already judged their labels too similar to distinguish, given what each cluster's real titles actually cover: {reasoning}
-
-These two clusters remain structurally distinct: they were identified as separate communities by the underlying citation-graph analysis, not merged, so they must each keep their own, genuinely different label. Read each cluster's real titles below and write a label and description for each that names what is actually distinctive about that specific cluster, not what the two share.
-
+Label A: "{label_a}"
 Cluster A titles:
 {titles_a}
 
+Label B: "{label_b}"
 Cluster B titles:
 {titles_b}
 
 Answer with exactly one JSON object, one line, no other text:
+{{"tell_apart": "yes" or "no", "reasoning": "one sentence on what each label names that the other does not, or why they do not"}}
+"""
 
+
+DIFFERENTIATE_PROMPT = """You are relabeling two clusters of academic paper titles from a citation graph about {corpus}. A reader cannot tell the two clusters apart from their current labels: {reasoning}
+
+Cluster A, current label "{label_a}". Titles:
+{titles_a}
+
+Cluster B, current label "{label_b}". Titles:
+{titles_b}
+
+Write a new label and a one-sentence description for each cluster. Keep the main subject of each current label, as long as its titles support it, and add what sets that cluster apart from the other one, taken from its titles. The two new labels must differ from each other.
+
+Answer with exactly one JSON object, one line, no other text:
 {{"label_a": "...", "description_a": "one sentence", "label_b": "...", "description_b": "one sentence"}}
-
-The two labels must be genuinely different from each other, and different from the original labels "{label_a}" and "{label_b}" if those originals are what caused the confusion.
 """
 
 
@@ -1100,15 +1095,15 @@ def resolve_pair(
         print(f"  JSON parse failed for {id_a}/{id_b}: {e}", file=sys.stderr)
         return None
 
-    verdict = parsed.get("verdict", "").strip().lower()
-    if verdict not in ("same", "distinct"):
-        print(f"  Unexpected verdict {verdict!r} for {id_a}/{id_b}, treating as unresolved", file=sys.stderr)
-        verdict = "unresolved"
+    verdict = str(parsed.get("tell_apart", "")).strip().lower()
+    if verdict not in ("yes", "no"):
+        print(f"  Unexpected answer {verdict!r} for {id_a}/{id_b}", file=sys.stderr)
+        return None
 
     return {
         "cluster_a": id_a, "label_a": label_a,
         "cluster_b": id_b, "label_b": label_b,
-        "verdict": verdict,
+        "tell_apart": verdict,
         "reasoning": parsed.get("reasoning", ""),
     }
 
@@ -1237,8 +1232,8 @@ def labels(reps_csv, out_csv, servers):
 def check(unresolved_csv, reps_csv, out_dir, servers):
     """resolve_duplicate_labels.py's main(), in passes. Each pass takes the
     pairs check_agreement() flags over the current labels and has not yet
-    judged with those labels, and resolves them in order; a pair judged
-    "same" gets two new labels, and later pairs see them. To use every GPU,
+    judged with those labels, and resolves them in order; a pair whose labels
+    a reader cannot tell apart gets two new labels, and later pairs see them. To use every GPU,
     every verdict of a pass is asked first in parallel; going through the
     pairs in order, a pair one of whose clusters an earlier pair renamed is
     judged again against the current labels, so every verdict sees exactly
@@ -1282,7 +1277,7 @@ def check(unresolved_csv, reps_csv, out_dir, servers):
                 continue
             judged.add(((a, b), labels_[a]["label"], labels_[b]["label"]))
             results[(a, b)] = verdict
-            if verdict["verdict"] != "same":
+            if verdict["tell_apart"] != "no":
                 continue
             diff = None
             for _ in range(RENAME_TRIES):
@@ -1305,9 +1300,9 @@ def check(unresolved_csv, reps_csv, out_dir, servers):
     out = Path(out_dir)
     write_csv_atomic(out / "cluster_labels.csv", LABEL_FIELDS, [all_rows[c] for c in sorted(all_rows, key=int)])
     write_csv_atomic(out / "duplicate_resolution.csv",
-                     ["cluster_a", "label_a", "cluster_b", "label_b", "verdict", "reasoning"], results)
-    n_same = sum(r["verdict"] == "same" for r in results)
-    say(f"check: {len(results)} pairs judged, {n_same} same, {len(renamed_all)} clusters renamed, "
+                     ["cluster_a", "label_a", "cluster_b", "label_b", "tell_apart", "reasoning"], results)
+    n_no = sum(r["tell_apart"] == "no" for r in results)
+    say(f"check: {len(results)} pairs judged, {n_no} with labels a reader cannot tell apart, {len(renamed_all)} clusters renamed, "
         f"{n_rejudged} pairs judged again after an earlier rename")
 
 
