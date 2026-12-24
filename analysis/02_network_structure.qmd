@@ -3986,8 +3986,8 @@ wcc_f <- components(graphs$seed_filtered, mode = "weak")
 frag_sizes <- sort(wcc_f$csize, decreasing = TRUE)
 frag_text <- if (length(frag_sizes) > 1) paste(frag_sizes[-1], collapse = ", ") else "none"
 separation_text <- if (wcc_f$no == 1) {
-  paste0("Annotated has ", summ$annotated$wcc, " weakly connected component(s) and Annotated, seed filtered has 1, ",
-         "so the seed's citations do not hold any fragment to the main body.")
+  paste0("Both graphs are a single weakly connected component. Removing the seed's citations leaves every remaining work ",
+         "connected to the rest of the graph.")
 } else {
   paste0("Annotated has ", summ$annotated$wcc, " weakly connected component(s) and Annotated, seed filtered has ",
          wcc_f$no, ": a main body of ", format(frag_sizes[1], big.mark = ","), " works and ",
@@ -4005,21 +4005,14 @@ fragments <- tibble(name = names(wcc_f$membership), component = wcc_f$membership
 
 `r separation_text`
 
-::: {.callout-note collapse="true"}
-## The fragments
-
 ```{r}
 #| label: seed-filter-fragments
 #| echo: false
-if (nrow(fragments) == 0) {
-  cat("No fragments.")
-} else {
-  fragments |>
-    transmute(`Fragment size` = component_size, Year = year, Title = title) |>
-    knitr::kable()
-}
+#| eval: !expr nrow(fragments) > 0
+fragments |>
+  transmute(`Fragment size` = component_size, Year = year, Title = title) |>
+  knitr::kable()
 ```
-:::
 
 ### Centrality
 
