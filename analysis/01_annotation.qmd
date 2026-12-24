@@ -2278,19 +2278,24 @@ colnames(raw_ma) <- col_label
 # Recode to numerical presence/absence
 X <- 1 * (!is.na(raw_ma) & raw_ma != "")
 
+# A paper with no codes yet has no profile to place, so the analysis uses the coded papers only
+coded <- rowSums(X) > 0
+n_uncoded <- sum(!coded)
+X <- X[coded, , drop = FALSE]
+
 # Retrieve genders and date of publications for plotting later
 # (not used in the actual analysis)
 gen_cols <- grep("^Authors\\.\\.Genders", names(df), value = TRUE)
-G <- as.matrix(df[, gen_cols])
+G <- as.matrix(df[coded, gen_cols])
 n_auth <- rowSums(!is.na(G))
 n_women <- rowSums(G == "Woman", na.rm = TRUE)
 n_men <- rowSums(G == "Man", na.rm = TRUE)
-authorship <- rep("Mixed/other", nrow(df))
+authorship <- rep("Mixed/other", nrow(X))
 authorship[n_women == n_auth] <- "Women only"
 authorship[n_men == n_auth] <- "Men only"
 authorship[n_auth == 0] <- NA
 
-year <- as.numeric(as.character(df$publication_year))
+year <- as.numeric(as.character(df$publication_year[coded]))
 
 # Correspondence analysis
 fit <- ca(X)
@@ -2304,7 +2309,7 @@ row_pc <- sweep(fit$rowcoord[, 1:2], 2, fit$sv[1:2], "*")
 col_pc <- sweep(fit$colcoord[, 1:2], 2, fit$sv[1:2], "*")
 
 rows <- data.frame(cite_key = rownames(X), dim1 = row_pc[, 1], dim2 = row_pc[, 2],
-                   authorship = authorship, first_author = df[, gen_cols[1]],
+                   authorship = authorship, first_author = df[coded, gen_cols[1]],
                    year = year, n_auth = n_auth)
 cols <- data.frame(label = colnames(X), group = col_group,
                    dim1 = col_pc[, 1], dim2 = col_pc[, 2], n = colSums(X),
@@ -2315,6 +2320,8 @@ ctr <- 100 * fit$colmass * fit$colcoord[, 1:2]^2
 cols$ctr1 <- ctr[, 1]
 cols$ctr2 <- ctr[, 2]
 ```
+
+Papers with no codes yet carry no categories and stay out of the analysis (`r n_uncoded` at present, `r paste(rownames(raw_ma)[!coded], collapse = ", ")`).
 
 ### Inertia
 
