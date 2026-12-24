@@ -53,9 +53,9 @@ library(ggrepel)
 #                  paper's own references. lund2021 is not annotated; it is the
 #                  origin of the corpus and a source in this edge list.
 #   seed_filtered  the same list with the seed's rows dropped.
-# Every table and plot below is computed on both and shown in two tabs.
+# Every table and plot below is computed on both; outside the comparison sections only seed_filtered is shown.
 graph_keys   <- c("seed_filtered", "annotated")
-graph_labels <- c(seed_filtered = "Annotated, seed filtered", annotated = "Annotated")
+graph_labels <- c(seed_filtered = "Without the seed's citations", annotated = "With the seed's citations")
 graph_edgelists <- c(
   seed_filtered = here("data", "citation_edgelist_annotated_no_seed.csv"),
   annotated     = here("data", "citation_edgelist_annotated.csv")
@@ -269,7 +269,7 @@ gn_label_width <- 40
 #| label: structural-functions
 #| echo: false
 # Everything below that is computed per graph goes through one of these,
-# called once per tab, so the two tabs of a section cannot drift apart.
+# called with the graph key, so the two graphs are computed the same way.
 graph_summary <- function(g) {
   w <- components(g, mode = "weak")
   s <- components(g, mode = "strong")
@@ -298,7 +298,7 @@ plot_in_degree <- function(key) {
       name = "In-degree (times cited)"
     ) +
     labs(
-      title = paste0("In-degree distribution (log-log), ", graph_labels[[key]]),
+      title = paste0("In-degree distribution (log-log)"),
       y = "Count"
     ) +
     theme_minimal()
@@ -379,7 +379,7 @@ plot_btw_year_nonzero <- function(key) {
     geom_smooth(method = "loess", colour = "firebrick", se = TRUE) +
     scale_y_log10() +
     labs(
-      title = paste0("Betweenness (raw) by publication year, nonzero works only, ", graph_labels[[key]]),
+      title = paste0("Betweenness (raw) by publication year, nonzero works only"),
       subtitle = paste0(
         nrow(d), " of ", format(n_total, big.mark = ","),
         " works are shown here: works with zero betweenness (",
@@ -402,7 +402,7 @@ plot_btw_year_full <- function(key) {
     geom_jitter(width = 0.3, height = 0, alpha = 0.15, colour = "steelblue") +
     scale_y_log10() +
     labs(
-      title = paste0("Betweenness (raw + 1) by publication year, every work, ", graph_labels[[key]]),
+      title = paste0("Betweenness (raw + 1) by publication year, every work"),
       x = "Publication year", y = "Betweenness (raw + 1, log scale)"
     ) +
     theme_minimal()
@@ -425,12 +425,10 @@ kcore_top_table <- function(key) {
     knitr::kable()
 }
 
-# The counts behind the in-degree histogram, with both graphs side by side. A work nothing
-# cites has an in-degree of 0, which a log scale cannot draw, so it is counted here only.
+# The counts behind the in-degree histogram. A work nothing cites has an in-degree of 0,
+# which a log scale cannot draw, so it is counted here only.
 in_degree_table <- function() {
-  map(graph_keys, function(key) count(metrics[[key]], in_degree, name = graph_labels[[key]])) |>
-    reduce(full_join, by = "in_degree") |>
-    mutate(across(-in_degree, ~ replace_na(.x, 0L))) |>
+  count(metrics[["seed_filtered"]], in_degree, name = "Works") |>
     arrange(in_degree) |>
     rename(`In-degree (times cited)` = in_degree) |>
     knitr::kable()
@@ -438,7 +436,7 @@ in_degree_table <- function() {
 
 # The numbers behind the two betweenness scatterplots: for each publication year, the works
 # with a parseable year, how many of them have nonzero betweenness, and the median raw
-# betweenness of those, with both graphs side by side.
+# betweenness of those.
 btw_year_table <- function() {
   one <- function(key) {
     btw_year_data(key) |>
@@ -450,14 +448,10 @@ btw_year_table <- function() {
       rename_with(~ paste0(.x, "_", key), -year_numeric)
   }
   measures <- c("Works", "Works with nonzero betweenness", "Median raw betweenness of those")
-  full_join(one("annotated"), one("seed_filtered"), by = "year_numeric") |>
+  one("seed_filtered") |>
     arrange(year_numeric) |>
-    mutate(across(c(starts_with("works_"), starts_with("nonzero_")), ~ replace_na(.x, 0L)),
-           across(starts_with("median_nonzero_"), ~ if_else(is.na(.x), "", as.character(round(.x, 2))))) |>
-    select(year_numeric, ends_with("_seed_filtered"), ends_with("_annotated")) |>
-    knitr::kable(col.names = c("Year",
-                               paste0(measures, " (", graph_labels[["seed_filtered"]], ")"),
-                               paste0(measures, " (", graph_labels[["annotated"]], ")")))
+    mutate(across(starts_with("median_nonzero_"), ~ if_else(is.na(.x), "", as.character(round(.x, 2))))) |>
+    knitr::kable(col.names = c("Year", measures))
 }
 
 # Figures quoted in the prose, computed from the data so they follow a
@@ -491,9 +485,9 @@ kcore_stats <- map(metrics, function(m) {
 
 ## The two graphs
 
-This part describes the citation graph and its communities twice. Both versions come from the annotated filter, which keeps the citations made by the annotated papers, `r n_annotated_papers` of which cite at least one work. **Annotated, seed filtered** holds only those citations. **Annotated** also keeps the seed paper's own references. The seed, `lund2021`, is not annotated. It is the origin of the corpus and counts as one more citing paper in the edge list. Each table and plot below is computed on both graphs and shown in two tabs, Annotated, seed filtered first. "What the seed filter changes" compares the two directly.
+This part describes the citation graph and its communities. The graph holds every citation made by the annotated papers, `r n_annotated_papers` of which cite at least one work, without the seed paper's own citations. The seed, `lund2021`, is not annotated. It is the origin of the corpus. The table sets the graph beside the version that keeps the seed's citations, and "What the seed filter changes" compares the two in detail. Every other table and plot is of the graph without the seed's citations.
 
-| Metric | Annotated, seed filtered | Annotated |
+| Metric | Without the seed's citations | With the seed's citations |
 |---|---|---|
 | Nodes | `r format(summ$seed_filtered$nodes, big.mark = ",")` | `r format(summ$annotated$nodes, big.mark = ",")` |
 | Edges | `r format(summ$seed_filtered$edges, big.mark = ",")` | `r format(summ$annotated$edges, big.mark = ",")` |
@@ -552,47 +546,19 @@ this section on the basis of low degree.
 
 ### Most cited (by in-degree)
 
-::: {.panel-tabset}
-
-#### Annotated, seed filtered
-
 ```{r}
 #| label: tbl-most-cited-seed-filtered
-#| tbl-cap: "The most-cited works, by in-degree, Annotated, seed filtered."
+#| tbl-cap: "The most-cited works, by in-degree."
 top_table("seed_filtered", "in_degree")
 ```
 
-#### Annotated
-
-```{r}
-#| label: tbl-most-cited-annotated
-#| tbl-cap: "The most-cited works, by in-degree, Annotated."
-top_table("annotated", "in_degree")
-```
-
-:::
-
 ### Most citing (by out-degree)
-
-::: {.panel-tabset}
-
-#### Annotated, seed filtered
 
 ```{r}
 #| label: tbl-most-citing-seed-filtered
-#| tbl-cap: "The works that cite the most others, by out-degree, Annotated, seed filtered."
+#| tbl-cap: "The works that cite the most others, by out-degree."
 top_table("seed_filtered", "out_degree")
 ```
-
-#### Annotated
-
-```{r}
-#| label: tbl-most-citing-annotated
-#| tbl-cap: "The works that cite the most others, by out-degree, Annotated."
-top_table("annotated", "out_degree")
-```
-
-:::
 
 ### Degree distribution
 
@@ -603,63 +569,39 @@ tests whether this corpus follows that pattern.
 
 ::: {.panel-tabset}
 
-#### Annotated, seed filtered
+#### Figure
 
 ```{r}
 #| label: fig-in-degree-seed-filtered
-#| fig-cap: "In-degree distribution on log-log axes, Annotated, seed filtered."
+#| fig-cap: "In-degree distribution on log-log axes."
 #| fig-width: 8
 #| fig-height: 5
 plot_in_degree("seed_filtered")
 ```
 
-#### Annotated
-
-```{r}
-#| label: fig-in-degree-annotated
-#| fig-cap: "In-degree distribution on log-log axes, Annotated."
-#| fig-width: 8
-#| fig-height: 5
-plot_in_degree("annotated")
-```
-
 #### Table
 
-Works at each in-degree, in both graphs. Works that nothing cites have an in-degree of 0 and are not on the plot, which is on a log scale.
+Works at each in-degree. Works that nothing cites have an in-degree of 0 and are not on the plot, which is on a log scale.
 
 ```{r}
 #| label: tbl-in-degree
-#| tbl-cap: "Works at each in-degree, both graphs."
+#| tbl-cap: "Works at each in-degree."
 in_degree_table()
 ```
 
 :::
 
-The bulk of the distribution follows a fairly straight decline on this log-log scale, consistent with the expected power-law pattern: most works are cited once or twice (`r deg_stats$seed_filtered$share_le2` of works with at least one citation in Annotated, seed filtered and `r deg_stats$annotated$share_le2` in Annotated), a much smaller number several times. In Annotated, seed filtered, `r deg_stats$seed_filtered$share_le8` of works with at least one citation are cited eight times or fewer, and `r deg_stats$annotated$share_le8` in Annotated. The tail is real, not an artifact of a truncated plot axis: the maximum in-degree is `r deg_stats$seed_filtered$max_in` in Annotated, seed filtered and `r deg_stats$annotated$max_in` in Annotated. A handful of works drive that high-citation tail, listed below rather than relied on to show clearly as bars on the histogram above, since bars this sparse are easy to miss regardless of binning.
+The bulk of the distribution follows a fairly straight decline on this log-log scale, consistent with the expected power-law pattern: most works are cited once or twice (`r deg_stats$seed_filtered$share_le2` of works with at least one citation), a much smaller number several times. `r deg_stats$seed_filtered$share_le8` of works with at least one citation are cited eight times or fewer. The tail is real, not an artifact of a truncated plot axis: the maximum in-degree is `r deg_stats$seed_filtered$max_in`. A handful of works drive that high-citation tail, listed below rather than relied on to show clearly as bars on the histogram above, since bars this sparse are easy to miss regardless of binning.
 
 ### Most-cited works (the high end of the tail)
 
 The most-cited works in each graph, driving the sparse, high-in-degree tail visible in the plots above:
 
-::: {.panel-tabset}
-
-#### Annotated, seed filtered
-
 ```{r}
 #| label: tbl-in-degree-tail-seed-filtered
-#| tbl-cap: "The most-cited works at the high end of the in-degree tail, Annotated, seed filtered."
+#| tbl-cap: "The most-cited works at the high end of the in-degree tail."
 tail_table("seed_filtered")
 ```
-
-#### Annotated
-
-```{r}
-#| label: tbl-in-degree-tail-annotated
-#| tbl-cap: "The most-cited works at the high end of the in-degree tail, Annotated."
-tail_table("annotated")
-```
-
-:::
 
 ### Top by betweenness centrality
 
@@ -675,25 +617,11 @@ those labels are produced; a self-contained lookup here, independent of
 that later section, so this table isn't affected by whether cluster
 labelling has been run).
 
-::: {.panel-tabset}
-
-#### Annotated, seed filtered
-
 ```{r}
 #| label: tbl-betweenness-seed-filtered
-#| tbl-cap: "Works with the highest betweenness and the clusters they connect, Annotated, seed filtered."
+#| tbl-cap: "Works with the highest betweenness and the clusters they connect."
 bridges_table("seed_filtered")
 ```
-
-#### Annotated
-
-```{r}
-#| label: tbl-betweenness-annotated
-#| tbl-cap: "Works with the highest betweenness and the clusters they connect, Annotated."
-bridges_table("annotated")
-```
-
-:::
 
 ### Betweenness and publication year
 
@@ -709,15 +637,15 @@ are young but already bridging despite limited time to accumulate
 citations — those are candidates for genuinely novel synthesis, not just
 structurally advantaged age.
 
-The trend line[^loess] in the first plot of each tab is fit to the nonzero subset, where the actual bridging signal is. In Annotated, seed filtered, `r btw_stats$seed_filtered$n_pre2000` of the `r btw_stats$seed_filtered$n_nonzero` works with nonzero betweenness (`r btw_stats$seed_filtered$pct_pre2000`) were published before 2000. In Annotated, the figures are `r btw_stats$annotated$n_pre2000` of `r btw_stats$annotated$n_nonzero` (`r btw_stats$annotated$pct_pre2000`). The second plot in each tab shows every work, including the zero-betweenness majority, so the shape of any boundary between old and recent works is visible directly.
+The trend line[^loess] in the first plot is fit to the nonzero subset, where the actual bridging signal is. `r btw_stats$seed_filtered$n_pre2000` of the `r btw_stats$seed_filtered$n_nonzero` works with nonzero betweenness (`r btw_stats$seed_filtered$pct_pre2000`) were published before 2000. The second plot shows every work, including the zero-betweenness majority, so the shape of any boundary between old and recent works is visible directly.
 
 ::: {.panel-tabset}
 
-#### Annotated, seed filtered
+#### Figure
 
 ```{r}
 #| label: fig-betweenness-year-seed-filtered
-#| fig-cap: "Betweenness against publication year, works with nonzero betweenness, Annotated, seed filtered."
+#| fig-cap: "Betweenness against publication year, works with nonzero betweenness."
 #| fig-width: 8
 #| fig-height: 5
 plot_btw_year_nonzero("seed_filtered")
@@ -725,28 +653,10 @@ plot_btw_year_nonzero("seed_filtered")
 
 ```{r}
 #| label: fig-betweenness-year-all-seed-filtered
-#| fig-cap: "Betweenness against publication year, every work, Annotated, seed filtered."
+#| fig-cap: "Betweenness against publication year, every work."
 #| fig-width: 8
 #| fig-height: 5
 plot_btw_year_full("seed_filtered")
-```
-
-#### Annotated
-
-```{r}
-#| label: fig-betweenness-year-annotated
-#| fig-cap: "Betweenness against publication year, works with nonzero betweenness, Annotated."
-#| fig-width: 8
-#| fig-height: 5
-plot_btw_year_nonzero("annotated")
-```
-
-```{r}
-#| label: fig-betweenness-year-all-annotated
-#| fig-cap: "Betweenness against publication year, every work, Annotated."
-#| fig-width: 8
-#| fig-height: 5
-plot_btw_year_full("annotated")
 ```
 
 #### Table
@@ -755,14 +665,14 @@ For each publication year, the works with a parseable year, how many of them hav
 
 ```{r}
 #| label: tbl-betweenness-year
-#| tbl-cap: "Works, works with nonzero betweenness and their median betweenness by publication year, both graphs."
+#| tbl-cap: "Works, works with nonzero betweenness and their median betweenness by publication year."
 #| classes: long-table
 btw_year_table()
 ```
 
 :::
 
-The boundary at `r btw_stats$annotated$first_year` comes from the graph and not from the history of the field. A work can have nonzero betweenness only when it both cites other works and is cited, and only the annotated papers cite anything here. The works with nonzero betweenness were published between `r btw_stats$annotated$first_year` and `r btw_stats$annotated$last_year`, although `r btw_stats$annotated$pct_all_pre2000` of all works in Annotated predate 2000. `r format(btw_stats$seed_filtered$n_cited_only, big.mark = ",")` works in Annotated, seed filtered and `r format(btw_stats$annotated$n_cited_only, big.mark = ",")` in Annotated are only cited, and `r btw_stats$seed_filtered$n_cited_only_nonzero` and `r btw_stats$annotated$n_cited_only_nonzero` of them have nonzero betweenness. Older works therefore score zero whatever their place in the literature, and these plots cannot compare old and recent works. Among the works that can score, the Spearman correlation between publication year and betweenness is `r btw_stats$seed_filtered$rho` in Annotated, seed filtered and `r btw_stats$annotated$rho` in Annotated, where a negative value means earlier works have higher betweenness.
+The boundary at `r btw_stats$seed_filtered$first_year` comes from the graph and not from the history of the field. A work can have nonzero betweenness only when it both cites other works and is cited, and only the annotated papers cite anything here. The works with nonzero betweenness were published between `r btw_stats$seed_filtered$first_year` and `r btw_stats$seed_filtered$last_year`, although `r btw_stats$seed_filtered$pct_all_pre2000` of all works in the graph predate 2000. `r format(btw_stats$seed_filtered$n_cited_only, big.mark = ",")` works are only cited, and `r btw_stats$seed_filtered$n_cited_only_nonzero` of them have nonzero betweenness. Older works therefore score zero whatever their place in the literature, and these plots cannot compare old and recent works. Among the works that can score, the Spearman correlation between publication year and betweenness is `r btw_stats$seed_filtered$rho`, where a negative value means earlier works have higher betweenness.
 
 [^loess]: A LOESS fit, not a strict linear one, to allow for a
   non-constant relationship across the full year range rather than
@@ -798,41 +708,20 @@ only moderate in-degree can have high coreness if it's embedded in a
 tightly interlinked core. The tables below show whether these two
 measures broadly agree on this corpus, or diverge in informative ways.
 
-::: {.panel-tabset}
-
-### Annotated, seed filtered
-
 ```{r}
 #| label: tbl-kcore-seed-filtered
-#| tbl-cap: "Works and mean in-degree at each coreness, Annotated, seed filtered."
+#| tbl-cap: "Works and mean in-degree at each coreness."
 #| echo: false
 kcore_summary_table("seed_filtered")
 ```
 
 ```{r}
 #| label: tbl-kcore-top-seed-filtered
-#| tbl-cap: "The works at the highest coreness, Annotated, seed filtered."
+#| tbl-cap: "The works at the highest coreness."
 kcore_top_table("seed_filtered")
 ```
 
-### Annotated
-
-```{r}
-#| label: tbl-kcore-annotated
-#| tbl-cap: "Works and mean in-degree at each coreness, Annotated."
-#| echo: false
-kcore_summary_table("annotated")
-```
-
-```{r}
-#| label: tbl-kcore-top-annotated
-#| tbl-cap: "The works at the highest coreness, Annotated."
-kcore_top_table("annotated")
-```
-
-:::
-
-At the highest coreness (k = `r kcore_stats$seed_filtered$kmax`), Annotated, seed filtered holds `r kcore_stats$seed_filtered$n_core` works. `r kcore_stats$seed_filtered$n_in` of them are also among the five most cited and `r kcore_stats$seed_filtered$n_btw` among the five highest-betweenness works. In Annotated, the highest coreness is k = `r kcore_stats$annotated$kmax` with `r kcore_stats$annotated$n_core` works, of which `r kcore_stats$annotated$n_in` are among the five most cited and `r kcore_stats$annotated$n_btw` among the five highest-betweenness works. Where in-degree, betweenness and k-core point to the same few works, that is a stronger, cross-validated signal than any one measure alone: those works are central by several different, genuinely distinct criteria at once.
+At the highest coreness (k = `r kcore_stats$seed_filtered$kmax`), the graph holds `r kcore_stats$seed_filtered$n_core` works. `r kcore_stats$seed_filtered$n_in` of them are also among the five most cited and `r kcore_stats$seed_filtered$n_btw` among the five highest-betweenness works. Where in-degree, betweenness and k-core point to the same few works, that is a stronger, cross-validated signal than any one measure alone: those works are central by several different, genuinely distinct criteria at once.
 
 
 ```{r}
@@ -1198,7 +1087,7 @@ gn_trace_plot <- function(key) {
     scale_colour_manual(values = c("Modularity" = "firebrick", "Connected components" = "steelblue"),
                          name = NULL) +
     labs(
-      title = paste0("Modularity and fragmentation across the full Girvan-Newman run, ", graph_labels[[key]]),
+      title = paste0("Modularity and fragmentation across the full Girvan-Newman run"),
       subtitle = "The dashed line marks the working partition in the table below",
       x = "Round"
     ) +
@@ -1378,7 +1267,7 @@ gn_plot_partition <- function(key, layout = "fr",
     coord_equal() +
     theme_graph(base_size = 11 * text_scale) +
     labs(
-      title = paste0(graph_labels[[key]], ": ", format(vcount(graphs[[key]]), big.mark = ","),
+      title = paste0("", format(vcount(graphs[[key]]), big.mark = ","),
                      " works, the ", gn_top_n, " largest Girvan-Newman clusters coloured"),
       subtitle = paste0(
         "(working partition, round ", gn_round_text(key), ").",
@@ -1444,8 +1333,7 @@ gn_community_graph <- function(key) {
     scale_size_continuous(name = "Cluster size\n(real membership)", range = c(3, 16)) +
     theme_graph() +
     labs(
-      title = paste0("How the top ", gn_top_n, " Girvan-Newman clusters relate to each other, ",
-                     graph_labels[[key]]),
+      title = paste0("How the top ", gn_top_n, " Girvan-Newman clusters relate to each other"),
       subtitle = paste0(
         "(working partition, round ", gn_round_text(key), "). ",
         "Edge width is the real count of citation edges crossing between two clusters; ",
@@ -1476,7 +1364,7 @@ gn_subcluster_text <- function() {
     paste0(sum(s$n_substantial > 0), " of the ", nrow(s), " communities replayed have a substantial division, and the most any one has is ",
            max(s$n_substantial), ".")
   }
-  paste0("In Annotated, seed filtered, ", one("seed_filtered"), " In Annotated, ", one("annotated"))
+  one("seed_filtered")
 }
 
 gn_subcluster_f1_text <- function() {
@@ -1486,7 +1374,7 @@ gn_subcluster_f1_text <- function() {
     gen <- node_attrs$generation[match(p$top_paper, node_attrs$name)]
     paste0(sum(gen %in% c("F1", "P")), " of the ", nrow(p))
   }
-  paste0("In Annotated, seed filtered, ", one("seed_filtered"), " top papers are citing papers (F1), and in Annotated, ", one("annotated"), " are.")
+  paste0(one("seed_filtered"), " top papers are citing papers (F1).")
 }
 
 gn_subcluster_panel_height <- function(key) {
@@ -1501,10 +1389,9 @@ gn_multi_piece_text <- function() {
     if (!gn[[key]]$available) return("none are available until the run is in place")
     sum(gn_subclusters_data(key)$splits$n_substantial >= 2)
   }
-  a <- one("annotated")
   f <- one("seed_filtered")
-  paste0("With a threshold of ", gn_substantial_size, " papers, ", f, if (identical(f, 1L)) " community" else " communities",
-         " in Annotated, seed filtered and ", a, " in Annotated ", if (identical(a, 1L)) "has" else "have", " three or more viable pieces.")
+  paste0("With a threshold of ", gn_substantial_size, " papers, ", f, if (identical(f, 1L)) " community has" else " communities have",
+         " three or more viable pieces.")
 }
 
 # A division splits one piece into two, so a community needs two divisions to have three viable pieces.
@@ -1542,7 +1429,7 @@ gn_subcluster_overview <- function(key) {
                     segment.colour = "grey60", segment.size = 0.3, min.segment.length = 0, lineheight = 0.9) +
     scale_x_log10(limits = c(NA, 10^(log10(max(s$size)) + 1.4)), breaks = c(10, 30, 100, 300, 1000)) +
     scale_colour_manual(values = c("Has a substantial division" = "firebrick", "Sheds only small pieces" = "grey55"), name = NULL) +
-    labs(title = paste0("How far each community divides, ", graph_labels[[key]]),
+    labs(title = paste0("How far each community divides"),
          subtitle = paste0("Dashed line at ", gn_substantial_size, " papers."),
          x = "Papers in the community (log scale)", y = "Largest second piece in any division (papers)") +
     theme_minimal() +
@@ -1606,8 +1493,8 @@ gn_alike_text <- function() {
     a <- a[!is.na(a)]
     paste0(scales::percent(mean(a), accuracy = 1), " of their codes (", length(a), " divisions where both are annotated)")
   }
-  paste0("In Annotated, seed filtered, the two top papers of a division share on average ", one("seed_filtered"),
-         ", and in Annotated ", one("annotated"), ". Two annotated papers picked at random share ",
+  paste0("The two top papers of a division share on average ", one("seed_filtered"),
+         ". Two annotated papers picked at random share ",
          scales::percent(gn_codes_baseline(codes), accuracy = 1), ".")
 }
 
@@ -1681,7 +1568,7 @@ gn_subcluster_pieces_plot <- function(key) {
     facet_wrap(~ panel, ncol = 4, scales = "free", labeller = label_wrap_gen(width = gn_label_width)) +
     theme_void() +
     theme(strip.text = element_text(size = 9), legend.position = "bottom") +
-    labs(title = paste0(graph_labels[[key]], ": the ", gn_top_n, " largest communities with a substantial division, drawn at the cut"))
+    labs(title = paste0("The ", gn_top_n, " largest communities with a substantial division, drawn at the cut"))
 }
 
 # One table per run, built from that run's own labels/ folder.
@@ -1773,29 +1660,13 @@ actual rounds are spaced too unevenly to remain legible on a linear
 axis; left-right position carries no information and is arranged only
 to avoid crossing branches.
 
-::: {.panel-tabset}
-
-##### Annotated, seed filtered
-
 ```{r}
 #| label: fig-dendrogram-seed-filtered
-#| fig-cap: "Girvan-Newman dendrogram, Annotated, seed filtered."
+#| fig-cap: "Girvan-Newman dendrogram."
 #| out-width: "100%"
 #| eval: !expr gn[["seed_filtered"]]$available && file.exists(gn_dendrogram_png("seed_filtered"))
 knitr::include_graphics(gn_dendrogram_png("seed_filtered"))
 ```
-
-##### Annotated
-
-```{r}
-#| label: fig-dendrogram-annotated
-#| fig-cap: "Girvan-Newman dendrogram, Annotated."
-#| out-width: "100%"
-#| eval: !expr gn[["annotated"]]$available && file.exists(gn_dendrogram_png("annotated"))
-knitr::include_graphics(gn_dendrogram_png("annotated"))
-```
-
-:::
 
 #### Choosing a stopping point
 
@@ -1806,11 +1677,11 @@ original algorithm [@newman2004] selects the
 round with the highest modularity score as the working partition, and
 this is the conventional choice, but it fails on this corpus: modularity
 continues to rise as the graph fragments, reaching its maximum only once
-`r gn_pct_phrase("seed_filtered")` are singleton communities in the seed filtered run (`r gn_pct_phrase("annotated")` in the Annotated run), which is not a usable partition. This is a documented limitation of modularity on sparse
+`r gn_pct_phrase("seed_filtered")` are singleton communities, which is not a usable partition. This is a documented limitation of modularity on sparse
 networks, where it can lack a clear maximum and instead admit many
 different high-scoring partitions [@good2010]. The working partition
 is instead the graph one round before the first removal that leaves a
-work with no edges: round `r gn_round_text("seed_filtered")` (Annotated, seed filtered) and `r gn_round_text("annotated")` (Annotated). That round leaves `r gn_ncomm_text("seed_filtered")` communities in Annotated, seed filtered, the largest of `r gn_largest_text("seed_filtered")` works, and `r gn_ncomm_text("annotated")` in Annotated, the largest of `r gn_largest_text("annotated")`.
+work with no edges: round `r gn_round_text("seed_filtered")`. That round leaves `r gn_ncomm_text("seed_filtered")` communities, the largest of `r gn_largest_text("seed_filtered")` works.
 Up to that round, every split divides a component into two pieces of at
 least two works each. After it, nearly every split detaches one work
 from a component made of a citing paper and works cited only by that
@@ -1822,53 +1693,20 @@ singletons are works detached from those components. The
 working partition is used for every community grouping in the rest of
 this document.
 
-::: {.panel-tabset}
-
-##### Annotated, seed filtered
-
 ```{r}
 #| label: fig-modularity-trace-seed-filtered
-#| fig-cap: "Modularity and number of communities across the Girvan-Newman rounds, Annotated, seed filtered."
+#| fig-cap: "Modularity and number of communities across the Girvan-Newman rounds."
 #| eval: !expr gn[["seed_filtered"]]$available
 gn_trace_plot("seed_filtered")
 ```
 
-##### Annotated
-
-```{r}
-#| label: fig-modularity-trace-annotated
-#| fig-cap: "Modularity and number of communities across the Girvan-Newman rounds, Annotated."
-#| eval: !expr gn[["annotated"]]$available
-gn_trace_plot("annotated")
-```
-
-:::
-
 #### The working partition
 
-Each plot draws every work in the graph and every citation. The `r gn_top_n` largest clusters carry a colour, with each cluster's label beside it. The works of the other clusters are grey, as a reader cannot reliably tell apart more than roughly `r gn_top_n` colours. F1 papers carry a black ring except in the tabs marked no F1 rings. Every plot uses the Fruchterman-Reingold layout, the clearest of the layouts tried (see the appendix), with a citation between two works of one cluster pulling `r gn_within_weight` times harder than a citation between clusters, so each cluster's works sit together. Works further from the centre than 95% of all works are drawn closer in, on a logarithmic scale, so the few long chains at the edge do not shrink the rest of the plot. The PDF under each plot holds the same plot at full size.
-
-::: {.panel-tabset}
-
-##### Annotated, seed filtered
-
-```{r}
-#| label: fig-partition-seed-filtered
-#| fig-cap: "Every work and citation, with the 20 largest clusters coloured and F1 papers ringed, Annotated, seed filtered."
-#| fig-width: 24
-#| fig-height: 24
-#| lightbox: true
-#| eval: !expr gn[["seed_filtered"]]$available
-gn_plot_partition("seed_filtered", pdf_file = here("analysis", "bibvik_partition_seed_filtered.pdf"))
-```
-
-[Full-size PDF](bibvik_partition_seed_filtered.pdf)
-
-##### Annotated, seed filtered, no F1 rings
+The plot draws every work in the graph and every citation. The `r gn_top_n` largest clusters carry a colour, with each cluster's label beside it. The works of the other clusters are grey, as a reader cannot reliably tell apart more than roughly `r gn_top_n` colours. It uses the Fruchterman-Reingold layout, the clearest of the layouts tried (see the appendix), with a citation between two works of one cluster pulling `r gn_within_weight` times harder than a citation between clusters, so each cluster's works sit together. Works further from the centre than 95% of all works are drawn closer in, on a logarithmic scale, so the few long chains at the edge do not shrink the rest of the plot. The PDF under the plot holds it at full size.
 
 ```{r}
 #| label: fig-partition-seed-filtered-no-rings
-#| fig-cap: "Every work and citation, with the 20 largest clusters coloured, Annotated, seed filtered."
+#| fig-cap: "Every work and citation, with the 20 largest clusters coloured."
 #| fig-width: 24
 #| fig-height: 24
 #| lightbox: true
@@ -1877,36 +1715,6 @@ gn_plot_partition("seed_filtered", f1_rings = FALSE, pdf_file = here("analysis",
 ```
 
 [Full-size PDF](bibvik_partition_seed_filtered_plain.pdf)
-
-##### Annotated
-
-```{r}
-#| label: fig-partition-annotated
-#| fig-cap: "Every work and citation, with the 20 largest clusters coloured and F1 papers ringed, Annotated."
-#| fig-width: 24
-#| fig-height: 24
-#| lightbox: true
-#| eval: !expr gn[["annotated"]]$available
-gn_plot_partition("annotated", pdf_file = here("analysis", "bibvik_partition_annotated.pdf"))
-```
-
-[Full-size PDF](bibvik_partition_annotated.pdf)
-
-##### Annotated, no F1 rings
-
-```{r}
-#| label: fig-partition-annotated-no-rings
-#| fig-cap: "Every work and citation, with the 20 largest clusters coloured, Annotated."
-#| fig-width: 24
-#| fig-height: 24
-#| lightbox: true
-#| eval: !expr gn[["annotated"]]$available
-gn_plot_partition("annotated", f1_rings = FALSE, pdf_file = here("analysis", "bibvik_partition_annotated_plain.pdf"))
-```
-
-[Full-size PDF](bibvik_partition_annotated_plain.pdf)
-
-:::
 
 #### Community-level structure
 
@@ -1922,50 +1730,27 @@ individual-node detail.
 
 ::: {.panel-tabset}
 
-##### Annotated, seed filtered
+##### Figure
 
 ```{r}
 #| label: fig-cluster-graph-seed-filtered
-#| fig-cap: "The 20 largest clusters and the citation edges between them, Annotated, seed filtered."
+#| fig-cap: "The 20 largest clusters and the citation edges between them."
 #| fig-width: 16
 #| fig-height: 14
 #| eval: !expr gn[["seed_filtered"]]$available
 gn_community_graph("seed_filtered")
 ```
 
-##### Annotated
-
-```{r}
-#| label: fig-cluster-graph-annotated
-#| fig-cap: "The 20 largest clusters and the citation edges between them, Annotated."
-#| fig-width: 16
-#| fig-height: 14
-#| eval: !expr gn[["annotated"]]$available
-gn_community_graph("annotated")
-```
-
-##### Table, Annotated, seed filtered
+##### Table
 
 Pairs of the top `r gn_top_n` clusters that share at least one citation edge, with the number of edges. The graph draws the same pairs.
 
 ```{r}
 #| label: tbl-cluster-graph-seed-filtered
-#| tbl-cap: "Pairs of the 20 largest clusters that share at least one citation edge, Annotated, seed filtered."
+#| tbl-cap: "Pairs of the 20 largest clusters that share at least one citation edge."
 #| echo: false
 #| eval: !expr gn[["seed_filtered"]]$available
 gn_community_table("seed_filtered")
-```
-
-##### Table, Annotated
-
-Pairs of the top `r gn_top_n` clusters that share at least one citation edge, with the number of edges. The graph draws the same pairs.
-
-```{r}
-#| label: tbl-cluster-graph-annotated
-#| tbl-cap: "Pairs of the 20 largest clusters that share at least one citation edge, Annotated."
-#| echo: false
-#| eval: !expr gn[["annotated"]]$available
-gn_community_table("annotated")
 ```
 
 :::
@@ -2032,7 +1817,7 @@ gn_cluster_relation_text <- function() {
            " of the ", r$n_pairs, " ordered pairs have none. After correction, ", sum(r$cells$p_adj < 0.05 & r$cells$z > 0),
            " pairs send more citations than the shuffle and ", sum(r$cells$p_adj < 0.05 & r$cells$z < 0), " send fewer")
   }
-  paste0("In Annotated, seed filtered, ", one("seed_filtered"), ". In Annotated, ", one("annotated"), ".")
+  paste0(toupper(substr(one("seed_filtered"), 1, 1)), substring(one("seed_filtered"), 2), ".")
 }
 
 gn_cluster_relation_heatmap <- function(key) {
@@ -2049,7 +1834,7 @@ gn_cluster_relation_heatmap <- function(key) {
                          name = "Citations against\nthe shuffle\n(log2 ratio)") +
     scale_y_discrete(labels = str_wrap(rev(labels), gn_label_width)) +
     labs(x = "Cited cluster, numbered as in the rows", y = "Citing cluster",
-         title = paste0(graph_labels[[key]], ": where the largest clusters' citations land, against a shuffle"),
+         title = paste0("Where the largest clusters' citations land, against a shuffle"),
          subtitle = "Stars mark pairs that hold after correction.") +
     theme_minimal() +
     theme(panel.grid = element_blank(), axis.text.y = element_text(size = 8))
@@ -2105,11 +1890,11 @@ In the heatmap, red cells are pairs where the citing cluster sends more citation
 
 ::: {.panel-tabset}
 
-###### Annotated, seed filtered
+###### Figure
 
 ```{r}
 #| label: fig-cluster-relation-seed-filtered
-#| fig-cap: "Citations between the 20 largest clusters against a shuffle, Annotated, seed filtered."
+#| fig-cap: "Citations between the 20 largest clusters against a shuffle."
 #| echo: false
 #| fig-width: 11
 #| fig-height: 8.5
@@ -2117,76 +1902,35 @@ In the heatmap, red cells are pairs where the citing cluster sends more citation
 gn_cluster_relation_heatmap("seed_filtered")
 ```
 
-###### Annotated
-
-```{r}
-#| label: fig-cluster-relation-annotated
-#| fig-cap: "Citations between the 20 largest clusters against a shuffle, Annotated."
-#| echo: false
-#| fig-width: 11
-#| fig-height: 8.5
-#| eval: !expr gn_has_cluster_relations("annotated")
-gn_cluster_relation_heatmap("annotated")
-```
-
-###### Table, Annotated, seed filtered
+###### Table
 
 Every pair the heatmap shades, with the smallest p-values first. Pairs with no citations observed or expected are grey in the heatmap and are not listed.
 
 ```{r}
 #| label: tbl-cluster-relation-pairs-seed-filtered
-#| tbl-cap: "Every pair of clusters the heatmap shades, smallest p-values first, Annotated, seed filtered."
+#| tbl-cap: "Every pair of clusters the heatmap shades, smallest p-values first."
 #| echo: false
 #| classes: long-table
 #| eval: !expr gn_has_cluster_relations("seed_filtered")
 gn_cluster_relation_all_table("seed_filtered")
 ```
 
-###### Table, Annotated
-
-Every pair the heatmap shades, with the smallest p-values first. Pairs with no citations observed or expected are grey in the heatmap and are not listed.
-
-```{r}
-#| label: tbl-cluster-relation-pairs-annotated
-#| tbl-cap: "Every pair of clusters the heatmap shades, smallest p-values first, Annotated."
-#| echo: false
-#| classes: long-table
-#| eval: !expr gn_has_cluster_relations("annotated")
-gn_cluster_relation_all_table("annotated")
-```
-
 :::
 
 The table lists the ten pairs with the smallest p-values, whether or not they hold after correction, with the number of citing papers behind each. A pair that rests on one or two citing papers shows one paper's bibliography and not a tendency among clusters.
 
-::: {.panel-tabset}
-
-###### Annotated, seed filtered
-
 ```{r}
 #| label: tbl-cluster-relation-seed-filtered
-#| tbl-cap: "The ten pairs of clusters with the smallest p-values, Annotated, seed filtered."
+#| tbl-cap: "The ten pairs of clusters with the smallest p-values."
 #| echo: false
 #| eval: !expr gn_has_cluster_relations("seed_filtered")
 gn_cluster_relation_table("seed_filtered")
 ```
 
-###### Annotated
-
-```{r}
-#| label: tbl-cluster-relation-annotated
-#| tbl-cap: "The ten pairs of clusters with the smallest p-values, Annotated."
-#| echo: false
-#| eval: !expr gn_has_cluster_relations("annotated")
-gn_cluster_relation_table("annotated")
-```
-
-:::
-
 
 #### Internal structure of individual communities
 
-The earliest cut leaves `r gn_ncomm_text("seed_filtered")` communities in Annotated, seed filtered and `r gn_ncomm_text("annotated")` in Annotated. A community can be taken further by replaying the removal log inside it from the cut onwards and recording each round where removing an edge divides it. Most divisions peel off one paper or a few, which is how any community comes apart and says little about its internal structure. A division counts as substantial here when its second-largest piece has at least `r gn_substantial_size` papers. The replay covers every community of `r gn_subcluster_min` or more papers.
+The earliest cut leaves `r gn_ncomm_text("seed_filtered")` communities. A community can be taken further by replaying the removal log inside it from the cut onwards and recording each round where removing an edge divides it. Most divisions peel off one paper or a few, which is how any community comes apart and says little about its internal structure. A division counts as substantial here when its second-largest piece has at least `r gn_substantial_size` papers. The replay covers every community of `r gn_subcluster_min` or more papers.
 
 `r gn_subcluster_text()` Every other community comes apart in pieces of fewer than `r gn_substantial_size` papers.
 
@@ -2194,129 +1938,59 @@ Each dot below is one community. The vertical axis is the largest second piece t
 
 ::: {.panel-tabset}
 
-##### Annotated, seed filtered
+##### Figure
 
 ```{r}
 #| label: fig-subcluster-overview-seed-filtered
-#| fig-cap: "Largest second piece in any division against community size, Annotated, seed filtered."
+#| fig-cap: "Largest second piece in any division against community size."
 #| fig-width: 12
 #| fig-height: 9
 #| eval: !expr gn[["seed_filtered"]]$available
 gn_subcluster_overview("seed_filtered")
 ```
 
-##### Annotated
-
-```{r}
-#| label: fig-subcluster-overview-annotated
-#| fig-cap: "Largest second piece in any division against community size, Annotated."
-#| fig-width: 12
-#| fig-height: 9
-#| eval: !expr gn[["annotated"]]$available
-gn_subcluster_overview("annotated")
-```
-
-##### Table, Annotated, seed filtered
+##### Table
 
 Every community that was replayed, with the largest second piece first. The plot draws one dot for each.
 
 ```{r}
 #| label: tbl-subcluster-overview-seed-filtered
-#| tbl-cap: "Every replayed community, largest second piece first, Annotated, seed filtered."
+#| tbl-cap: "Every replayed community, largest second piece first."
 #| classes: long-table
 #| eval: !expr gn[["seed_filtered"]]$available
 gn_subcluster_overview_table("seed_filtered")
-```
-
-##### Table, Annotated
-
-Every community that was replayed, with the largest second piece first. The plot draws one dot for each.
-
-```{r}
-#| label: tbl-subcluster-overview-annotated
-#| tbl-cap: "Every replayed community, largest second piece first, Annotated."
-#| classes: long-table
-#| eval: !expr gn[["annotated"]]$available
-gn_subcluster_overview_table("annotated")
 ```
 
 :::
 
 Removing one edge divides a piece into two, so a community needs two substantial divisions to have three viable pieces. `r gn_multi_piece_text()` The table counts communities with at least one and at least two divisions when a viable piece is allowed to be smaller or required to be larger.
 
-::: {.panel-tabset}
-
-##### Annotated, seed filtered
-
 ```{r}
 #| label: tbl-subcluster-thresholds-seed-filtered
-#| tbl-cap: "Communities with at least one and at least two divisions at other sizes for a viable piece, Annotated, seed filtered."
+#| tbl-cap: "Communities with at least one and at least two divisions at other sizes for a viable piece."
 #| eval: !expr gn[["seed_filtered"]]$available
 gn_subcluster_threshold_table("seed_filtered")
 ```
 
-##### Annotated
-
-```{r}
-#| label: tbl-subcluster-thresholds-annotated
-#| tbl-cap: "Communities with at least one and at least two divisions at other sizes for a viable piece, Annotated."
-#| eval: !expr gn[["annotated"]]$available
-gn_subcluster_threshold_table("annotated")
-```
-
-:::
-
 The next table lists the communities with a substantial division, ordered by the size of the second piece, and shows the first division of each. Each piece is named for the paper with the most citation ties inside the community that ends up in it. `r gn_subcluster_f1_text()` Rounds after the cut is how long the community held together once the cut was made, so a small number means its two pieces were only loosely joined. Coded alike is the share of coded topics, methods and sources that the two top papers have in common, counting primary and secondary values. A low share means the division separates two subjects, and a high share means both halves are about the same subject and only their reference lists differ. `r gn_alike_text()` It is a rough measure, because it counts ticked boxes, so two papers on the same subject can score low when the coders ticked different categories.
-
-::: {.panel-tabset}
-
-##### Annotated, seed filtered
 
 ```{r}
 #| label: tbl-subcluster-divisions-seed-filtered
-#| tbl-cap: "The first substantial division of each community, Annotated, seed filtered."
+#| tbl-cap: "The first substantial division of each community."
 #| eval: !expr gn[["seed_filtered"]]$available
 gn_subcluster_table("seed_filtered")
 ```
 
-##### Annotated
-
-```{r}
-#| label: tbl-subcluster-divisions-annotated
-#| tbl-cap: "The first substantial division of each community, Annotated."
-#| eval: !expr gn[["annotated"]]$available
-gn_subcluster_table("annotated")
-```
-
-:::
-
 Each panel draws one of the `r gn_top_n` largest of those communities at the cut, split at its first substantial division, the largest first. Blue is the larger piece, red is the second piece and grey is the rest of the community. A community with a second division is marked in its title, and its later pieces are inside the blue and grey.
-
-::: {.panel-tabset}
-
-##### Annotated, seed filtered
 
 ```{r}
 #| label: fig-subcluster-pieces-seed-filtered
-#| fig-cap: "The 20 largest communities with a substantial division, split at their first one, Annotated, seed filtered."
+#| fig-cap: "The 20 largest communities with a substantial division, split at their first one."
 #| fig-width: 12
 #| fig-height: !expr gn_subcluster_panel_height("seed_filtered")
 #| eval: !expr gn[["seed_filtered"]]$available
 gn_subcluster_pieces_plot("seed_filtered")
 ```
-
-##### Annotated
-
-```{r}
-#| label: fig-subcluster-pieces-annotated
-#| fig-cap: "The 20 largest communities with a substantial division, split at their first one, Annotated."
-#| fig-width: 12
-#| fig-height: !expr gn_subcluster_panel_height("annotated")
-#| eval: !expr gn[["annotated"]]$available
-gn_subcluster_pieces_plot("annotated")
-```
-
-:::
 
 ### Cluster labels
 
@@ -2347,31 +2021,14 @@ Each row is one cluster.
 | Description | From the language model's primary group for this cluster |
 | Secondary label | From a real second group, where one exists; blank otherwise |
 
-::: {.panel-tabset}
-
-#### Annotated, seed filtered
-
 ```{r}
 #| label: tbl-cluster-labels-seed-filtered
-#| tbl-cap: "Cluster labels and descriptions, Annotated, seed filtered."
+#| tbl-cap: "Cluster labels and descriptions."
 #| classes: long-table
 #| echo: false
 #| eval: !expr file.exists(gn_path("seed_filtered", "labels", "cluster_labels.csv"))
 gn_cluster_labels_table("seed_filtered")
 ```
-
-#### Annotated
-
-```{r}
-#| label: tbl-cluster-labels-annotated
-#| tbl-cap: "Cluster labels and descriptions, Annotated."
-#| classes: long-table
-#| echo: false
-#| eval: !expr file.exists(gn_path("annotated", "labels", "cluster_labels.csv"))
-gn_cluster_labels_table("annotated")
-```
-
-:::
 
 
 ### Communities of communities
@@ -2625,7 +2282,7 @@ gn_group_graph <- function(key) {
     scale_size_continuous(range = c(1.5, 10), guide = "none") +
     theme_graph() +
     theme(legend.text = element_text(size = 9)) +
-    labs(title = paste0(graph_labels[[key]], ": clusters of ", gn_group_min_papers, " or more papers, coloured by group"),
+    labs(title = paste0("Clusters of ", gn_group_min_papers, " or more papers, coloured by group"),
          subtitle = "Dot size is the number of papers in the cluster. Edges show two or more citation links between two clusters, and edge width grows with the count.")
 }
 
@@ -2651,7 +2308,7 @@ gn_group_heatmap <- function(key) {
     geom_hline(yintercept = head(bounds, -1), colour = "red", linewidth = 0.3) +
     coord_equal() +
     theme_void() +
-    labs(title = paste0(graph_labels[[key]], ": citation links between clusters, ordered by group"),
+    labs(title = paste0("Citation links between clusters, ordered by group"),
          subtitle = paste0("Clusters of ", gn_group_min_papers, " or more papers. Red lines separate groups, and the last block pools small groups."))
 }
 
@@ -2752,13 +2409,13 @@ The clusters can be grouped in turn. Each cluster becomes one node of a network 
 
 ::: {.panel-tabset}
 
-#### Annotated, seed filtered
+#### Figure
 
 `r gn_group_note("seed_filtered")` `r gn_group_tests_note("seed_filtered")`
 
 ```{r}
 #| label: tbl-groups-seed-filtered
-#| tbl-cap: "Groups of two or more clusters, Annotated, seed filtered."
+#| tbl-cap: "Groups of two or more clusters."
 #| echo: false
 #| eval: !expr gn_has_group("seed_filtered")
 gn_group_table("seed_filtered")
@@ -2766,7 +2423,7 @@ gn_group_table("seed_filtered")
 
 ```{r}
 #| label: fig-groups-graph-seed-filtered
-#| fig-cap: "Clusters of 10 or more papers, coloured by group, Annotated, seed filtered."
+#| fig-cap: "Clusters of 10 or more papers, coloured by group."
 #| echo: false
 #| fig-width: 12
 #| fig-height: 10
@@ -2776,7 +2433,7 @@ gn_group_graph("seed_filtered")
 
 ```{r}
 #| label: fig-groups-heatmap-seed-filtered
-#| fig-cap: "Citation links between clusters of 10 or more papers, ordered by group, Annotated, seed filtered."
+#| fig-cap: "Citation links between clusters of 10 or more papers, ordered by group."
 #| echo: false
 #| fig-width: 8
 #| fig-height: 8
@@ -2786,7 +2443,7 @@ gn_group_heatmap("seed_filtered")
 
 ```{r}
 #| label: tbl-groups-resolutions-seed-filtered
-#| tbl-cap: "Number of groups and agreement between runs at each Leiden resolution, Annotated, seed filtered."
+#| tbl-cap: "Number of groups and agreement between runs at each Leiden resolution."
 #| echo: false
 #| eval: !expr gn_has_group("seed_filtered")
 gn_group_variants_table("seed_filtered")
@@ -2796,86 +2453,23 @@ gn_group_variants_table("seed_filtered")
 
 ```{r}
 #| label: tbl-leiden-alone-seed-filtered
-#| tbl-cap: "Leiden alone on the papers at each resolution, set against the grouping of clusters, Annotated, seed filtered."
+#| tbl-cap: "Leiden alone on the papers at each resolution, set against the grouping of clusters."
 #| echo: false
 #| eval: !expr gn_has_group("seed_filtered")
 gn_leiden_alone_table("seed_filtered")
 ```
 
-#### Annotated
-
-`r gn_group_note("annotated")` `r gn_group_tests_note("annotated")`
-
-```{r}
-#| label: tbl-groups-annotated
-#| tbl-cap: "Groups of two or more clusters, Annotated."
-#| echo: false
-#| eval: !expr gn_has_group("annotated")
-gn_group_table("annotated")
-```
-
-```{r}
-#| label: fig-groups-graph-annotated
-#| fig-cap: "Clusters of 10 or more papers, coloured by group, Annotated."
-#| echo: false
-#| fig-width: 12
-#| fig-height: 10
-#| eval: !expr gn_has_group("annotated")
-gn_group_graph("annotated")
-```
-
-```{r}
-#| label: fig-groups-heatmap-annotated
-#| fig-cap: "Citation links between clusters of 10 or more papers, ordered by group, Annotated."
-#| echo: false
-#| fig-width: 8
-#| fig-height: 8
-#| eval: !expr gn_has_group("annotated")
-gn_group_heatmap("annotated")
-```
-
-```{r}
-#| label: tbl-groups-resolutions-annotated
-#| tbl-cap: "Number of groups and agreement between runs at each Leiden resolution, Annotated."
-#| echo: false
-#| eval: !expr gn_has_group("annotated")
-gn_group_variants_table("annotated")
-```
-
-`r gn_leiden_alone_note("annotated")`
-
-```{r}
-#| label: tbl-leiden-alone-annotated
-#| tbl-cap: "Leiden alone on the papers at each resolution, set against the grouping of clusters, Annotated."
-#| echo: false
-#| eval: !expr gn_has_group("annotated")
-gn_leiden_alone_table("annotated")
-```
-
-#### Table, Annotated, seed filtered
+#### Table
 
 The clusters of `r gn_group_min_papers` or more papers that the graph and the heatmap draw, with their groups. A cluster in a group of one forms a group alone.
 
 ```{r}
 #| label: tbl-groups-clusters-seed-filtered
-#| tbl-cap: "Clusters of 10 or more papers and their groups, Annotated, seed filtered."
+#| tbl-cap: "Clusters of 10 or more papers and their groups."
 #| echo: false
 #| classes: long-table
 #| eval: !expr gn_has_group("seed_filtered")
 gn_group_clusters_table("seed_filtered")
-```
-
-#### Table, Annotated
-
-The clusters of `r gn_group_min_papers` or more papers that the graph and the heatmap draw, with their groups. A cluster in a group of one forms a group alone.
-
-```{r}
-#| label: tbl-groups-clusters-annotated
-#| tbl-cap: "Clusters of 10 or more papers and their groups, Annotated."
-#| echo: false
-#| classes: long-table
-#| eval: !expr gn_has_group("annotated")
-gn_group_clusters_table("annotated")
 ```
 
 :::
@@ -2967,7 +2561,7 @@ gn_relation_text <- function() {
     paste0(sum(r$p_adj < 0.05 & r$z > 0), " of the ", nrow(r), " group pairs link more than the shuffle and ",
            sum(r$p_adj < 0.05 & r$z < 0), " link less")
   }
-  paste0("In Annotated, seed filtered, ", one("seed_filtered"), ". In Annotated, ", one("annotated"), ".")
+  paste0(toupper(substr(one("seed_filtered"), 1, 1)), substring(one("seed_filtered"), 2), ".")
 }
 
 gn_relation_heatmap <- function(key) {
@@ -2996,7 +2590,7 @@ gn_relation_heatmap <- function(key) {
                          name = "Linked cluster pairs\nagainst the shuffle\n(log2 ratio)") +
     scale_y_discrete(labels = function(x) str_wrap(label_of[x], gn_label_width)) +
     labs(x = "Group", y = NULL,
-         title = paste0(graph_labels[[key]], ": how pairs of groups link against a shuffle"),
+         title = paste0("How pairs of groups link against a shuffle"),
          subtitle = "Stars mark pairs that hold after correction. Grey cells are not tested.") +
     theme_minimal() +
     theme(panel.grid = element_blank(), axis.text.y = element_text(size = 8))
@@ -3052,11 +2646,11 @@ In the heatmap, red cells are pairs of groups that link more than the shuffle ex
 
 ::: {.panel-tabset}
 
-##### Annotated, seed filtered
+##### Figure
 
 ```{r}
 #| label: fig-group-relation-seed-filtered
-#| fig-cap: "Links between groups against a shuffle, Annotated, seed filtered."
+#| fig-cap: "Links between groups against a shuffle."
 #| echo: false
 #| fig-width: 10
 #| fig-height: 8
@@ -3064,71 +2658,30 @@ In the heatmap, red cells are pairs of groups that link more than the shuffle ex
 gn_relation_heatmap("seed_filtered")
 ```
 
-##### Annotated
-
-```{r}
-#| label: fig-group-relation-annotated
-#| fig-cap: "Links between groups against a shuffle, Annotated."
-#| echo: false
-#| fig-width: 10
-#| fig-height: 8
-#| eval: !expr gn_has_relations("annotated")
-gn_relation_heatmap("annotated")
-```
-
-##### Table, Annotated, seed filtered
+##### Table
 
 Every pair of groups the heatmap shades, with the smallest p-values first.
 
 ```{r}
 #| label: tbl-group-relation-pairs-seed-filtered
-#| tbl-cap: "Every pair of groups the heatmap shades, smallest p-values first, Annotated, seed filtered."
+#| tbl-cap: "Every pair of groups the heatmap shades, smallest p-values first."
 #| echo: false
 #| classes: long-table
 #| eval: !expr gn_has_relations("seed_filtered")
 gn_relation_all_table("seed_filtered")
 ```
 
-##### Table, Annotated
-
-Every pair of groups the heatmap shades, with the smallest p-values first.
-
-```{r}
-#| label: tbl-group-relation-pairs-annotated
-#| tbl-cap: "Every pair of groups the heatmap shades, smallest p-values first, Annotated."
-#| echo: false
-#| classes: long-table
-#| eval: !expr gn_has_relations("annotated")
-gn_relation_all_table("annotated")
-```
-
 :::
 
 The table lists the pairs that hold after correction, strongest first. The ratio divides the observed count by the shuffle's average.
 
-::: {.panel-tabset}
-
-##### Annotated, seed filtered
-
 ```{r}
 #| label: tbl-group-relation-seed-filtered
-#| tbl-cap: "Pairs of groups that hold after correction, strongest first, Annotated, seed filtered."
+#| tbl-cap: "Pairs of groups that hold after correction, strongest first."
 #| echo: false
 #| eval: !expr gn_has_relations("seed_filtered")
 gn_relation_table("seed_filtered")
 ```
-
-##### Annotated
-
-```{r}
-#| label: tbl-group-relation-annotated
-#| tbl-cap: "Pairs of groups that hold after correction, strongest first, Annotated."
-#| echo: false
-#| eval: !expr gn_has_relations("annotated")
-gn_relation_table("annotated")
-```
-
-:::
 
 
 ### Cluster shapes
@@ -3282,7 +2835,7 @@ gn_shape_gallery <- function(key) {
     facet_wrap(~ panel, ncol = 4, scales = "free", labeller = label_wrap_gen(width = gn_label_width)) +
     theme_void() +
     theme(strip.text = element_text(size = 6.5), legend.position = "bottom") +
-    labs(title = paste0(graph_labels[[key]], ": clusters seen from the inside, ordered by shape"))
+    labs(title = paste0("Clusters seen from the inside, ordered by shape"))
 }
 
 # The clusters in the panels, in panel order, with the number of hubs each panel's title gives.
@@ -3524,29 +3077,13 @@ A paper is a hub when it cites other members of its cluster. Each cluster of `r 
 
 #### The three shapes
 
-::: {.panel-tabset}
-
-##### Annotated, seed filtered
-
 ```{r}
 #| label: tbl-cluster-shapes-seed-filtered
-#| tbl-cap: "Clusters and papers in each shape, Annotated, seed filtered."
+#| tbl-cap: "Clusters and papers in each shape."
 #| echo: false
 #| eval: !expr gn_has_shapes("seed_filtered")
 gn_shape_classes("seed_filtered")
 ```
-
-##### Annotated
-
-```{r}
-#| label: tbl-cluster-shapes-annotated
-#| tbl-cap: "Clusters and papers in each shape, Annotated."
-#| echo: false
-#| eval: !expr gn_has_shapes("annotated")
-gn_shape_classes("annotated")
-```
-
-:::
 
 #### What the shapes look like
 
@@ -3554,11 +3091,11 @@ Each panel is one cluster, and its title names the cluster's shape. Red dots are
 
 ::: {.panel-tabset}
 
-##### Annotated, seed filtered
+##### Figure
 
 ```{r}
 #| label: fig-cluster-shapes-examples-seed-filtered
-#| fig-cap: "Example clusters of each shape, Annotated, seed filtered."
+#| fig-cap: "Example clusters of each shape."
 #| echo: false
 #| fig-width: 12
 #| fig-height: 9
@@ -3566,40 +3103,16 @@ Each panel is one cluster, and its title names the cluster's shape. Red dots are
 gn_shape_gallery("seed_filtered")
 ```
 
-##### Annotated
-
-```{r}
-#| label: fig-cluster-shapes-examples-annotated
-#| fig-cap: "Example clusters of each shape, Annotated."
-#| echo: false
-#| fig-width: 12
-#| fig-height: 9
-#| eval: !expr gn_has_shapes("annotated")
-gn_shape_gallery("annotated")
-```
-
-##### Table, Annotated, seed filtered
+##### Table
 
 The clusters in the panels above, in panel order.
 
 ```{r}
 #| label: tbl-cluster-shapes-examples-seed-filtered
-#| tbl-cap: "The clusters in the example panels, in panel order, Annotated, seed filtered."
+#| tbl-cap: "The clusters in the example panels, in panel order."
 #| echo: false
 #| eval: !expr gn_has_shapes("seed_filtered")
 gn_gallery_table("seed_filtered")
-```
-
-##### Table, Annotated
-
-The clusters in the panels above, in panel order.
-
-```{r}
-#| label: tbl-cluster-shapes-examples-annotated
-#| tbl-cap: "The clusters in the example panels, in panel order, Annotated."
-#| echo: false
-#| eval: !expr gn_has_shapes("annotated")
-gn_gallery_table("annotated")
 ```
 
 :::
@@ -3608,143 +3121,60 @@ gn_gallery_table("annotated")
 
 These measures describe the edge of a cluster. The first row shows how much of a hub's reference list the cluster keeps, and the other rows show how much of the cluster is shared with other clusters. Each row gives the median across clusters, with the first and third quartiles in brackets.
 
-::: {.panel-tabset}
-
-##### Annotated, seed filtered
-
 ```{r}
 #| label: tbl-cluster-boundary-seed-filtered
-#| tbl-cap: "How much of each cluster is its own, as medians across clusters with quartiles, Annotated, seed filtered."
+#| tbl-cap: "How much of each cluster is its own, as medians across clusters with quartiles."
 #| echo: false
 #| eval: !expr gn_has_shapes("seed_filtered")
 gn_shape_boundary("seed_filtered")
 ```
 
-##### Annotated
-
-```{r}
-#| label: tbl-cluster-boundary-annotated
-#| tbl-cap: "How much of each cluster is its own, as medians across clusters with quartiles, Annotated."
-#| echo: false
-#| eval: !expr gn_has_shapes("annotated")
-gn_shape_boundary("annotated")
-```
-
-:::
-
 #### The paper behind each large cluster
 
 The ten largest clusters, each with its hub paper and the number of that paper's references that sit inside the cluster.
 
-::: {.panel-tabset}
-
-##### Annotated, seed filtered
-
 ```{r}
 #| label: tbl-cluster-hubs-seed-filtered
-#| tbl-cap: "The ten largest clusters and their hub papers, Annotated, seed filtered."
+#| tbl-cap: "The ten largest clusters and their hub papers."
 #| echo: false
 #| eval: !expr gn_has_shapes("seed_filtered")
 gn_shape_largest("seed_filtered")
 ```
 
-##### Annotated
-
-```{r}
-#| label: tbl-cluster-hubs-annotated
-#| tbl-cap: "The ten largest clusters and their hub papers, Annotated."
-#| echo: false
-#| eval: !expr gn_has_shapes("annotated")
-gn_shape_largest("annotated")
-```
-
-:::
-
 #### The Shared references clusters
 
 In a Shared references cluster, two or more hubs cite some of the same works. The first table lists every cluster in the shape, largest first. "Cited works shared" counts the works inside the cluster that two or more of its papers cite, out of all the works cited inside it. "References in common" is the share of the two largest hubs' full reference lists that both cite, the works both cite over the works either cites. "Shared author" lists the authors those two hubs have in common, matched on family name and first initial, and "Hubs cite each other" says whether one of the two cites the other.
-
-::: {.panel-tabset}
-
-##### Annotated, seed filtered
 
 `r if (gn_has_shapes("seed_filtered")) gn_shared_author_note("seed_filtered")`
 
 ```{r}
 #| label: tbl-shared-references-seed-filtered
-#| tbl-cap: "Shared references clusters, largest first, Annotated, seed filtered."
+#| tbl-cap: "Shared references clusters, largest first."
 #| echo: false
 #| eval: !expr gn_has_shapes("seed_filtered")
 gn_shared_table("seed_filtered")
 ```
 
-##### Annotated
-
-`r if (gn_has_shapes("annotated")) gn_shared_author_note("annotated")`
-
-```{r}
-#| label: tbl-shared-references-annotated
-#| tbl-cap: "Shared references clusters, largest first, Annotated."
-#| echo: false
-#| eval: !expr gn_has_shapes("annotated")
-gn_shared_table("annotated")
-```
-
-:::
-
 The second table lists the five works cited by the most papers in each cluster, among the works cited by two or more of them. "Citations in the network" counts every paper that cites the work, and "Rank in the network" is its place in the Most cited table near the top of this page.
-
-::: {.panel-tabset}
-
-##### Annotated, seed filtered
 
 ```{r}
 #| label: tbl-shared-references-works-seed-filtered
-#| tbl-cap: "The works cited by the most papers in each Shared references cluster, Annotated, seed filtered."
+#| tbl-cap: "The works cited by the most papers in each Shared references cluster."
 #| classes: long-table
 #| echo: false
 #| eval: !expr gn_has_shapes("seed_filtered")
 gn_shared_works("seed_filtered")
 ```
 
-##### Annotated
-
-```{r}
-#| label: tbl-shared-references-works-annotated
-#| tbl-cap: "The works cited by the most papers in each Shared references cluster, Annotated."
-#| classes: long-table
-#| echo: false
-#| eval: !expr gn_has_shapes("annotated")
-gn_shared_works("annotated")
-```
-
-:::
-
 The third table sets the three shapes side by side by year. A hub's year is its publication year, and a cluster's span is the number of years between its first and last hub.
-
-::: {.panel-tabset}
-
-##### Annotated, seed filtered
 
 ```{r}
 #| label: tbl-cluster-shapes-years-seed-filtered
-#| tbl-cap: "Hub publication years by cluster shape, Annotated, seed filtered."
+#| tbl-cap: "Hub publication years by cluster shape."
 #| echo: false
 #| eval: !expr gn_has_shapes("seed_filtered")
 gn_shape_years("seed_filtered")
 ```
-
-##### Annotated
-
-```{r}
-#| label: tbl-cluster-shapes-years-annotated
-#| tbl-cap: "Hub publication years by cluster shape, Annotated."
-#| echo: false
-#| eval: !expr gn_has_shapes("annotated")
-gn_shape_years("annotated")
-```
-
-:::
 
 ### Self-citation
 
@@ -3989,10 +3419,10 @@ separation_text <- if (wcc_f$no == 1) {
   paste0("Both graphs are a single weakly connected component. Removing the seed's citations leaves every remaining work ",
          "connected to the rest of the graph.")
 } else {
-  paste0("Annotated has ", summ$annotated$wcc, " weakly connected component(s) and Annotated, seed filtered has ",
+  paste0("With the seed's citations the graph has ", summ$annotated$wcc, " weakly connected component(s), and without them ",
          wcc_f$no, ": a main body of ", format(frag_sizes[1], big.mark = ","), " works and ",
          length(frag_sizes) - 1, " smaller fragments of ", frag_text, " works.",
-         if (summ$annotated$wcc == 1) " In Annotated those fragments join the main body only through the seed's citations." else "")
+         if (summ$annotated$wcc == 1) " With the seed's citations those fragments join the main body." else "")
 }
 fragments <- tibble(name = names(wcc_f$membership), component = wcc_f$membership) |>
   mutate(component_size = wcc_f$csize[component]) |>
@@ -4056,8 +3486,8 @@ shared |>
   head(10) |>
   transmute(
     Work = name, Year = year, Title = title,
-    `Rank, Annotated` = rank_a,
-    `Rank, seed filtered` = rank_f,
+    `Rank, with the seed's citations` = rank_a,
+    `Rank, without them` = rank_f,
     `Places gained` = change
   ) |>
   knitr::kable()
@@ -4089,7 +3519,7 @@ rerun_agreement <- function(method, cluster_fn) {
   und <- as_undirected(graphs$annotated, mode = "collapse")
   set.seed(1); a <- as.integer(membership(cluster_fn(und)))
   set.seed(2); b <- as.integer(membership(cluster_fn(und)))
-  agree_row(paste0(method, ", Annotated against its own rerun"),
+  agree_row(paste0(method, ", with the seed's citations, against its own rerun"),
             tibble(name = V(und)$name, x = a), tibble(name = V(und)$name, y = b))
 }
 
@@ -4138,11 +3568,11 @@ ggplot(trace_both, aes(x = round, y = n_components, colour = run)) +
   theme(legend.position = "bottom")
 ```
 
-Each of the largest Annotated clusters, with the seed-filtered cluster that shares the most nodes with it. The share is the fraction of the Annotated cluster that lands in that match, and the Jaccard index is the overlap divided by the union of the two clusters.
+Each of the largest clusters with the seed's citations, with the cluster without them that shares the most nodes with it. The share is the fraction of the first cluster that lands in that match, and the Jaccard index is the overlap divided by the union of the two clusters.
 
 ```{r}
 #| label: tbl-seed-filter-matches
-#| tbl-cap: "The largest Annotated clusters and their best-matching seed-filtered clusters."
+#| tbl-cap: "The largest clusters with the seed's citations and the cluster without them that best matches each."
 #| echo: false
 #| eval: !expr gn$annotated$available && gn$seed_filtered$available
 gn_shared <- inner_join(
@@ -4170,9 +3600,9 @@ gn$annotated$partition |>
   slice_head(n = gn_top_n) |>
   left_join(gn_best_match, by = c("community_gn" = "community_a")) |>
   transmute(
-    `Cluster (Annotated)` = gn_label_or_id(community_gn, lookup_a),
+    `Cluster (with the seed's citations)` = gn_label_or_id(community_gn, lookup_a),
     Size = size,
-    `Best match (seed filtered)` = gn_label_or_id(community_f, lookup_f),
+    `Best match (without them)` = gn_label_or_id(community_f, lookup_f),
     `Shared nodes` = n_both,
     `Share of cluster` = scales::percent(n_both / size, accuracy = 1),
     Jaccard = round(jaccard, 2)
@@ -4187,7 +3617,7 @@ gn$annotated$partition |>
 The partition plots above use the Fruchterman-Reingold layout (`fr`, 500 iterations, with igraph's grid speed-up), with citations inside a cluster weighted `r gn_within_weight` times as heavily as citations between clusters (`gn_within_weight`). The layouts below were tried and are kept for reference with `eval: false`. Each calls the same plotting function as the main plots, so any of them can be switched on one at a time and run on either graph.
 
 - `fr` spreads the papers that cite a hub around it, so each community reads as a region of the plot. It runs in seconds on either graph.
-- `lgl` with `coolexp` lowered to 0.5, the layout used before, stretches the graph into one diagonal band and leaves the highlighted communities overlapping through its middle. It is also far slower than `fr` on the seed-filtered graph.
+- `lgl` with `coolexp` lowered to 0.5, the layout used before, stretches the graph into one diagonal band and leaves the highlighted communities overlapping through its middle. It is also far slower than `fr` on the graph without the seed's citations.
 - `drl` stacks the papers that cite a hub on top of it, so every community collapses into a single dot and the plot shows nothing of its shape.
 - `stress` (`graphlayouts::layout_with_stress()`) is faster than `drl` and built to preserve graph distance. It produced a concentric-ring pattern and was rejected.
 - Untuned `lgl` places a handful of true outliers far from the rest. That is why the `lgl` trials crop the view to the 1st to 99th percentile.

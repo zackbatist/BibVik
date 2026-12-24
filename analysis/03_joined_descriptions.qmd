@@ -94,7 +94,7 @@ cluster_table_annotated <- structural_df |>
 # The same two versions of the graph as in Part 2. node_table carries one
 # Girvan-Newman column for each: community_gn (Annotated) and
 # community_gn_seed_filtered (Annotated, seed filtered).
-graph_labels <- c(seed_filtered = "Annotated, seed filtered", annotated = "Annotated")
+graph_labels <- c(seed_filtered = "Without the seed's citations", annotated = "With the seed's citations")
 gn_columns <- c(seed_filtered = "community_gn_seed_filtered", annotated = "community_gn")
 has_gn <- function(key) {
   col <- gn_columns[[key]]
@@ -109,7 +109,7 @@ has_gn <- function(key) {
 #| label: cluster-functions
 #| echo: false
 # Everything below that is computed per graph goes through these functions,
-# called once per tab, so the two tabs of a section cannot drift apart.
+# called with the graph key, so the two graphs are computed the same way.
 
 # Cluster labels from the labelling step. Only the largest clusters of each run are
 # labelled, so a cluster without a label is shown by its number alone.
@@ -238,7 +238,7 @@ category_heatmap <- function(key, kind, data = cluster_data, unit = "cluster") {
                          midpoint = 1, limits = c(0, 3), oob = scales::squish,
                          labels = scales::label_number(suffix = "x")) +
     labs(x = "", y = "", fill = "Enrichment vs.\ncorpus base rate",
-         title = paste0(family, " enrichment within each Girvan-Newman ", unit, ", ", graph_labels[[key]]),
+         title = paste0(family, " enrichment within each Girvan-Newman ", unit, ""),
          subtitle = (function(s) str_wrap(s, 150))(
            paste0("Cell numbers are raw counts. Fill shows coverage relative to the corpus-wide rate for that ",
                   kind, ", not raw coverage — ", tail_text))) +
@@ -277,7 +277,7 @@ signature_plot <- function(key) {
     scale_x_continuous(breaks = scales::breaks_pretty()) +
     labs(x = "Number of peaks (categories where coverage exceeds\ncorpus baseline, Wilson 95% lower bound)",
          y = "Mean enrichment among those peaks",
-         title = paste0("Clusters by peak count and peak strength, ", graph_labels[[key]]),
+         title = paste0("Clusters by peak count and peak strength"),
          subtitle = "Upper right: several strong, corroborating signals. Lower right: one very strong but isolated signal.") +
     theme_minimal()
 }
@@ -297,7 +297,7 @@ signature_detail <- function(key) {
     geom_vline(xintercept = 1, linetype = "dashed", colour = "grey50") +
     facet_wrap(vars(cluster_label), scales = "free_y", ncol = 2, labeller = label_wrap_gen(width = 60)) +
     labs(x = "Enrichment vs. corpus base rate", y = "",
-         title = paste0("Peak categories for the clusters with the most peaks, ", graph_labels[[key]]),
+         title = paste0("Peak categories for the clusters with the most peaks"),
          subtitle = "Dashed line = corpus baseline (1x). Bars are that cluster's individual peaks.") +
     theme_minimal() +
     theme(strip.text = element_text(face = "bold", size = 10))
@@ -363,18 +363,15 @@ signature_detail_table <- function(key) {
 
 `community_gn` (Girvan-Newman, working partition) is checked here
 against the topics, methods, and sources of evidence coded in Part 1,
-for both versions of the graph. Annotated, seed filtered uses the cut of the
-seed-filtered run and Annotated uses the cut of the Annotated run.
+on the graph without the seed's citations, at the cut of its Girvan-Newman run.
 The comparison is restricted to works with a matching annotation
 (F1-only; see the join above), which is
 `r if (has_gn("seed_filtered")) cluster_data$seed_filtered$n_matched else "n/a"`
-works in Annotated, seed filtered and
-`r if (has_gn("annotated")) cluster_data$annotated$n_matched else "n/a"`
-in Annotated. Louvain and Leiden cluster assignments also
+works. Louvain and Leiden cluster assignments also
 exist from Part 2 but are not used in this section.
 
-Coverage is thin relative to the graph as a whole: in Annotated,
-`r if (has_gn("annotated")) cluster_data$annotated$n_matched else "n/a"` annotated
+Coverage is thin relative to the graph as a whole:
+`r if (has_gn("seed_filtered")) cluster_data$seed_filtered$n_matched else "n/a"` annotated
 works out of `r format(nrow(node_table), big.mark = ",")` nodes, and within any single cluster
 that annotated count is often a small fraction of the cluster's real
 size (the heatmaps below show the 20 clusters with the most annotated
@@ -425,16 +422,11 @@ the counts below), so it does not give a workable set. Shown here
 instead, in the heatmap below: the 20 clusters with the most annotated works,
 the larger cluster first among clusters with the same count. This is a readability choice.
 
-At this cut, Annotated, seed filtered has
+At this cut, the graph has
 `r if (has_gn("seed_filtered")) format(cluster_data$seed_filtered$n_clusters, big.mark = ",") else "n/a"` clusters,
 `r if (has_gn("seed_filtered")) cluster_data$seed_filtered$n_pass_3plus else "n/a"` of which pass a
 3+ annotated-works threshold, and its largest cluster is
 `r if (has_gn("seed_filtered")) cluster_data$seed_filtered$size_drop else "n/a"` members larger than
-the second-largest. Annotated has
-`r if (has_gn("annotated")) format(cluster_data$annotated$n_clusters, big.mark = ",") else "n/a"` clusters,
-`r if (has_gn("annotated")) cluster_data$annotated$n_pass_3plus else "n/a"` of which pass
-the threshold, and its largest cluster is
-`r if (has_gn("annotated")) cluster_data$annotated$size_drop else "n/a"` members larger than
 the second-largest.
 
 Coverage varies a lot by cluster (annotation is thin relative to true
@@ -444,11 +436,11 @@ true total size.
 
 ::: {.panel-tabset}
 
-#### Annotated, seed filtered
+#### Figure
 
 ```{r}
 #| label: fig-cluster-topic-seed-filtered
-#| fig-cap: "Topic enrichment in the 20 clusters with the most annotated works, Annotated, seed filtered."
+#| fig-cap: "Topic enrichment in the 20 clusters with the most annotated works."
 #| echo: false
 #| fig-width: 16
 #| fig-height: !expr heatmap_height("seed_filtered", "topic")
@@ -457,43 +449,17 @@ true total size.
 category_heatmap("seed_filtered", "topic")
 ```
 
-#### Annotated
-
-```{r}
-#| label: fig-cluster-topic-annotated
-#| fig-cap: "Topic enrichment in the 20 clusters with the most annotated works, Annotated."
-#| echo: false
-#| fig-width: 16
-#| fig-height: !expr heatmap_height("annotated", "topic")
-#| results: asis
-#| eval: !expr has_gn("annotated")
-category_heatmap("annotated", "topic")
-```
-
-#### Table, seed filtered
+#### Table
 
 Same columns, for the seed-filtered run.
 
 ```{r}
 #| label: tbl-cluster-topic-seed-filtered
-#| tbl-cap: "Topic enrichment by cluster and category, Annotated, seed filtered."
+#| tbl-cap: "Topic enrichment by cluster and category."
 #| classes: long-table
 #| echo: false
 #| eval: !expr has_gn("seed_filtered")
 knitr::kable(category_table("seed_filtered", "topic"))
-```
-
-#### Table, annotated
-
-The numbers behind the heatmap: one row per cluster and category, largest cluster first, strongest enrichment first within a cluster. A peak is a category whose Wilson 95% lower bound on the cluster's share exceeds the corpus rate.
-
-```{r}
-#| label: tbl-cluster-topic-annotated
-#| tbl-cap: "Topic enrichment by cluster and category, Annotated."
-#| classes: long-table
-#| echo: false
-#| eval: !expr has_gn("annotated")
-knitr::kable(category_table("annotated", "topic"))
 ```
 
 :::
@@ -504,11 +470,11 @@ Same approach as the topic comparison above, applied to method.
 
 ::: {.panel-tabset}
 
-#### Annotated, seed filtered
+#### Figure
 
 ```{r}
 #| label: fig-cluster-method-seed-filtered
-#| fig-cap: "Method enrichment in the 20 clusters with the most annotated works, Annotated, seed filtered."
+#| fig-cap: "Method enrichment in the 20 clusters with the most annotated works."
 #| echo: false
 #| fig-width: 16
 #| fig-height: !expr heatmap_height("seed_filtered", "method")
@@ -517,43 +483,17 @@ Same approach as the topic comparison above, applied to method.
 category_heatmap("seed_filtered", "method")
 ```
 
-#### Annotated
-
-```{r}
-#| label: fig-cluster-method-annotated
-#| fig-cap: "Method enrichment in the 20 clusters with the most annotated works, Annotated."
-#| echo: false
-#| fig-width: 16
-#| fig-height: !expr heatmap_height("annotated", "method")
-#| results: asis
-#| eval: !expr has_gn("annotated")
-category_heatmap("annotated", "method")
-```
-
-#### Table, seed filtered
+#### Table
 
 Same columns, for the seed-filtered run.
 
 ```{r}
 #| label: tbl-cluster-method-seed-filtered
-#| tbl-cap: "Method enrichment by cluster and category, Annotated, seed filtered."
+#| tbl-cap: "Method enrichment by cluster and category."
 #| classes: long-table
 #| echo: false
 #| eval: !expr has_gn("seed_filtered")
 knitr::kable(category_table("seed_filtered", "method"))
-```
-
-#### Table, annotated
-
-The numbers behind the heatmap: one row per cluster and category, largest cluster first, strongest enrichment first within a cluster. A peak is a category whose Wilson 95% lower bound on the cluster's share exceeds the corpus rate.
-
-```{r}
-#| label: tbl-cluster-method-annotated
-#| tbl-cap: "Method enrichment by cluster and category, Annotated."
-#| classes: long-table
-#| echo: false
-#| eval: !expr has_gn("annotated")
-knitr::kable(category_table("annotated", "method"))
 ```
 
 :::
@@ -564,11 +504,11 @@ Same approach again, applied to source of evidence.
 
 ::: {.panel-tabset}
 
-#### Annotated, seed filtered
+#### Figure
 
 ```{r}
 #| label: fig-cluster-source-seed-filtered
-#| fig-cap: "Source of evidence enrichment in the 20 clusters with the most annotated works, Annotated, seed filtered."
+#| fig-cap: "Source of evidence enrichment in the 20 clusters with the most annotated works."
 #| echo: false
 #| fig-width: 16
 #| fig-height: !expr heatmap_height("seed_filtered", "source")
@@ -577,43 +517,17 @@ Same approach again, applied to source of evidence.
 category_heatmap("seed_filtered", "source")
 ```
 
-#### Annotated
-
-```{r}
-#| label: fig-cluster-source-annotated
-#| fig-cap: "Source of evidence enrichment in the 20 clusters with the most annotated works, Annotated."
-#| echo: false
-#| fig-width: 16
-#| fig-height: !expr heatmap_height("annotated", "source")
-#| results: asis
-#| eval: !expr has_gn("annotated")
-category_heatmap("annotated", "source")
-```
-
-#### Table, seed filtered
+#### Table
 
 Same columns, for the seed-filtered run.
 
 ```{r}
 #| label: tbl-cluster-source-seed-filtered
-#| tbl-cap: "Source of evidence enrichment by cluster and category, Annotated, seed filtered."
+#| tbl-cap: "Source of evidence enrichment by cluster and category."
 #| classes: long-table
 #| echo: false
 #| eval: !expr has_gn("seed_filtered")
 knitr::kable(category_table("seed_filtered", "source"))
-```
-
-#### Table, annotated
-
-The numbers behind the heatmap: one row per cluster and category, largest cluster first, strongest enrichment first within a cluster. A peak is a category whose Wilson 95% lower bound on the cluster's share exceeds the corpus rate.
-
-```{r}
-#| label: tbl-cluster-source-annotated
-#| tbl-cap: "Source of evidence enrichment by cluster and category, Annotated."
-#| classes: long-table
-#| echo: false
-#| eval: !expr has_gn("annotated")
-knitr::kable(category_table("annotated", "source"))
 ```
 
 :::
@@ -660,50 +574,27 @@ does not attempt.
 
 ::: {.panel-tabset}
 
-#### Annotated, seed filtered
+#### Figure
 
 ```{r}
 #| label: fig-cluster-peaks-seed-filtered
-#| fig-cap: "Peak count against mean peak enrichment, one point per cluster, Annotated, seed filtered."
+#| fig-cap: "Peak count against mean peak enrichment, one point per cluster."
 #| echo: false
 #| results: asis
 #| eval: !expr has_gn("seed_filtered")
 signature_plot("seed_filtered")
 ```
 
-#### Annotated
-
-```{r}
-#| label: fig-cluster-peaks-annotated
-#| fig-cap: "Peak count against mean peak enrichment, one point per cluster, Annotated."
-#| echo: false
-#| results: asis
-#| eval: !expr has_gn("annotated")
-signature_plot("annotated")
-```
-
-#### Table, seed filtered
+#### Table
 
 Same columns, for the seed-filtered run.
 
 ```{r}
 #| label: tbl-cluster-peaks-seed-filtered
-#| tbl-cap: "Peak count and mean peak enrichment of each cluster with a peak, Annotated, seed filtered."
+#| tbl-cap: "Peak count and mean peak enrichment of each cluster with a peak."
 #| echo: false
 #| eval: !expr has_gn("seed_filtered")
 knitr::kable(signature_table("seed_filtered"))
-```
-
-#### Table, annotated
-
-The plot's points, one row per cluster with at least one peak, most peaks first.
-
-```{r}
-#| label: tbl-cluster-peaks-annotated
-#| tbl-cap: "Peak count and mean peak enrichment of each cluster with a peak, Annotated."
-#| echo: false
-#| eval: !expr has_gn("annotated")
-knitr::kable(signature_table("annotated"))
 ```
 
 :::
@@ -715,11 +606,11 @@ directly rather than as a summary number:
 
 ::: {.panel-tabset}
 
-#### Annotated, seed filtered
+#### Figure
 
 ```{r}
 #| label: fig-cluster-peaks-detail-seed-filtered
-#| fig-cap: "The peak categories of the eight clusters with the most peaks, Annotated, seed filtered."
+#| fig-cap: "The peak categories of the eight clusters with the most peaks."
 #| echo: false
 #| fig-width: 14
 #| fig-height: 10
@@ -727,40 +618,16 @@ directly rather than as a summary number:
 signature_detail("seed_filtered")
 ```
 
-#### Annotated
-
-```{r}
-#| label: fig-cluster-peaks-detail-annotated
-#| fig-cap: "The peak categories of the eight clusters with the most peaks, Annotated."
-#| echo: false
-#| fig-width: 14
-#| fig-height: 10
-#| eval: !expr has_gn("annotated")
-signature_detail("annotated")
-```
-
-#### Table, seed filtered
+#### Table
 
 Same columns, for the seed-filtered run.
 
 ```{r}
 #| label: tbl-cluster-peaks-detail-seed-filtered
-#| tbl-cap: "Every peak of the eight clusters with the most peaks, Annotated, seed filtered."
+#| tbl-cap: "Every peak of the eight clusters with the most peaks."
 #| echo: false
 #| eval: !expr has_gn("seed_filtered")
 knitr::kable(signature_detail_table("seed_filtered"))
-```
-
-#### Table, annotated
-
-The plot's bars: every peak of the eight clusters with the most peaks, in the plot's order.
-
-```{r}
-#| label: tbl-cluster-peaks-detail-annotated
-#| tbl-cap: "Every peak of the eight clusters with the most peaks, Annotated."
-#| echo: false
-#| eval: !expr has_gn("annotated")
-knitr::kable(signature_detail_table("annotated"))
 ```
 
 :::
@@ -865,7 +732,7 @@ group_summary_text <- function() {
            " carry at least one peak (", nrow(d$peaks), " peaks in all), and the strongest is ", top$category, " in Group ",
            top$community_gn, " at ", round(top$enrichment, 1), "x")
   }
-  paste0("In Annotated, seed filtered there are ", one("seed_filtered"), ". In Annotated there are ", one("annotated"), ".")
+  paste0("There are ", one("seed_filtered"), ".")
 }
 ```
 
@@ -875,39 +742,23 @@ Part 2 sorts the Girvan-Newman clusters into groups, with Leiden at resolution 1
 
 Every group of two or more clusters, with its number of clusters, its papers, the annotated works among them and the categories it carries furthest above the corpus rate.
 
-::: {.panel-tabset}
-
-#### Annotated, seed filtered
-
 ```{r}
 #| label: tbl-group-peaks-seed-filtered
-#| tbl-cap: "What each group stands out for, Annotated, seed filtered."
+#| tbl-cap: "What each group stands out for."
 #| echo: false
 #| eval: !expr has_groups("seed_filtered")
 group_peak_table("seed_filtered")
 ```
 
-#### Annotated
-
-```{r}
-#| label: tbl-group-peaks-annotated
-#| tbl-cap: "What each group stands out for, Annotated."
-#| echo: false
-#| eval: !expr has_groups("annotated")
-group_peak_table("annotated")
-```
-
-:::
-
 ### Groups by topic
 
 ::: {.panel-tabset}
 
-#### Annotated, seed filtered
+#### Figure
 
 ```{r}
 #| label: fig-group-topic-seed-filtered
-#| fig-cap: "Topic enrichment by group, Annotated, seed filtered."
+#| fig-cap: "Topic enrichment by group."
 #| echo: false
 #| fig-width: 16
 #| fig-height: 7
@@ -916,41 +767,16 @@ group_peak_table("annotated")
 category_heatmap("seed_filtered", "topic", group_data, "group of clusters")
 ```
 
-#### Annotated
-
-```{r}
-#| label: fig-group-topic-annotated
-#| fig-cap: "Topic enrichment by group, Annotated."
-#| echo: false
-#| fig-width: 16
-#| fig-height: 6
-#| results: asis
-#| eval: !expr has_groups("annotated")
-category_heatmap("annotated", "topic", group_data, "group of clusters")
-```
-
-#### Table, seed filtered
+#### Table
 
 Same columns, for the seed-filtered run.
 
 ```{r}
 #| label: tbl-group-topic-seed-filtered
-#| tbl-cap: "Topic enrichment by group and category, Annotated, seed filtered."
+#| tbl-cap: "Topic enrichment by group and category."
 #| echo: false
 #| eval: !expr has_groups("seed_filtered")
 knitr::kable(category_table("seed_filtered", "topic", group_data, "Group"))
-```
-
-#### Table, annotated
-
-The numbers behind the heatmap: one row per group and category, largest group first, strongest enrichment first within a group. A peak is a category whose Wilson 95% lower bound on the group's share exceeds the corpus rate.
-
-```{r}
-#| label: tbl-group-topic-annotated
-#| tbl-cap: "Topic enrichment by group and category, Annotated."
-#| echo: false
-#| eval: !expr has_groups("annotated")
-knitr::kable(category_table("annotated", "topic", group_data, "Group"))
 ```
 
 :::
@@ -959,11 +785,11 @@ knitr::kable(category_table("annotated", "topic", group_data, "Group"))
 
 ::: {.panel-tabset}
 
-#### Annotated, seed filtered
+#### Figure
 
 ```{r}
 #| label: fig-group-method-seed-filtered
-#| fig-cap: "Method enrichment by group, Annotated, seed filtered."
+#| fig-cap: "Method enrichment by group."
 #| echo: false
 #| fig-width: 16
 #| fig-height: 7
@@ -972,41 +798,16 @@ knitr::kable(category_table("annotated", "topic", group_data, "Group"))
 category_heatmap("seed_filtered", "method", group_data, "group of clusters")
 ```
 
-#### Annotated
-
-```{r}
-#| label: fig-group-method-annotated
-#| fig-cap: "Method enrichment by group, Annotated."
-#| echo: false
-#| fig-width: 16
-#| fig-height: 6
-#| results: asis
-#| eval: !expr has_groups("annotated")
-category_heatmap("annotated", "method", group_data, "group of clusters")
-```
-
-#### Table, seed filtered
+#### Table
 
 Same columns, for the seed-filtered run.
 
 ```{r}
 #| label: tbl-group-method-seed-filtered
-#| tbl-cap: "Method enrichment by group and category, Annotated, seed filtered."
+#| tbl-cap: "Method enrichment by group and category."
 #| echo: false
 #| eval: !expr has_groups("seed_filtered")
 knitr::kable(category_table("seed_filtered", "method", group_data, "Group"))
-```
-
-#### Table, annotated
-
-The numbers behind the heatmap: one row per group and category, largest group first, strongest enrichment first within a group. A peak is a category whose Wilson 95% lower bound on the group's share exceeds the corpus rate.
-
-```{r}
-#| label: tbl-group-method-annotated
-#| tbl-cap: "Method enrichment by group and category, Annotated."
-#| echo: false
-#| eval: !expr has_groups("annotated")
-knitr::kable(category_table("annotated", "method", group_data, "Group"))
 ```
 
 :::
@@ -1015,11 +816,11 @@ knitr::kable(category_table("annotated", "method", group_data, "Group"))
 
 ::: {.panel-tabset}
 
-#### Annotated, seed filtered
+#### Figure
 
 ```{r}
 #| label: fig-group-source-seed-filtered
-#| fig-cap: "Source of evidence enrichment by group, Annotated, seed filtered."
+#| fig-cap: "Source of evidence enrichment by group."
 #| echo: false
 #| fig-width: 16
 #| fig-height: 7
@@ -1028,41 +829,16 @@ knitr::kable(category_table("annotated", "method", group_data, "Group"))
 category_heatmap("seed_filtered", "source", group_data, "group of clusters")
 ```
 
-#### Annotated
-
-```{r}
-#| label: fig-group-source-annotated
-#| fig-cap: "Source of evidence enrichment by group, Annotated."
-#| echo: false
-#| fig-width: 16
-#| fig-height: 6
-#| results: asis
-#| eval: !expr has_groups("annotated")
-category_heatmap("annotated", "source", group_data, "group of clusters")
-```
-
-#### Table, seed filtered
+#### Table
 
 Same columns, for the seed-filtered run.
 
 ```{r}
 #| label: tbl-group-source-seed-filtered
-#| tbl-cap: "Source of evidence enrichment by group and category, Annotated, seed filtered."
+#| tbl-cap: "Source of evidence enrichment by group and category."
 #| echo: false
 #| eval: !expr has_groups("seed_filtered")
 knitr::kable(category_table("seed_filtered", "source", group_data, "Group"))
-```
-
-#### Table, annotated
-
-The numbers behind the heatmap: one row per group and category, largest group first, strongest enrichment first within a group. A peak is a category whose Wilson 95% lower bound on the group's share exceeds the corpus rate.
-
-```{r}
-#| label: tbl-group-source-annotated
-#| tbl-cap: "Source of evidence enrichment by group and category, Annotated."
-#| echo: false
-#| eval: !expr has_groups("annotated")
-knitr::kable(category_table("annotated", "source", group_data, "Group"))
 ```
 
 :::
@@ -1129,7 +905,7 @@ citation_age_note <- function() {
   d <- citation_age_data[["seed_filtered"]]
   s <- citation_age_summary("seed_filtered")
   kept <- filter(d, age >= 0)
-  paste0("In Annotated, seed filtered, ", format(nrow(kept), big.mark = ","), " citations from papers in groups have a year at both ends (",
+  paste0(format(nrow(kept), big.mark = ","), " citations from papers in groups have a year at both ends (",
          sum(d$age < 0), " more point to a later work and are left out). Their median age is ", median(kept$age),
          " years and their Price index ", round(100 * mean(kept$age <= 5), 1), "%. By group, the Price index runs from ",
          round(100 * min(s$price), 1), "% in Group ", s$group[which.min(s$price)], " to ",
@@ -1141,11 +917,11 @@ The age of a citation is the citing paper's year of publication minus the cited 
 
 ::: {.panel-tabset}
 
-#### Annotated, seed filtered
+#### Figure
 
 ```{r}
 #| label: fig-group-citation-age-seed-filtered
-#| fig-cap: "Age of the works cited by each group's papers, Annotated, seed filtered. Groups are ordered by Price index, highest at the top."
+#| fig-cap: "Age of the works cited by each group's papers. Groups are ordered by Price index, highest at the top."
 #| echo: false
 #| fig-width: 10
 #| fig-height: 5
@@ -1153,36 +929,14 @@ The age of a citation is the citing paper's year of publication minus the cited 
 citation_age_figure("seed_filtered")
 ```
 
-#### Annotated
-
-```{r}
-#| label: fig-group-citation-age-annotated
-#| fig-cap: "Age of the works cited by each group's papers, Annotated. Groups are ordered by Price index, highest at the top."
-#| echo: false
-#| fig-width: 10
-#| fig-height: 5
-#| eval: !expr has_groups("annotated")
-citation_age_figure("annotated")
-```
-
-#### Table, seed filtered
+#### Table
 
 ```{r}
 #| label: tbl-group-citation-age-seed-filtered
-#| tbl-cap: "Age of cited works by group, Annotated, seed filtered."
+#| tbl-cap: "Age of cited works by group."
 #| echo: false
 #| eval: !expr has_groups("seed_filtered")
 citation_age_table("seed_filtered")
-```
-
-#### Table, annotated
-
-```{r}
-#| label: tbl-group-citation-age-annotated
-#| tbl-cap: "Age of cited works by group, Annotated."
-#| echo: false
-#| eval: !expr has_groups("annotated")
-citation_age_table("annotated")
 ```
 
 :::
@@ -1433,15 +1187,11 @@ seed_group_heatmap <- function(key) {
 
 `r if (seed_available) paste0(nrow(seed_f1_keys), " of the ", nrow(read_csv(here("data", "references.csv"), show_col_types = FALSE)), " F1 papers match an entry in the seed's reference lists, and the thematic sections cite ", n_distinct(seed_sections$citekey), " of them. The rest are cited only in the introduction or the discussion, or sit in the seed's bibliography of recent literature, which the text does not cite.") else "This section needs a local copy of the seed paper at data/lund2021.pdf, which the repository does not hold."`
 
-::: {.panel-tabset}
-
-#### Annotated, seed filtered
-
 `r if (seed_available && has_gn("seed_filtered")) seed_agreement_note("seed_filtered") else ""`
 
 ```{r}
 #| label: fig-seed-sections-seed-filtered
-#| fig-cap: "Citations from each seed paper section to the F1 papers of each group, as the share of the group's citations, Annotated, seed filtered."
+#| fig-cap: "Citations from each seed paper section to the F1 papers of each group, as the share of the group's citations."
 #| echo: false
 #| fig-width: 10
 #| fig-height: 6
@@ -1451,35 +1201,11 @@ seed_group_heatmap("seed_filtered")
 
 ```{r}
 #| label: tbl-seed-sections-seed-filtered
-#| tbl-cap: "The sections that cite each group's F1 papers most, Annotated, seed filtered."
+#| tbl-cap: "The sections that cite each group's F1 papers most."
 #| echo: false
 #| eval: !expr seed_available && has_gn("seed_filtered")
 seed_group_table("seed_filtered")
 ```
-
-#### Annotated
-
-`r if (seed_available && has_gn("annotated")) seed_agreement_note("annotated") else ""`
-
-```{r}
-#| label: fig-seed-sections-annotated
-#| fig-cap: "Citations from each seed paper section to the F1 papers of each group, as the share of the group's citations, Annotated."
-#| echo: false
-#| fig-width: 10
-#| fig-height: 6
-#| eval: !expr seed_available && has_gn("annotated")
-seed_group_heatmap("annotated")
-```
-
-```{r}
-#| label: tbl-seed-sections-annotated
-#| tbl-cap: "The sections that cite each group's F1 papers most, Annotated."
-#| echo: false
-#| eval: !expr seed_available && has_gn("annotated")
-seed_group_table("annotated")
-```
-
-:::
 
 Groups with fewer than three cited F1 papers are left out of the table and the heatmap. The agreement measure counts only papers cited in one section, since a paper cited in several sections has no single section to agree with. It reads the text's citations and not the authors' intentions, and a section that cites few F1 papers, such as the one on the use of the past, weighs little in it.
 
@@ -1581,7 +1307,7 @@ hub_plot <- function(key) {
     scale_y_discrete(labels = lookup) +
     scale_x_continuous(labels = scales::label_percent(), limits = c(0, 1)) +
     labs(x = "Share of the group's annotated hubs", y = NULL,
-         title = paste0(graph_labels[[key]], ": categories carried by the hubs of Shared references and Single hub clusters"),
+         title = paste0("Categories carried by the hubs of Shared references and Single hub clusters"),
          subtitle = "Points are shares with Wilson 95% intervals. A star marks a difference whose 95% interval excludes zero.") +
     theme_minimal() +
     theme(legend.position = "bottom", strip.text.y = element_text(angle = 0))
@@ -1608,13 +1334,13 @@ A hub is a paper that cites other members of its cluster, and Part 2 sorts every
 
 ::: {.panel-tabset}
 
-#### Annotated, seed filtered
+#### Figure
 
 `r if (has_hubs("seed_filtered")) hub_note("seed_filtered")`
 
 ```{r}
 #| label: fig-hub-categories-seed-filtered
-#| fig-cap: "Shares of Shared references and Single hub hubs carrying each category, with 95% Wilson intervals, Annotated, seed filtered."
+#| fig-cap: "Shares of Shared references and Single hub hubs carrying each category, with 95% Wilson intervals."
 #| echo: false
 #| fig-width: 11
 #| fig-height: 14
@@ -1622,42 +1348,16 @@ A hub is a paper that cites other members of its cluster, and Part 2 sorts every
 hub_plot("seed_filtered")
 ```
 
-#### Annotated
-
-`r if (has_hubs("annotated")) hub_note("annotated")`
-
-```{r}
-#| label: fig-hub-categories-annotated
-#| fig-cap: "Shares of Shared references and Single hub hubs carrying each category, with 95% Wilson intervals, Annotated."
-#| echo: false
-#| fig-width: 11
-#| fig-height: 14
-#| eval: !expr has_hubs("annotated")
-hub_plot("annotated")
-```
-
-#### Table, seed filtered
+#### Table
 
 Same columns, for the seed-filtered run.
 
 ```{r}
 #| label: tbl-hub-categories-seed-filtered
-#| tbl-cap: "Shares of Shared references and Single hub hubs carrying each category, Annotated, seed filtered."
+#| tbl-cap: "Shares of Shared references and Single hub hubs carrying each category."
 #| echo: false
 #| eval: !expr has_hubs("seed_filtered")
 hub_table("seed_filtered")
-```
-
-#### Table, annotated
-
-The numbers behind the plot: one row per category, topics first, then methods, then sources of evidence, and within each kind the category the Shared references hubs carry most above the Single hub hubs first. The columns headed "Hubs" count the hubs that carry the category.
-
-```{r}
-#| label: tbl-hub-categories-annotated
-#| tbl-cap: "Shares of Shared references and Single hub hubs carrying each category, Annotated."
-#| echo: false
-#| eval: !expr has_hubs("annotated")
-hub_table("annotated")
 ```
 
 :::
@@ -2081,28 +1781,11 @@ women_cited_table <- function(key) {
 
 For each group, the share of its citations to other annotated papers that go to papers led by women, set against the share across all groups. Only citations with the first author's gender coded at both ends count. Each citing paper in the group is a unit in the resampling that gives the 95% intervals. The share depends in part on how many of the group's own papers are led by women, which the table also shows.
 
-::: {.panel-tabset}
-
-#### Annotated, seed filtered
-
 ```{r}
 #| label: tbl-women-cited-seed-filtered
-#| tbl-cap: "Share of citations between annotated papers that go to papers led by women, by group of the citing paper (Annotated, seed filtered)."
+#| tbl-cap: "Share of citations between annotated papers that go to papers led by women, by group of the citing paper."
 #| echo: false
 if (has_groups("seed_filtered")) women_cited_table("seed_filtered")
 ```
 
 `r if (has_groups("seed_filtered")) women_cited_note("seed_filtered") else ""`
-
-#### Annotated
-
-```{r}
-#| label: tbl-women-cited-annotated
-#| tbl-cap: "Share of citations between annotated papers that go to papers led by women, by group of the citing paper (Annotated)."
-#| echo: false
-if (has_groups("annotated")) women_cited_table("annotated")
-```
-
-`r if (has_groups("annotated")) women_cited_note("annotated") else ""`
-
-:::

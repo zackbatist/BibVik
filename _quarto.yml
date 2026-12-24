@@ -50,7 +50,10 @@ toc-expand: 2
 number-sections: false
 format:
   html:
-    theme: cosmo
+    # A light and a dark theme give every page a toggle between the two.
+    theme:
+      light: cosmo
+      dark: darkly
     code-copy: true
     code-overflow: wrap
     page-layout: article
