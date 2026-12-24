@@ -627,46 +627,32 @@ The citation graph is built in two stages: automated detection of candidate cita
 
 ```{r}
 #| label: overview-detection-methods
-method_labels <- c(
-  reference_list  = "Structured reference list (GROBID)",
-  inline_markers   = "Inline citation markers",
-  llm_body_scan    = "LLM body-text scan",
-  text_patterns    = "Text-pattern matching",
-  llm_bib_reparse  = "LLM bibliography reparse",
-  llm_footnotes    = "LLM footnote scan"
+edge_texts <- read.csv(here("data/citation_edge_texts.csv"), stringsAsFactors = FALSE)
+method_group <- function(m) case_when(
+  m == "seed_bibliography" ~ "Seed bibliography file",
+  m == "grobid" ~ "Structured reference list (GROBID)",
+  m == "llm_bib_reparse" ~ "LLM reference-list re-parse",
+  m == "llm_page_scan" ~ "LLM page scan",
+  m == "llm_from_footnote" ~ "LLM footnote scan",
+  m == "book_bibliography" ~ "Reference list of the containing book",
+  startsWith(m, "author-year") ~ "In-text author-year citation",
+  TRUE ~ m
 )
-
-detection_totals <- tibble()
-merged_totals <- c()
-n_with_detection <- 0
-for (e in bib_matched) {
-  det <- e$detection
-  if (is.null(det)) next
-  n_with_detection <- n_with_detection + 1
-  merged_totals <- c(merged_totals, det$merged_total %||% NA)
-  for (method in names(det)) {
-    if (method == "merged_total") next
-    detection_totals <- bind_rows(detection_totals, tibble(method = method, count = det[[method]]))
-  }
-}
-
-detection_summary <- detection_totals %>%
-  group_by(method) %>%
-  summarise(total = sum(count), .groups = "drop") %>%
-  mutate(method_label = coalesce(method_labels[method], method)) %>%
+detection_summary <- edge_texts %>%
+  count(method_label = method_group(method), name = "total") %>%
   arrange(desc(total))
 
-raw_total <- sum(detection_summary$total)
-merged_total <- sum(merged_totals, na.rm = TRUE)
+raw_total <- nrow(edge_texts)
+merged_total <- nrow(distinct(edge_texts, source, target))
 
 knitr::kable(
-  detection_summary %>% select(method_label, total),
+  detection_summary,
   caption = "Raw citation detections by method, before merging duplicate detections of the same citation",
   col.names = c("Detection method", "Raw detections")
 )
 ```
 
-Each paper's PDF is scanned by six independent methods: GROBID parsing its structured reference list, matching inline citation markers in the body text, text-pattern matching, and three LLM-based passes (a body-text scan, a bibliography reparse, and a footnote scan). A single real citation is frequently flagged by more than one method. The `r scales::comma(raw_total)` raw detections above merge down to `r scales::comma(merged_total)` deduplicated citations per-paper, which are then carried into the bibliography-wide correction process below. The structured reference list and inline-marker matching account for the large majority of raw detections; the LLM-based methods contribute the remainder, recovering citations the structured parser misses, most commonly footnote-embedded references and citations in non-standard or non-Latin formats. 1.16% of bibliography entries (167) have no title recorded: a paper in the corpus cites them, but the entry itself has no title or an incomplete author.
+We find citations in each paper's PDF in several independent ways. We parse the structured reference list with GROBID, have a language model reread the raw text of the reference list, and pass every page in turn to a second language-model reading. A language model also extracts references from footnotes. We then link in-text author-year citations, located through GROBID's inline markers, text patterns and a language-model reading of the body text, to the entries found in these ways. For chapters of an edited book, the book's own reference list adds further entries, and the seed paper's references come from its bibliography file. More than one of these routes often finds the same real citation. The `r scales::comma(raw_total)` raw detections above merge down to `r scales::comma(merged_total)` deduplicated citations, which then go into the bibliography-wide correction process below. The GROBID reference list, the language-model rereading of reference lists and the page-by-page reading account for `r scales::percent(sum(detection_summary$total[detection_summary$method_label %in% c("Structured reference list (GROBID)", "LLM reference-list re-parse", "LLM page scan")]) / raw_total, accuracy = 0.1)` of raw detections. 1.16% of bibliography entries (167) have no title recorded: a paper in the corpus cites them, but the entry itself has no title or an incomplete author.
 
 Once detected, citations are carried into a single shared bibliography, where the same underlying work can be independently detected from multiple citing papers and needs consolidating into one record. This consolidation, along with other manual corrections, is tracked in a running corrections file (`corrections.yaml`) rather than as edits to the raw pipeline output.
 
