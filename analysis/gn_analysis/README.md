@@ -43,9 +43,9 @@ The run writes its output to the terminal and to `results/detect_and_label_clust
 | `python detect_and_label_clusters.py` | Runs each step that is missing or out of date, for every graph |
 | `python detect_and_label_clusters.py <step>` | Starts at that step: skips the steps before it, and runs it and every later step, finished or not |
 | `python detect_and_label_clusters.py --dry-run` | Lists each step as run or skip, with the reason, and runs nothing |
-| `python detect_and_label_clusters.py --test` | Runs `cut` to `check` on the three largest clusters of each graph, into `results/test/`, on two GPUs |
+| `python detect_and_label_clusters.py --test` | Runs `cut` to `check` on the three largest clusters of each graph, into `results/test/`, on two llama servers |
 
-The steps are `gn`, `cut`, `representatives`, `labels`, `check`, `groups` and `layout`, in that order. `layout` needs no GPU and runs with the other steps that need none. `groups` waits for 02: until 02 has written `labels/cluster_groups.csv`, it reports that and does nothing. With no step named, a step runs when its output is missing or older than one of its inputs, and every step after a step that runs also runs. A named step runs with every step after it, and the steps before it never run.
+The steps are `gn`, `cut`, `representatives`, `layout`, `labels`, `check` and `groups`, in that order. `layout` needs no GPU and runs with the other steps that need none, and it comes before `labels`, so a run started at `labels`, `check` or `groups` leaves it alone. `groups` waits for 02: until 02 has written `labels/cluster_groups.csv`, it reports that and does nothing. With no step named, a step runs when its output is missing or older than one of its inputs, and every step after a step that runs also runs. A named step runs with every step after it, and the steps before it never run.
 
 ## Steps
 
@@ -54,10 +54,10 @@ The steps are `gn`, `cut`, `representatives`, `labels`, `check`, `groups` and `l
 | `gn` | the edge list | `removal_log.csv`, `modularity_trace.csv`, `communities.csv`, `final_edgelist.csv` |
 | `cut` | the edge list, `removal_log.csv` | `cut.csv` |
 | `representatives` | `cut.csv`, `titles`, `full_edgelist` | `labels/representatives.csv` |
+| `layout` | `cut.csv`, the edge list | `layout.csv` |
 | `labels` | `labels/representatives.csv` | `labels/cluster_labels_unresolved.csv` |
 | `check` | `labels/cluster_labels_unresolved.csv`, `labels/representatives.csv` | `labels/cluster_labels.csv`, `labels/duplicate_resolution.csv` |
 | `groups` | `labels/cluster_groups.csv` (from 02), `labels/cluster_labels.csv`, the edge list | `labels/group_labels.csv`, `labels/group_resolution.csv` |
-| `layout` | `cut.csv`, the edge list | `layout.csv` |
 
 A file named `STOP` in the graph's folder ends `gn` after the current round. The next start replays `removal_log.csv` against the edge list and resumes from there.
 

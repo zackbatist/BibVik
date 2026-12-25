@@ -12,6 +12,9 @@ program:
                    leaves a work with no edges (the working partition).
   representatives  Up to 10 titled works per cluster of 3 or more works, by
                    within-cluster degree, with the hub rule.
+  layout           ForceAtlas2 positions for every work, with citations inside a
+                   cluster pulling layout_pull times harder than those between
+                   clusters; 02 draws the cluster map from them.
   labels           The model labels the clusters in batches of 10; a failed
                    batch is split, a lone leftover cluster gets its own
                    request, and clusters still missing get up to 3 more passes.
@@ -21,12 +24,9 @@ program:
                    two new labels.
   groups           Once 02 has written each cluster's group to
                    labels/cluster_groups.csv, the model names every group from
-                   the labels of all its clusters, listed by their citation links
-                   to other clusters in the same group; the names then go
-                   through the same check as the cluster labels.
-  layout           ForceAtlas2 positions for every work, with citations inside a
-                   cluster pulling layout_pull times harder than those between
-                   clusters; 02 draws the cluster map from them.
+                   the labels of all its clusters, listed by works; a name
+                   covering too little of its group's works is rewritten, and
+                   the names then go through the same check as the cluster labels.
 
 A step runs only when its output is missing or older than one of its inputs,
 so the program can be run again at any time and picks up where it stopped.
@@ -123,7 +123,7 @@ LABEL_TIMEOUT, LABEL_NUM_CTX, LABEL_NUM_PREDICT = 1800, 32768, 16384
 # The llama servers set their context size at launch, so NUM_CTX only documents what
 # the requests need; a request longer than the servers' context fails and is retried.
 CHECK_TIMEOUT, CHECK_NUM_CTX, CHECK_NUM_PREDICT = 300, LABEL_NUM_CTX, 1000
-STEPS = ["gn", "cut", "representatives", "labels", "check", "groups", "layout"]
+STEPS = ["gn", "cut", "representatives", "layout", "labels", "check", "groups"]
 
 # ===================== logging =====================
 
@@ -1396,13 +1396,16 @@ def group_labels(graph, lab, servers):
         raw = servers.call(lambda url: query_llm(url, MODEL, prompt, TEMPERATURE, LABEL_TIMEOUT, LABEL_NUM_CTX, LABEL_NUM_PREDICT))
         m = re.search(r"\{.*\}", raw or "", re.DOTALL)
         try:
-            got = {str(e["group"]).strip(): e for e in json.loads(m.group(0))["groups"]} if m else {}
+            # the model may write the group as "3", 3 or "Group 3"; the number is what counts
+            got = {re.sub(r"\D", "", str(e["group"])): e for e in json.loads(m.group(0))["groups"]} if m else {}
         except (json.JSONDecodeError, KeyError, TypeError):
             got = {}
         if set(gids) <= set(got) and all(got[g].get("label") and got[g].get("description") for g in gids):
             rows = {g: {"community_id": g, "label": got[g]["label"], "description": got[g]["description"]} for g in gids}
             break
-        say(f"groups: answer {attempt + 1} did not name every group; asking again")
+        missing = [g for g in gids if not (got.get(g) or {}).get("label")]
+        say(f"groups: answer {attempt + 1} did not name every group (missing {', '.join(missing)}); "
+            f"it began {(raw or '')[:300]!r}; asking again")
     if rows is None:
         raise RuntimeError(f"groups: no answer named every group after {1 + LABEL_PASSES} tries")
     labels_ = {g: dict(rows[g]) for g in gids}
@@ -1415,7 +1418,7 @@ def group_labels(graph, lab, servers):
                         TEMPERATURE, CHECK_TIMEOUT, CHECK_NUM_CTX, CHECK_NUM_PREDICT)
         m = re.search(r"\{.*\}", raw or "", re.DOTALL)
         try:
-            got = {str(c).strip() for c in json.loads(m.group(0))["covered"]} if m else None
+            got = {re.sub(r"\D", "", str(c)) for c in json.loads(m.group(0))["covered"]} if m else None
         except (json.JSONDecodeError, KeyError, TypeError):
             got = None
         return None if got is None else got & set(listed[g])
