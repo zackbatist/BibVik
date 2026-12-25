@@ -185,6 +185,8 @@ gn_analysis:
   batch_size: 10
   label_passes: 3
   rename_tries: 3
+  # A group name whose clusters hold less than this share of the group's works is rewritten.
+  group_min_coverage: 0.6
   # The layout step: ForceAtlas2, with a citation inside a cluster pulling layout_pull times
   # harder than one between clusters, for layout_iterations iterations. 02 reads layout_pull
   # from here to state it in the text.

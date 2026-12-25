@@ -20,7 +20,7 @@ A word-overlap test then flags pairs of labels. The model judges each flagged pa
 
 ### Group names
 
-02 sorts the clusters into groups and writes each cluster's group to `labels/cluster_groups.csv`. The model then names every group from the labels of all its clusters. Under each group, the clusters are listed by number of works, largest first, each with its citation links to works in other clusters of the same group. The name is a phrase in sentence case that says what most of the group's works are about, and it joins two subjects when a second one holds a large share of the works. All groups go in one request, so each name is written against the others. The names then go through the same word-overlap test and judgement as the cluster labels, with every cluster label of the two groups in place of titles. Last, a separate request for each group asks which of its clusters a reader would expect from the final name. The share of the group's works in those clusters is the name's coverage, and the clusters left out are listed beside it. The group names come from the cluster labels alone, and so from titles; the annotation plays no part in them.
+02 sorts the clusters into groups and writes each cluster's group to `labels/cluster_groups.csv`. The model then names every group from the labels of all its clusters. Under each group, the clusters are listed by number of works, largest first, each with its citation links to works in other clusters of the same group. The name is a phrase in sentence case that says what most of the group's works are about, and it joins two subjects when a second one holds a large share of the works. All groups go in one request, so each name is written against the others. The names then go through the same word-overlap test and judgement as the cluster labels, with every cluster label of the two groups in place of titles. Last, a separate request for each group asks which of its clusters a reader would expect from the final name. The share of the group's works in those clusters is the name's coverage, and the clusters left out are listed beside it. A name with coverage below `group_min_coverage` is rewritten: the model gets the clusters the name leaves out and their share of the works, writes a new name, and the new name replaces the old one when its coverage is higher, for up to `rename_tries` tries. The rewriting comes before the word-overlap test, and a group renamed in that test gets its coverage again. The group names come from the cluster labels alone, and so from titles; the annotation plays no part in them.
 
 ### Layout
 
@@ -80,6 +80,7 @@ The settings come from the `gn_analysis` section of `CitationAnalysis/config.yam
 | `llama_servers` | A Docker name pattern for the running llama.cpp servers that `labels`, `check` and `groups` use |
 | `top_n`, `hub_ratio`, `min_size` | Representatives: works per cluster, hub threshold, smallest cluster |
 | `batch_size`, `label_passes`, `rename_tries` | Clusters per request, extra passes in `labels`, `check` and `groups`, tries per verdict or rename |
+| `group_min_coverage` | The coverage below which a group name is rewritten (default 0.6) |
 | `layout_pull`, `layout_iterations` | The layout: how many times harder a citation inside a cluster pulls (default 10), and the ForceAtlas2 iterations (default 1000) |
 
 ## Outputs

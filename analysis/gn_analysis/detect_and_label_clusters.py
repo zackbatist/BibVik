@@ -115,6 +115,7 @@ MIN_SIZE = int(CFG["min_size"])
 BATCH_SIZE = int(CFG["batch_size"])
 LABEL_PASSES = int(CFG["label_passes"])      # passes for clusters still without a label, after the first
 RENAME_TRIES = int(CFG["rename_tries"])
+GROUP_MIN_COVERAGE = float(CFG.get("group_min_coverage", 0.6))  # a group name covering less is rewritten
 LAYOUT_PULL = float(CFG.get("layout_pull", 10))            # how much harder a citation inside a cluster pulls
 LAYOUT_ITERATIONS = int(CFG.get("layout_iterations", 1000))
 TEMPERATURE = 0.3
@@ -1313,6 +1314,20 @@ Which of these clusters does the name cover, in that a reader of the name would 
 {{"covered": ["cluster number", ...]}}"""
 
 
+WIDEN_PROMPT = """A group of clusters from a citation graph about {corpus} has the name "{label}". The clusters a reader would expect from that name hold {covered_pct} of the group's works. These clusters, holding {uncovered_pct} of the group's works, fall outside the name:
+
+{uncovered}
+
+The clusters the name covers:
+
+{covered}
+
+Write a new name and a one-sentence description for the group. The name is a phrase in sentence case that says what most of the group's works are about, counting works across all its clusters, and joins two subjects when the clusters outside the current name hold a large share. These are the other groups' names, which the new name must stay distinct from: {others}.
+
+Answer only with JSON, no other text:
+{{"label": "...", "description": "one sentence"}}"""
+
+
 def group_pair(a, b, labels_, titles, results, renamed, servers):
     """One flagged pair of group names: the verdict, and two new names when a reader cannot tell them apart."""
     verdict = None
@@ -1390,8 +1405,67 @@ def group_labels(graph, lab, servers):
         say(f"groups: answer {attempt + 1} did not name every group; asking again")
     if rows is None:
         raise RuntimeError(f"groups: no answer named every group after {1 + LABEL_PASSES} tries")
-    # the cluster-label check, on the group names
     labels_ = {g: dict(rows[g]) for g in gids}
+    total = {g: sum(size[c] for c in listed[g]) for g in gids}
+
+    # coverage: the share of each group's works in the clusters a reader would expect from its name
+    def cover(url, g):
+        lines = "\n".join(f"- {c}: {cl_labels[c]['label'].replace(chr(34), chr(39))} ({size[c]} works)" for c in listed[g])
+        raw = query_llm(url, MODEL, COVER_PROMPT.format(corpus=CORPUS, label=labels_[g]["label"], clusters=lines),
+                        TEMPERATURE, CHECK_TIMEOUT, CHECK_NUM_CTX, CHECK_NUM_PREDICT)
+        m = re.search(r"\{.*\}", raw or "", re.DOTALL)
+        try:
+            got = {str(c).strip() for c in json.loads(m.group(0))["covered"]} if m else None
+        except (json.JSONDecodeError, KeyError, TypeError):
+            got = None
+        return None if got is None else got & set(listed[g])
+
+    def cover_with_retry(url, g):
+        for _ in range(RENAME_TRIES):  # a failed request is asked again
+            got = cover(url, g)
+            if got is not None:
+                return got
+        return None
+
+    def share(g, cov):
+        return None if cov is None else sum(size[c] for c in cov) / total[g]
+
+    def item(c):
+        return f"- {cl_labels[c]['label'].replace(chr(34), chr(39))} ({size[c]} works)"
+
+    # a name covering less than GROUP_MIN_COVERAGE of its group's works is rewritten from the
+    # clusters it leaves out, and the new name is kept when it covers more
+    def widen(url, g):
+        best = cover_with_retry(url, g)
+        for _ in range(RENAME_TRIES):
+            if best is None or share(g, best) >= GROUP_MIN_COVERAGE:
+                break
+            out = [c for c in listed[g] if c not in best]
+            prompt = WIDEN_PROMPT.format(
+                corpus=CORPUS, label=labels_[g]["label"], covered_pct=f"{share(g, best):.0%}",
+                uncovered_pct=f"{1 - share(g, best):.0%}", uncovered="\n".join(item(c) for c in out),
+                covered="\n".join(item(c) for c in listed[g] if c in best),
+                others="; ".join(labels_[h]["label"] for h in gids if h != g))
+            m = re.search(r"\{.*\}", query_llm(url, MODEL, prompt, TEMPERATURE, CHECK_TIMEOUT, CHECK_NUM_CTX, CHECK_NUM_PREDICT) or "", re.DOTALL)
+            try:
+                new = json.loads(m.group(0)) if m else None
+                new = new if new.get("label") and new.get("description") else None
+            except (json.JSONDecodeError, AttributeError, TypeError):
+                new = None
+            if new is None:
+                continue
+            old = dict(labels_[g])
+            labels_[g].update(label=new["label"], description=new["description"])
+            cov = cover_with_retry(url, g)
+            if cov is not None and share(g, cov) > share(g, best):
+                say(f"groups: group {g} renamed for coverage, {share(g, best):.2f} to {share(g, cov):.2f}: {new['label']!r}")
+                best = cov
+            else:
+                labels_[g].update(label=old["label"], description=old["description"])
+        return best
+
+    covered = dict(zip(gids, servers.map(widen, gids)))
+    # the cluster-label check, on the group names
     titles = {g: [cl_labels[c]["label"] for c in listed[g]] for g in gids}
     results, renamed, judged = {}, set(), set()
     for _pass in range(1 + LABEL_PASSES):
@@ -1403,27 +1477,11 @@ def group_labels(graph, lab, servers):
                 continue  # an earlier rename in this pass already changed nothing for this pair
             judged.add(((a, b), labels_[a]["label"], labels_[b]["label"]))
             group_pair(a, b, labels_, titles, results, renamed, servers)
-    # coverage: the share of each group's works in the clusters a reader would expect from its name
-    def cover(url, g):
-        lines = "\n".join(f"- {c}: {cl_labels[c]['label'].replace(chr(34), chr(39))} ({size[c]} works)" for c in listed[g])
-        raw = query_llm(url, MODEL, COVER_PROMPT.format(corpus=CORPUS, label=labels_[g]["label"], clusters=lines),
-                           TEMPERATURE, CHECK_TIMEOUT, CHECK_NUM_CTX, CHECK_NUM_PREDICT)
-        m = re.search(r"\{.*\}", raw or "", re.DOTALL)
-        try:
-            got = {str(c).strip() for c in json.loads(m.group(0))["covered"]} if m else None
-        except (json.JSONDecodeError, KeyError, TypeError):
-            got = None
-        return None if got is None else got & set(listed[g])
-    def cover_with_retry(url, g):
-        for _ in range(RENAME_TRIES):  # a failed request is asked again
-            got = cover(url, g)
-            if got is not None:
-                return got
-        return None
-    covered = dict(zip(gids, servers.map(cover_with_retry, gids)))
+    # a group renamed by the check gets its coverage again
+    again = [g for g in gids if g in renamed]
+    covered.update(zip(again, servers.map(cover_with_retry, again)))
     for g in gids:
-        total = sum(size[c] for c in listed[g])
-        labels_[g]["coverage"] = "" if covered[g] is None else f"{sum(size[c] for c in covered[g]) / total:.2f}"
+        labels_[g]["coverage"] = "" if covered[g] is None else f"{share(g, covered[g]):.2f}"
         labels_[g]["uncovered"] = "" if covered[g] is None else " | ".join(cl_labels[c]["label"] for c in listed[g] if c not in covered[g])
     write_csv_atomic(lab / "group_labels.csv", ["community_id", "label", "description", "coverage", "uncovered"], [labels_[g] for g in gids])
     write_csv_atomic(lab / "group_resolution.csv", ["cluster_a", "label_a", "cluster_b", "label_b", "tell_apart", "reasoning"],
