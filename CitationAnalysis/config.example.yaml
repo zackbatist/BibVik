@@ -189,6 +189,11 @@ gn_analysis:
   batch_size: 10
   label_passes: 3
   rename_tries: 3
+  # The layout step: ForceAtlas2, with a citation inside a cluster pulling layout_pull times
+  # harder than one between clusters, for layout_iterations iterations. 02 reads layout_pull
+  # from here to state it in the text.
+  layout_pull: 10
+  layout_iterations: 1000
 
 # ---------------------------------------------------------------------------
 # General

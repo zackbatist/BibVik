@@ -3,7 +3,7 @@
 the final cluster labels, for the with-seed and the no-seed graph, in one
 program:
 
-    gn -> cut -> representatives -> labels -> check -> groups
+    gn -> cut -> representatives -> labels -> check -> groups -> layout
 
   gn               Girvan-Newman, one edge per round, checkpointed after every
                    round, run until no edges are left (02 replays the removal
@@ -24,6 +24,9 @@ program:
                    the labels of all its clusters, listed by their citation links
                    to other clusters in the same group; the names then go
                    through the same check as the cluster labels.
+  layout           ForceAtlas2 positions for every work, with citations inside a
+                   cluster pulling layout_pull times harder than those between
+                   clusters; 02 draws the cluster map from them.
 
 A step runs only when its output is missing or older than one of its inputs,
 so the program can be run again at any time and picks up where it stopped.
@@ -116,12 +119,14 @@ MIN_SIZE = int(CFG["min_size"])
 BATCH_SIZE = int(CFG["batch_size"])
 LABEL_PASSES = int(CFG["label_passes"])      # passes for clusters still without a label, after the first
 RENAME_TRIES = int(CFG["rename_tries"])
+LAYOUT_PULL = float(CFG.get("layout_pull", 10))            # how much harder a citation inside a cluster pulls
+LAYOUT_ITERATIONS = int(CFG.get("layout_iterations", 1000))
 TEMPERATURE = 0.3
 LABEL_TIMEOUT, LABEL_NUM_CTX, LABEL_NUM_PREDICT = 1800, 32768, 16384
 # Both steps use the same context size: Ollama reloads the model whenever it changes,
 # and the two graphs' labels and check requests share every server.
 CHECK_TIMEOUT, CHECK_NUM_CTX, CHECK_NUM_PREDICT = 300, LABEL_NUM_CTX, 1000
-STEPS = ["gn", "cut", "representatives", "labels", "check", "groups"]
+STEPS = ["gn", "cut", "representatives", "labels", "check", "groups", "layout"]
 
 # ===================== logging =====================
 
@@ -1313,14 +1318,21 @@ def check(unresolved_csv, reps_csv, out_dir, servers):
 
 # ===================== groups step =====================
 
-GROUP_PROMPT = """You are naming {n_groups} groups of clusters from a citation graph about {corpus}. Each cluster is a set of papers that cite each other, and each carries a label written from its papers' titles. Each group is a set of clusters whose papers cite each other more than their citations overall would predict. Under each group, its clusters are listed by their citation links to other clusters in the same group, most links first, with the number of works in each cluster.
+GROUP_PROMPT = """You are naming {n_groups} groups of clusters from a citation graph about {corpus}. Each cluster is a set of papers that cite each other, and each carries a label written from its papers' titles. Each group is a set of clusters whose papers cite each other more than their citations overall would predict. Under each group, its clusters are listed by their number of works, largest first, each with its citation links to other clusters in the same group.
 
 {groups}
 
-Write a name of a few words and a one-sentence description for each group, from its clusters' labels. Give most weight to the clusters listed first. Each name must say what sets its group apart from the other groups.
+Write a name and a one-sentence description for each group, from its clusters' labels. The name is a phrase in sentence case. It says what most of the group's works are about, judged by the clusters' numbers of works; the links show which clusters hold the group together. When a second subject holds a large share of the group's works, the name joins both subjects. Each name must say what sets its group apart from the other groups.
 
 Answer only with JSON, no other text:
 {{"groups": [{{"group": "group number as given", "label": "...", "description": "one sentence"}}]}}"""
+
+COVER_PROMPT = """A group of clusters from a citation graph about {corpus} has the name "{label}". Its clusters, each with its number of works:
+
+{clusters}
+
+Which of these clusters does the name cover, in that a reader of the name would expect the cluster's subject to be in the group? Answer only with JSON, no other text:
+{{"covered": ["cluster number", ...]}}"""
 
 
 def group_pair(a, b, labels_, titles, results, renamed, servers):
@@ -1353,11 +1365,15 @@ def group_pair(a, b, labels_, titles, results, renamed, servers):
 def group_labels(graph, lab, servers):
     """Names every group from the labels of all its clusters. 02 writes each
     cluster's group to cluster_groups.csv; the clusters of each group are
-    listed by their citation links (in the graph's own edge list) to works in
-    other clusters of the same group. All groups go in one request, so each
-    name is written against the others, and the names then go through the
-    cluster-label check, with every cluster label of the two groups in place
-    of titles. Writes group_labels.csv and group_resolution.csv."""
+    listed by number of works, each with its citation links (in the graph's
+    own edge list) to works in other clusters of the same group. All groups go
+    in one request, so each name is written against the others, and the names
+    then go through the cluster-label check, with every cluster label of the
+    two groups in place of titles. Last, a separate request for each group
+    asks which of its clusters the final name covers; the share of the group's
+    works in those clusters is its coverage. Writes group_labels.csv
+    (community_id, label, description, coverage, uncovered) and
+    group_resolution.csv."""
     groups_csv = lab / "cluster_groups.csv"
     if not groups_csv.exists():
         say(f"groups: no {groups_csv.name} yet; render 02 to write it")
@@ -1377,7 +1393,7 @@ def group_labels(graph, lab, servers):
         if c in cl_labels:
             members[g].append(c)
     gids = sorted(members, key=int)
-    listed = {g: sorted(members[g], key=lambda c: (-links[c], -size[c], int(c))) for g in gids}
+    listed = {g: sorted(members[g], key=lambda c: (-size[c], -links[c], int(c))) for g in gids}
     text = "\n\n".join(f"Group {g}:\n" + "\n".join(
         f"- {cl_labels[c]['label'].replace(chr(34), chr(39))} ({size[c]} works, {links[c]} links within the group)" for c in listed[g])
         for g in gids)
@@ -1409,11 +1425,62 @@ def group_labels(graph, lab, servers):
                 continue  # an earlier rename in this pass already changed nothing for this pair
             judged.add(((a, b), labels_[a]["label"], labels_[b]["label"]))
             group_pair(a, b, labels_, titles, results, renamed, servers)
-    write_csv_atomic(lab / "group_labels.csv", ["community_id", "label", "description"], [labels_[g] for g in gids])
+    # coverage: the share of each group's works in the clusters a reader would expect from its name
+    def cover(url, g):
+        lines = "\n".join(f"- {c}: {cl_labels[c]['label'].replace(chr(34), chr(39))} ({size[c]} works)" for c in listed[g])
+        raw = query_ollama(url, MODEL, COVER_PROMPT.format(corpus=CORPUS, label=labels_[g]["label"], clusters=lines),
+                           TEMPERATURE, CHECK_TIMEOUT, CHECK_NUM_CTX, CHECK_NUM_PREDICT)
+        m = re.search(r"\{.*\}", raw or "", re.DOTALL)
+        try:
+            got = {str(c).strip() for c in json.loads(m.group(0))["covered"]} if m else None
+        except (json.JSONDecodeError, KeyError, TypeError):
+            got = None
+        return None if got is None else got & set(listed[g])
+    def cover_with_retry(url, g):
+        for _ in range(RENAME_TRIES):  # a failed request is asked again
+            got = cover(url, g)
+            if got is not None:
+                return got
+        return None
+    covered = dict(zip(gids, servers.map(cover_with_retry, gids)))
+    for g in gids:
+        total = sum(size[c] for c in listed[g])
+        labels_[g]["coverage"] = "" if covered[g] is None else f"{sum(size[c] for c in covered[g]) / total:.2f}"
+        labels_[g]["uncovered"] = "" if covered[g] is None else " | ".join(cl_labels[c]["label"] for c in listed[g] if c not in covered[g])
+    write_csv_atomic(lab / "group_labels.csv", ["community_id", "label", "description", "coverage", "uncovered"], [labels_[g] for g in gids])
     write_csv_atomic(lab / "group_resolution.csv", ["cluster_a", "label_a", "cluster_b", "label_b", "tell_apart", "reasoning"],
                      [results[p] for p in sorted(results, key=lambda p: (int(p[0]), int(p[1])))])
     say(f"groups: {len(gids)} groups named, {len(results)} flagged pair(s) judged, "
-        f"{sum(r['tell_apart'] == 'no' for r in results.values())} answered no, {len(renamed)} group(s) renamed")
+        f"{sum(r['tell_apart'] == 'no' for r in results.values())} answered no, {len(renamed)} group(s) renamed; coverage "
+        + ", ".join(f"{g}: {labels_[g]['coverage'] or 'n/a'}" for g in gids))
+
+
+# ===================== layout step =====================
+
+def layout(graph, d):
+    """ForceAtlas2 (fa2_modified, Barnes-Hut, 1000 iterations by default) on
+    the graph's own edge list. A citation between two works of the same
+    cluster in cut.csv weighs LAYOUT_PULL, one between clusters weighs 1.
+    Starting positions come from a fixed seed. Writes layout.csv: node_id, x, y."""
+    import numpy as np
+    import scipy.sparse as sp
+    from fa2_modified import ForceAtlas2
+    cluster = {r["node_id"]: r["community_id"] for r in csv.DictReader(open(cut_file(d), encoding="utf-8", newline=""))}
+    edges = load_edges(GRAPHS[graph])
+    names = list(dict.fromkeys([s for s, _ in edges] + [t for _, t in edges]))
+    index = {n: i for i, n in enumerate(names)}
+    a = np.array([index[s] for s, _ in edges]); b = np.array([index[t] for _, t in edges])
+    w = np.array([LAYOUT_PULL if cluster.get(s) is not None and cluster.get(s) == cluster.get(t) else 1.0 for s, t in edges])
+    n = len(names)
+    m = sp.coo_matrix((np.r_[w, w], (np.r_[a, b], np.r_[b, a])), shape=(n, n)).tocsr()
+    pos = np.random.default_rng(42).normal(size=(n, 2))
+    fa2 = ForceAtlas2(outboundAttractionDistribution=False, edgeWeightInfluence=1.0, scalingRatio=2.0,
+                      gravity=1.0, barnesHutOptimize=True, verbose=False)
+    say(f"layout: ForceAtlas2 on {n} works, pull {LAYOUT_PULL:g}, {LAYOUT_ITERATIONS} iterations")
+    xy = np.array(fa2.forceatlas2(m, pos=pos, iterations=LAYOUT_ITERATIONS))
+    write_csv_atomic(d / "layout.csv", ["node_id", "x", "y"],
+                     [{"node_id": names[i], "x": f"{xy[i, 0]:.4f}", "y": f"{xy[i, 1]:.4f}"} for i in range(n)])
+    say(f"layout: wrote {d / 'layout.csv'}")
 
 
 # ===================== GPUs =====================
@@ -1487,6 +1554,7 @@ def plan(graph, out_root, forced):
                    if (lab / "representatives.csv").exists() else False, "every cluster labelled"),
         "check": (up_to_date([lab / "cluster_labels.csv", lab / "duplicate_resolution.csv"],
                              [lab / "cluster_labels_unresolved.csv", lab / "representatives.csv"]), "up to date"),
+        "layout": (cutf is not None and up_to_date([d / "layout.csv"], [cutf, edges]), "up to date"),
         "groups": (up_to_date([lab / "group_labels.csv"], [lab / "cluster_groups.csv", lab / "cluster_labels.csv", edges])
                    if (lab / "cluster_groups.csv").exists() else True,
                    "up to date" if (lab / "cluster_groups.csv").exists() else "no cluster_groups.csv yet (02 writes it)"),
@@ -1508,7 +1576,7 @@ def plan(graph, out_root, forced):
 
 
 def run_cpu(graph, out_root, steps, test):
-    """gn, cut and representatives for one graph, in its own process."""
+    """gn, cut, representatives and layout for one graph, in its own process."""
     global _graph_default
     _graph_default = graph
     for sig in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):  # the main process does the clean-up
@@ -1529,6 +1597,8 @@ def run_cpu(graph, out_root, steps, test):
     if "representatives" in steps:
         (d / "labels").mkdir(parents=True, exist_ok=True)
         representatives(cut_file(d), d / "labels" / "representatives.csv", max_clusters=3 if test else None)
+    if "layout" in steps:
+        layout(graph, d)
     return True
 
 
@@ -1591,7 +1661,7 @@ def main():
         todo = {g: [s for s, run, _ in pl if run] for g, pl in plans.items()}
         for g, steps in todo.items():
             say(f"{g}: steps to run: {', '.join(steps) or 'none'}")
-        cpu = {g: [s for s in st if s in ("gn", "cut", "representatives")] for g, st in todo.items()}
+        cpu = {g: [s for s in st if s in ("gn", "cut", "representatives", "layout")] for g, st in todo.items()}
         ready, failed = [], []
         with ProcessPoolExecutor(max_workers=len(GRAPHS)) as pool:
             futures = {g: pool.submit(run_cpu, g, out_root, st, a.test) for g, st in cpu.items()}
