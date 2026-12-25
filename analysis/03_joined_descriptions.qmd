@@ -639,10 +639,20 @@ knitr::kable(signature_detail_table("seed_filtered"))
 #| label: group-functions
 #| echo: false
 # Part 2 sorts the Girvan-Newman clusters into groups by consensus. Only groups of two or
-# more clusters are used here, as in Part 2, and each is named for its largest cluster.
+# more clusters are used here, as in Part 2. Each group takes its name from the groups step
+# of detect_and_label_clusters.py (group_labels.csv) when that file is current, and
+# otherwise its number and its largest cluster's label.
 # category_data() and the heatmap function above are reused, with the group number
 # carried in the same id column the clusters use.
 group_columns <- c(seed_filtered = "group_gn_seed_filtered", annotated = "group_gn")
+group_entry <- function(key, group, lead, lookup) {
+  f <- here("analysis", "gn_analysis", "results", label_runs[[key]], "labels", "group_labels.csv")
+  g <- here("analysis", "gn_analysis", "results", label_runs[[key]], "labels", "cluster_groups.csv")
+  fallback <- paste0(group, ". ", coalesce(unname(lookup[as.character(lead)]), paste("Community", lead)))
+  if (!file.exists(f) || !file.exists(g) || file.mtime(f) < file.mtime(g)) return(fallback)
+  x <- read.csv(f, colClasses = "character")
+  coalesce(unname(set_names(x$label, x$community_id)[as.character(group)]), fallback)
+}
 has_groups <- function(key) {
   col <- group_columns[[key]]
   has_gn(key) && col %in% names(node_table) && any(!is.na(node_table[[col]]))
@@ -663,7 +673,7 @@ group_context <- function(key) {
     group_by(group) |>
     summarise(lead = cluster[which.max(papers)], n_clusters = n(), true_size = sum(papers), .groups = "drop") |>
     filter(n_clusters >= 2) |>
-    mutate(name = coalesce(unname(lookup[as.character(lead)]), paste("Community", lead)))
+    mutate(name = group_entry(key, group, lead, lookup))
   annotated_all <- cluster_table_annotated |>
     mutate(community_gn = as.character(.data[[gcol]])) |>
     filter(community_gn %in% as.character(groups$group), !is.na(publication_year))
@@ -709,7 +719,7 @@ group_peak_table <- function(key) {
     left_join(strongest, by = "community_gn") |>
     arrange(group) |>
     transmute(
-      Group = paste0(group, ". ", name),
+      Group = name,
       Clusters = n_clusters,
       Papers = format(true_size, big.mark = ","),
       `Annotated papers` = coalesce(n_annotated, 0L),
@@ -729,8 +739,8 @@ group_summary_text <- function() {
     top <- d$peaks |> slice_max(enrichment, n = 1, with_ties = FALSE)
     paste0(nrow(d$groups), " groups, of which ", nrow(tested), " hold at least ", group_min_annotated, " annotated works (between ",
            min(tested$n_annotated), " and ", max(tested$n_annotated), " each); ", with_peak, " of those ", nrow(tested),
-           " carry at least one peak (", nrow(d$peaks), " peaks in all), and the strongest is ", top$category, " in Group ",
-           top$community_gn, " at ", round(top$enrichment, 1), "x")
+           " carry at least one peak (", nrow(d$peaks), " peaks in all), and the strongest is ", top$category, " in ",
+           d$names[as.character(top$community_gn)], " at ", round(top$enrichment, 1), "x")
   }
   paste0("There are ", one("seed_filtered"), ".")
 }
@@ -876,7 +886,7 @@ citation_age_summary <- function(key) {
     group_by(group) |>
     summarise(citations = n(), median = median(age), q1 = quantile(age, 0.25), q3 = quantile(age, 0.75),
               price = mean(age <= 5), .groups = "drop") |>
-    mutate(name = paste0(group, ". ", names_lookup[as.character(group)])) |>
+    mutate(name = unname(names_lookup[as.character(group)])) |>
     arrange(desc(price))
 }
 
@@ -892,7 +902,7 @@ citation_age_figure <- function(key) {
   s <- citation_age_summary(key)
   citation_age_data[[key]] |>
     filter(age >= 0) |>
-    mutate(name = factor(paste0(group, ". ", group_data[[key]]$names[as.character(group)]), levels = rev(s$name))) |>
+    mutate(name = factor(unname(group_data[[key]]$names[as.character(group)]), levels = rev(s$name))) |>
     ggplot(aes(x = age + 1, y = name)) +
     geom_boxplot(outlier.alpha = 0.15, outlier.size = 0.6) +
     scale_x_log10(breaks = c(1, 2, 6, 11, 21, 51, 101, 301), labels = c(0, 1, 5, 10, 20, 50, 100, 300)) +
@@ -908,8 +918,8 @@ citation_age_note <- function() {
   paste0(format(nrow(kept), big.mark = ","), " citations from papers in groups have a year at both ends (",
          sum(d$age < 0), " more point to a later work and are left out). Their median age is ", median(kept$age),
          " years and their Price index ", round(100 * mean(kept$age <= 5), 1), "%. By group, the Price index runs from ",
-         round(100 * min(s$price), 1), "% in Group ", s$group[which.min(s$price)], " to ",
-         round(100 * max(s$price), 1), "% in Group ", s$group[which.max(s$price)], ".")
+         round(100 * min(s$price), 1), "% in ", group_data[["seed_filtered"]]$names[as.character(s$group[which.min(s$price)])], " to ",
+         round(100 * max(s$price), 1), "% in ", group_data[["seed_filtered"]]$names[as.character(s$group[which.max(s$price)])], ".")
 }
 ```
 
@@ -1755,7 +1765,7 @@ women_cited_comparison <- function(key) {
              share = 100 * sum(per$hits) / sum(per$cites), lower = 100 * bounds[1], upper = 100 * bounds[2])
     }) |>
     ungroup() |>
-    mutate(name = paste0(group, ". ", names_lookup[as.character(group)]), overall = overall,
+    mutate(name = unname(names_lookup[as.character(group)]), overall = overall,
            differs = lower > overall | upper < overall) |>
     arrange(desc(share))
 }

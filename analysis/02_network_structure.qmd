@@ -2251,13 +2251,13 @@ gn_group_graph <- function(key) {
   set.seed(42)
   xy <- igraph::layout_components(g, layout = igraph::layout_with_fr, niter = 1000)
   # Every group of two or more clusters that has a cluster in the figure gets a colour and a
-  # legend entry named for its largest cluster. Clusters that form a group alone share grey.
+  # legend entry with the group's name (gn_group_entry). Clusters that form a group alone share grey.
   groups <- shown |>
     group_by(group) |>
     summarise(lead = community_gn[which.max(papers)], .groups = "drop") |>
     semi_join(filter(count(d$clusters, group, name = "n_clusters"), n_clusters >= 2), by = "group") |>
     arrange(group) |>
-    mutate(entry = paste0(group, ". ", gn_label_or_id(lead, lookup)))
+    mutate(entry = gn_group_entry(key, group, lead, lookup))
   n_groups <- nrow(groups)
   # Consecutive groups get hues far apart, since neighbours in size are often neighbours on the plot.
   gcd <- function(a, b) if (b == 0) a else gcd(b, a %% b)
@@ -2403,6 +2403,36 @@ gn_groups <- map(c(seed_filtered = "seed_filtered", annotated = "annotated"), fu
   })
 })
 gn_alone <- map(c(seed_filtered = "seed_filtered", annotated = "annotated"), gn_leiden_alone)
+
+# Each cluster's group goes to the run's labels/cluster_groups.csv, which the groups step of
+# detect_and_label_clusters.py reads to name the groups. Only the graph without the seed's
+# citations shows its groups, so only its groups are named. The file is rewritten only when
+# a group changes, so the groups step does not run again for nothing.
+walk("seed_filtered", function(k) {
+  d <- gn_groups[[k]]
+  if (is.null(d)) return(invisible())
+  f <- gn_path(k, "labels", "cluster_groups.csv")
+  new <- transmute(d$clusters, community_id = as.character(community_gn), group = as.character(group), papers = as.character(papers))
+  old <- if (file.exists(f)) read.csv(f, colClasses = "character") else NULL
+  if (is.null(old) || !identical(do.call(paste, old), do.call(paste, as.data.frame(new)))) write.csv(new, f, row.names = FALSE)
+})
+
+# The group names from the groups step, or NULL when there are none for the current groups:
+# group_labels.csv older than cluster_groups.csv was written for groups that have changed since.
+gn_group_label_lookup <- function(key) {
+  f <- gn_path(key, "labels", "group_labels.csv")
+  g <- gn_path(key, "labels", "cluster_groups.csv")
+  if (!file.exists(f) || !file.exists(g) || file.mtime(f) < file.mtime(g)) return(NULL)
+  x <- read.csv(f, colClasses = "character")
+  set_names(x$label, x$community_id)
+}
+
+# A group's name: its name from the groups step, or its number and its largest cluster's label.
+gn_group_entry <- function(key, group, lead, lookup) {
+  named <- gn_group_label_lookup(key)
+  fallback <- paste0(group, ". ", gn_label_or_id(lead, lookup))
+  if (is.null(named)) fallback else coalesce(unname(named[as.character(group)]), fallback)
+}
 ```
 
 The clusters can be grouped in turn. Each cluster becomes one node of a network in which two clusters are linked by the citations between their papers, scaled for cluster size as the count over the square root of the product of each cluster's citations to all other clusters (Salton's cosine). Without the scaling, the largest and most cited clusters draw most others into one group. Leiden [@traag2019] then runs on every cluster of every size at `r length(gn_group_resolutions)` resolutions from `r min(gn_group_resolutions)` to `r max(gn_group_resolutions)`, with `r length(gn_group_seeds)` random seeds each. At each resolution, the runs become one partition by iterated consensus [@lancichinetti2012]. Leiden runs again on how often each pair of clusters was grouped together, ignoring pairs grouped together in fewer than `r scales::percent(gn_group_tau)` of runs, until every run returns the same partition. The groups come from resolution `r gn_group_resolution`, standard modularity, and the last table reports the other resolutions. A rewiring null model tests each partition: the links between clusters are rewired `r gn_group_null_reps` times, each cluster keeping its number of links and the link weights shuffled, and the result is grouped the same way. Each group reports the share of runs at that resolution in which its members stayed together. As a check on the Girvan-Newman base, Leiden also runs on the papers themselves with no Girvan-Newman step, at resolutions from `r min(gn_alone_resolutions)` to `r max(gn_alone_resolutions)` with the same seeds, keeping the run of highest modularity at each. If the clusters are real units of the network, Leiden alone keeps each cluster's papers in one group. A high share and a strong result against the null model are necessary but not enough, because weakly linked clusters can be grouped together consistently without sharing a theme, so the cluster labels in each row need reading as well.
@@ -2474,7 +2504,7 @@ gn_group_clusters_table("seed_filtered")
 
 :::
 
-The table before each figure lists the groups of two or more clusters, with the three largest clusters in each. In the cluster graph, each dot is a cluster sized by its papers, edges are citation links between clusters, and the legend names each group by its largest cluster, using the same numbers as the table. Grey dots are clusters that form a group alone. In the heatmap, darker cells mean more citation links between two clusters after allowing for how many links each has, and the red lines separate groups. The last table shows, for each resolution, how many groups the consensus partition has among the larger clusters, how closely the runs agree with each other as a mean adjusted Rand index where 1 is identical, and the partition's modularity against the rewired networks.
+The table before each figure lists the groups of two or more clusters, with the three largest clusters in each. In the cluster graph, each dot is a cluster sized by its papers, edges are citation links between clusters, and the legend names each group as the table does. Grey dots are clusters that form a group alone. In the heatmap, darker cells mean more citation links between two clusters after allowing for how many links each has, and the red lines separate groups. The last table shows, for each resolution, how many groups the consensus partition has among the larger clusters, how closely the runs agree with each other as a mean adjusted Rand index where 1 is identical, and the partition's modularity against the rewired networks.
 
 
 #### Relations between groups
@@ -2484,7 +2514,7 @@ The table before each figure lists the groups of two or more clusters, with the 
 #| echo: false
 gn_relation_shuffles <- 1000
 
-# Name each group of two or more clusters by its largest cluster, as in the cluster graph.
+# The name of each group of two or more clusters, as in the cluster graph.
 gn_group_names <- function(key) {
   d <- gn_groups[[key]]
   lookup <- gn_label_lookup(key)
@@ -2492,7 +2522,7 @@ gn_group_names <- function(key) {
     group_by(group) |>
     summarise(lead = community_gn[which.max(papers)], n_clusters = n(), .groups = "drop") |>
     filter(n_clusters >= 2) |>
-    mutate(name = paste0(group, ". ", gn_label_or_id(lead, lookup)))
+    mutate(name = gn_group_entry(key, group, lead, lookup))
 }
 
 # For every pair of groups, the number of linked cluster pairs against a shuffle in

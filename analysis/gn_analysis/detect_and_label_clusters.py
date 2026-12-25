@@ -3,7 +3,7 @@
 the final cluster labels, for the with-seed and the no-seed graph, in one
 program:
 
-    gn -> cut -> representatives -> labels -> check
+    gn -> cut -> representatives -> labels -> check -> groups
 
   gn               Girvan-Newman, one edge per round, checkpointed after every
                    round, run until no edges are left (02 replays the removal
@@ -19,6 +19,11 @@ program:
                    order, the model says whether a reader can tell the two
                    clusters apart from their labels; a pair answered "no" gets
                    two new labels.
+  groups           Once 02 has written each cluster's group to
+                   labels/cluster_groups.csv, the model names every group from
+                   the labels of all its clusters, listed by their citation links
+                   to other clusters in the same group; the names then go
+                   through the same check as the cluster labels.
 
 A step runs only when its output is missing or older than one of its inputs,
 so the program can be run again at any time and picks up where it stopped.
@@ -116,7 +121,7 @@ LABEL_TIMEOUT, LABEL_NUM_CTX, LABEL_NUM_PREDICT = 1800, 32768, 16384
 # Both steps use the same context size: Ollama reloads the model whenever it changes,
 # and the two graphs' labels and check requests share every server.
 CHECK_TIMEOUT, CHECK_NUM_CTX, CHECK_NUM_PREDICT = 300, LABEL_NUM_CTX, 1000
-STEPS = ["gn", "cut", "representatives", "labels", "check"]
+STEPS = ["gn", "cut", "representatives", "labels", "check", "groups"]
 
 # ===================== logging =====================
 
@@ -1024,7 +1029,7 @@ def find_flagged_pairs(labels: dict[str, dict]) -> list[tuple[str, str]]:
 def differentiate_pair(
     id_a: str, id_b: str, labels: dict[str, dict], titles: dict[str, list[str]],
     reasoning: str, base_url: str, model: str, temperature: float, timeout: int,
-    num_ctx: int, num_predict: int,
+    num_ctx: int, num_predict: int, n_titles: int | None = 10,
 ) -> dict | None:
     """Real re-labeling, not a merge: the two clusters stay separate,
     real Girvan-Newman communities (that structural fact is not
@@ -1035,8 +1040,8 @@ def differentiate_pair(
     not a workaround that hides the collision behind a shared label."""
     label_a = labels[id_a]["label"]
     label_b = labels[id_b]["label"]
-    titles_a = "\n".join(f"- {t}" for t in titles.get(id_a, [])[:10])
-    titles_b = "\n".join(f"- {t}" for t in titles.get(id_b, [])[:10])
+    titles_a = "\n".join(f"- {t}" for t in titles.get(id_a, [])[:n_titles])
+    titles_b = "\n".join(f"- {t}" for t in titles.get(id_b, [])[:n_titles])
 
     prompt = DIFFERENTIATE_PROMPT.format(corpus=CORPUS,
         reasoning=reasoning, titles_a=titles_a, titles_b=titles_b,
@@ -1067,12 +1072,12 @@ def differentiate_pair(
 def resolve_pair(
     id_a: str, id_b: str, labels: dict[str, dict], titles: dict[str, list[str]],
     base_url: str, model: str, temperature: float, timeout: int,
-    num_ctx: int, num_predict: int,
+    num_ctx: int, num_predict: int, n_titles: int | None = 10,
 ) -> dict | None:
     label_a = labels[id_a]["label"]
     label_b = labels[id_b]["label"]
-    titles_a = "\n".join(f"- {t}" for t in titles.get(id_a, [])[:10])
-    titles_b = "\n".join(f"- {t}" for t in titles.get(id_b, [])[:10])
+    titles_a = "\n".join(f"- {t}" for t in titles.get(id_a, [])[:n_titles])
+    titles_b = "\n".join(f"- {t}" for t in titles.get(id_b, [])[:n_titles])
 
     prompt = RESOLVE_PROMPT.format(corpus=CORPUS,
         label_a=label_a, titles_a=titles_a, label_b=label_b, titles_b=titles_b,
@@ -1306,6 +1311,111 @@ def check(unresolved_csv, reps_csv, out_dir, servers):
         f"{n_rejudged} pairs judged again after an earlier rename")
 
 
+# ===================== groups step =====================
+
+GROUP_PROMPT = """You are naming {n_groups} groups of clusters from a citation graph about {corpus}. Each cluster is a set of papers that cite each other, and each carries a label written from its papers' titles. Each group is a set of clusters whose papers cite each other more than their citations overall would predict. Under each group, its clusters are listed by their citation links to other clusters in the same group, most links first, with the number of works in each cluster.
+
+{groups}
+
+Write a name of a few words and a one-sentence description for each group, from its clusters' labels. Give most weight to the clusters listed first. Each name must say what sets its group apart from the other groups.
+
+Answer only with JSON, no other text:
+{{"groups": [{{"group": "group number as given", "label": "...", "description": "one sentence"}}]}}"""
+
+
+def group_pair(a, b, labels_, titles, results, renamed, servers):
+    """One flagged pair of group names: the verdict, and two new names when a reader cannot tell them apart."""
+    verdict = None
+    for _ in range(RENAME_TRIES):
+        verdict = servers.call(lambda url: resolve_pair(a, b, labels_, titles, url, MODEL, TEMPERATURE, CHECK_TIMEOUT,
+                                                        CHECK_NUM_CTX, CHECK_NUM_PREDICT, n_titles=None))
+        if verdict is not None:
+            break
+    if verdict is None:
+        return
+    results[(a, b)] = verdict
+    if verdict["tell_apart"] != "no":
+        return
+    diff = None
+    for _ in range(RENAME_TRIES):
+        diff = servers.call(lambda url: differentiate_pair(a, b, labels_, titles, verdict["reasoning"], url, MODEL, TEMPERATURE,
+                                                           CHECK_TIMEOUT, CHECK_NUM_CTX, CHECK_NUM_PREDICT, n_titles=None))
+        if diff is not None:
+            break
+    if diff is None:
+        say(f"groups: rename failed {RENAME_TRIES} times for {a}/{b}; their names stay")
+        return
+    for g, k in ((a, "a"), (b, "b")):
+        labels_[g]["label"], labels_[g]["description"] = diff[f"label_{k}"], diff[f"description_{k}"]
+        renamed.add(g)
+
+
+def group_labels(graph, lab, servers):
+    """Names every group from the labels of all its clusters. 02 writes each
+    cluster's group to cluster_groups.csv; the clusters of each group are
+    listed by their citation links (in the graph's own edge list) to works in
+    other clusters of the same group. All groups go in one request, so each
+    name is written against the others, and the names then go through the
+    cluster-label check, with every cluster label of the two groups in place
+    of titles. Writes group_labels.csv and group_resolution.csv."""
+    groups_csv = lab / "cluster_groups.csv"
+    if not groups_csv.exists():
+        say(f"groups: no {groups_csv.name} yet; render 02 to write it")
+        return
+    group_of = {r["community_id"]: r["group"] for r in csv.DictReader(open(groups_csv, encoding="utf-8", newline=""))}
+    cluster = {r["node_id"]: r["community_id"] for r in csv.DictReader(open(cut_file(lab.parent), encoding="utf-8", newline=""))}
+    cl_labels = load_labels(lab / "cluster_labels.csv")
+    links, size = defaultdict(int), defaultdict(int)
+    for c in cluster.values():
+        size[c] += 1
+    for src, tgt in load_edges(GRAPHS[graph]):
+        a, b = cluster.get(src), cluster.get(tgt)
+        if a and b and a != b and group_of.get(a) is not None and group_of.get(a) == group_of.get(b):
+            links[a] += 1; links[b] += 1
+    members = defaultdict(list)
+    for c, g in group_of.items():
+        if c in cl_labels:
+            members[g].append(c)
+    gids = sorted(members, key=int)
+    listed = {g: sorted(members[g], key=lambda c: (-links[c], -size[c], int(c))) for g in gids}
+    text = "\n\n".join(f"Group {g}:\n" + "\n".join(
+        f"- {cl_labels[c]['label'].replace(chr(34), chr(39))} ({size[c]} works, {links[c]} links within the group)" for c in listed[g])
+        for g in gids)
+    prompt = GROUP_PROMPT.format(n_groups=len(gids), corpus=CORPUS, groups=text)
+    rows = None
+    for attempt in range(1 + LABEL_PASSES):
+        raw = servers.call(lambda url: query_ollama(url, MODEL, prompt, TEMPERATURE, LABEL_TIMEOUT, LABEL_NUM_CTX, LABEL_NUM_PREDICT))
+        m = re.search(r"\{.*\}", raw or "", re.DOTALL)
+        try:
+            got = {str(e["group"]).strip(): e for e in json.loads(m.group(0))["groups"]} if m else {}
+        except (json.JSONDecodeError, KeyError, TypeError):
+            got = {}
+        if set(gids) <= set(got) and all(got[g].get("label") and got[g].get("description") for g in gids):
+            rows = {g: {"community_id": g, "label": got[g]["label"], "description": got[g]["description"]} for g in gids}
+            break
+        say(f"groups: answer {attempt + 1} did not name every group; asking again")
+    if rows is None:
+        raise RuntimeError(f"groups: no answer named every group after {1 + LABEL_PASSES} tries")
+    # the cluster-label check, on the group names
+    labels_ = {g: dict(rows[g]) for g in gids}
+    titles = {g: [cl_labels[c]["label"] for c in listed[g]] for g in gids}
+    results, renamed, judged = {}, set(), set()
+    for _pass in range(1 + LABEL_PASSES):
+        todo = [p for p in find_flagged_pairs(labels_) if (p, labels_[p[0]]["label"], labels_[p[1]]["label"]) not in judged]
+        if not todo:
+            break
+        for a, b in todo:
+            if ((a, b), labels_[a]["label"], labels_[b]["label"]) in judged:
+                continue  # an earlier rename in this pass already changed nothing for this pair
+            judged.add(((a, b), labels_[a]["label"], labels_[b]["label"]))
+            group_pair(a, b, labels_, titles, results, renamed, servers)
+    write_csv_atomic(lab / "group_labels.csv", ["community_id", "label", "description"], [labels_[g] for g in gids])
+    write_csv_atomic(lab / "group_resolution.csv", ["cluster_a", "label_a", "cluster_b", "label_b", "tell_apart", "reasoning"],
+                     [results[p] for p in sorted(results, key=lambda p: (int(p[0]), int(p[1])))])
+    say(f"groups: {len(gids)} groups named, {len(results)} flagged pair(s) judged, "
+        f"{sum(r['tell_apart'] == 'no' for r in results.values())} answered no, {len(renamed)} group(s) renamed")
+
+
 # ===================== GPUs =====================
 
 def docker(*args):
@@ -1377,6 +1487,9 @@ def plan(graph, out_root, forced):
                    if (lab / "representatives.csv").exists() else False, "every cluster labelled"),
         "check": (up_to_date([lab / "cluster_labels.csv", lab / "duplicate_resolution.csv"],
                              [lab / "cluster_labels_unresolved.csv", lab / "representatives.csv"]), "up to date"),
+        "groups": (up_to_date([lab / "group_labels.csv"], [lab / "cluster_groups.csv", lab / "cluster_labels.csv", edges])
+                   if (lab / "cluster_groups.csv").exists() else True,
+                   "up to date" if (lab / "cluster_groups.csv").exists() else "no cluster_groups.csv yet (02 writes it)"),
     }
     out, earlier = [], None
     for s in STEPS:
@@ -1426,6 +1539,8 @@ def run_gpu(graph, out_root, steps, servers):
         labels(lab / "representatives.csv", lab / "cluster_labels_unresolved.csv", servers)
     if "check" in steps:
         check(lab / "cluster_labels_unresolved.csv", lab / "representatives.csv", lab, servers)
+    if "groups" in steps:
+        group_labels(graph, lab, servers)
 
 
 def main():
@@ -1485,7 +1600,7 @@ def main():
                     (ready if f.result() else failed).append(g)
                 except Exception as e:
                     say(f"{g}: failed: {e}"); failed.append(g)
-        gpu = {g: [s for s in todo[g] if s in ("labels", "check")] for g in ready}
+        gpu = {g: [s for s in todo[g] if s in ("labels", "check", "groups")] for g in ready}
         gpu = {g: st for g, st in gpu.items() if st}
         if gpu:
             servers = start_gpus(2 if a.test else None)

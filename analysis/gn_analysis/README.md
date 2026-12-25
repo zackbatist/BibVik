@@ -18,6 +18,10 @@ Each request to the model carries `batch_size` clusters. For each cluster, the m
 
 A word-overlap test then flags pairs of labels. The model judges each flagged pair from the two clusters' titles. For a pair it judges to be one theme, it writes two new labels and descriptions that set the clusters apart.
 
+### Group names
+
+02 sorts the clusters into groups and writes each cluster's group to `labels/cluster_groups.csv`. The model then names every group from the labels of all its clusters. Under each group, the clusters are listed by their citation links to works in other clusters of the same group, most links first, with each cluster's number of works. All groups go in one request, so each name is written against the others. The names then go through the same word-overlap test and judgement as the cluster labels, with every cluster label of the two groups in place of titles. The group names come from the cluster labels alone, and so from titles; the annotation plays no part in them.
+
 ## Usage
 
 ```bash
@@ -37,7 +41,7 @@ The run writes its output to the terminal and to `results/detect_and_label_clust
 | `python detect_and_label_clusters.py --dry-run` | Lists each step as run or skip, with the reason, and runs nothing |
 | `python detect_and_label_clusters.py --test` | Runs `cut` to `check` on the three largest clusters of each graph, into `results/test/`, on two GPUs |
 
-The steps are `gn`, `cut`, `representatives`, `labels` and `check`, in that order. With no step named, a step runs when its output is missing or older than one of its inputs, and every step after a step that runs also runs. A named step runs with every step after it, and the steps before it never run.
+The steps are `gn`, `cut`, `representatives`, `labels`, `check` and `groups`, in that order. `groups` waits for 02: until 02 has written `labels/cluster_groups.csv`, it reports that and does nothing. With no step named, a step runs when its output is missing or older than one of its inputs, and every step after a step that runs also runs. A named step runs with every step after it, and the steps before it never run.
 
 ## Steps
 
@@ -48,6 +52,7 @@ The steps are `gn`, `cut`, `representatives`, `labels` and `check`, in that orde
 | `representatives` | `cut.csv`, `titles`, `full_edgelist` | `labels/representatives.csv` |
 | `labels` | `labels/representatives.csv` | `labels/cluster_labels_unresolved.csv` |
 | `check` | `labels/cluster_labels_unresolved.csv`, `labels/representatives.csv` | `labels/cluster_labels.csv`, `labels/duplicate_resolution.csv` |
+| `groups` | `labels/cluster_groups.csv` (from 02), `labels/cluster_labels.csv`, the edge list | `labels/group_labels.csv`, `labels/group_resolution.csv` |
 
 A file named `STOP` in the graph's folder ends `gn` after the current round. The next start replays `removal_log.csv` against the edge list and resumes from there.
 
@@ -55,7 +60,7 @@ A file named `STOP` in the graph's folder ends `gn` after the current round. The
 
 `check` asks the model, for each flagged pair, whether a reader can tell the two clusters apart from their labels alone, and gives a pair answered "no" two new labels. It sends its first verdicts to every GPU at once and then works through the pairs in order of cluster number. A pair that includes a cluster renamed earlier gets a new verdict on the current labels. A failed verdict or rename gets up to `rename_tries` tries. New labels can flag new pairs, so another pass follows while any flagged pair lacks a verdict on its current labels, up to `label_passes` more passes.
 
-For `labels` and `check`, the program stops the containers that match `llama_servers` and starts one Ollama container per GPU. Each Ollama container takes one request at a time. At the end of a run, on an error and on Ctrl-C, the program removes the Ollama containers and restarts the stopped containers. The same clean-up runs at the start of every run.
+For `labels`, `check` and `groups`, the program stops the containers that match `llama_servers` and starts one Ollama container per GPU. Each Ollama container takes one request at a time. At the end of a run, on an error and on Ctrl-C, the program removes the Ollama containers and restarts the stopped containers. The same clean-up runs at the start of every run.
 
 ## Configuration
 
@@ -69,7 +74,7 @@ The settings come from the `gn_analysis` section of `CitationAnalysis/config.yam
 | `corpus`, `generic_labels` | The subject of the corpus, and an example of labels too broad to tell clusters apart, for the prompts |
 | `model` | The Ollama model |
 | `ollama_image`, `ollama_name`, `models_dir`, `port0` | The Ollama containers: image, name prefix, model folder, and the port on the first GPU |
-| `llama_servers` | A Docker name pattern for containers to stop while `labels` and `check` hold the GPUs; empty for none |
+| `llama_servers` | A Docker name pattern for containers to stop while `labels`, `check` and `groups` hold the GPUs; empty for none |
 | `top_n`, `hub_ratio`, `min_size` | Representatives: works per cluster, hub threshold, smallest cluster |
 | `batch_size`, `label_passes`, `rename_tries` | Clusters per request, extra passes in `labels` and `check`, tries per verdict or rename |
 
@@ -86,3 +91,6 @@ The settings come from the `gn_analysis` section of `CitationAnalysis/config.yam
 | `labels/cluster_labels_unresolved.csv` | One row per cluster, with the labels before `check` |
 | `labels/cluster_labels.csv` | The same columns after `check`: `community_id, label, description, secondary_label, secondary_description, unaccounted_titles, groups_json, titles_missing_from_groups, secondary_group_size` |
 | `labels/duplicate_resolution.csv` | One row per judged pair, with its last answer: `cluster_a, label_a, cluster_b, label_b, tell_apart, reasoning` |
+| `labels/cluster_groups.csv` | Written by 02: `community_id, group, papers` |
+| `labels/group_labels.csv` | One row per group: `community_id` (the group number), `label, description` |
+| `labels/group_resolution.csv` | One row per judged pair of group names, as in `duplicate_resolution.csv` |
