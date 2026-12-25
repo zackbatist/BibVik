@@ -9,7 +9,7 @@ The Quarto documents in this directory describe the corpus, the annotation data,
 | `index.qmd` | Shell that includes 00 to 03 in order, then a Future work section | the four documents | none |
 | `00_overview.qmd` | Part 0, corpus overview | `data/bibliography.json`, `data/annotations.csv`, `data/citation_edgelist.csv`, `data/citation_edgelist_annotated.csv`, `CitationAnalysis/corrections.yaml` | none |
 | `01_annotation.qmd` | Part 1, annotation descriptives | `data/references.csv`, `analysis/region_matching/region_lookup.csv`, and the definitions in `analysis/region_matching/match_regions.R` | `analysis/bibvik_annotation_df.csv` (untracked) |
-| `02_network_structure.qmd` | Part 2, structure of the citation graph | `data/bibliography.json`, `data/citation_edgelist_annotated.csv`, `data/citation_edgelist_annotated_no_seed.csv`, `analysis/gn_analysis/results/<run>/` | `analysis/bibvik_node_table.csv` (untracked); layout images, only from disabled chunks |
+| `02_network_structure.qmd` | Part 2, structure of the citation graph | `data/bibliography.json`, `data/citation_edgelist_annotated.csv`, `data/citation_edgelist_annotated_no_seed.csv`, `analysis/gn_analysis/results/<run>/` | `analysis/bibvik_node_table.csv` (untracked); `cluster_groups.csv` in the seed-filtered run's `labels/` folder; the full-size cluster map as a PDF |
 | `03_joined_descriptions.qmd` | Part 3, structure joined to annotation | `analysis/bibvik_annotation_df.csv`, `analysis/bibvik_node_table.csv` | none |
 | `open-scholarly-metadata.qmd` | Scratch notes on retrieving references from OpenCitations and Crossref | n/a | n/a |
 
@@ -27,7 +27,7 @@ Documents read committed files, so a render never needs a pipeline run. The expo
 
 ## Girvan-Newman and cluster labelling
 
-`gn_analysis/detect_and_label_clusters.py` runs Girvan-Newman on the with-seed and the no-seed graph, cuts each run at the working partition, and has a language model label the clusters. `gn_analysis/README.md` describes the program, its steps, its outputs and how to run it.
+`gn_analysis/detect_and_label_clusters.py` runs Girvan-Newman on the with-seed and the no-seed graph, cuts each run at the working partition, has a language model label the clusters and name the groups that 02 forms from them, and places every work for the cluster map with ForceAtlas2. Groups come after a first render of 02, which writes `cluster_groups.csv`; the program then names them, and a second render shows the names. `gn_analysis/README.md` describes the program, its steps, its outputs and how to run it.
 
 ### Committing finished runs
 
@@ -36,7 +36,7 @@ Documents read committed files, so a render never needs a pipeline run. The expo
 ```bash
 cd ~/models/BibVik
 git pull
-git add analysis/gn_analysis/results/*/communities.csv analysis/gn_analysis/results/*/final_edgelist.csv analysis/gn_analysis/results/*/modularity_trace.csv analysis/gn_analysis/results/*/removal_log.csv analysis/gn_analysis/results/*/cut.csv analysis/gn_analysis/results/*/labels/representatives.csv analysis/gn_analysis/results/*/labels/cluster_labels_unresolved.csv analysis/gn_analysis/results/*/labels/cluster_labels.csv analysis/gn_analysis/results/*/labels/duplicate_resolution.csv
+git add analysis/gn_analysis/results/*/communities.csv analysis/gn_analysis/results/*/final_edgelist.csv analysis/gn_analysis/results/*/modularity_trace.csv analysis/gn_analysis/results/*/removal_log.csv analysis/gn_analysis/results/*/cut.csv analysis/gn_analysis/results/*/labels/representatives.csv analysis/gn_analysis/results/*/labels/cluster_labels_unresolved.csv analysis/gn_analysis/results/*/labels/cluster_labels.csv analysis/gn_analysis/results/*/labels/duplicate_resolution.csv analysis/gn_analysis/results/*/labels/group_labels.csv analysis/gn_analysis/results/*/labels/group_resolution.csv analysis/gn_analysis/results/*/layout.csv
 git commit -m "Add the finished Girvan-Newman runs and their labels"
 git push
 ```
@@ -73,4 +73,4 @@ Decided to leave this until the data fixes can be batched.
 
 ## Related documents
 
-- `gn_analysis/README.md` describes `detect_and_label_clusters.py`: Girvan-Newman, the cut, representative selection, labelling and the duplicate-label check.
+- `gn_analysis/README.md` describes `detect_and_label_clusters.py`: Girvan-Newman, the cut, representative selection, labelling, the duplicate-label check, group names and the layout.

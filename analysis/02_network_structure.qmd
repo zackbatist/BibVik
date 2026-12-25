@@ -83,10 +83,23 @@ gn_path <- function(key, ...) file.path(gn_root, gn_runs[[key]], ...)
 # no run has been installed yet.
 gn_top_n <- 20
 
-# How many times harder a citation inside one cluster pulls than a citation
-# between clusters in the layout of the partition plots. 1 pulls every
-# citation equally.
-gn_within_weight <- 30
+# How many of the largest clusters the cluster map labels.
+gn_map_n <- 50
+
+# The pull of the cluster map's layout: how many times harder a citation inside one cluster
+# pulls than a citation between clusters. The layout step of detect_and_label_clusters.py
+# reads it from the gn_analysis section of CitationAnalysis/config.yaml (or
+# config.example.yaml), and so does this page, so the text states the value the layout used.
+gn_settings <- local({
+  f <- here("CitationAnalysis", c("config.yaml", "config.example.yaml"))
+  for (x in f[file.exists(f)]) {
+    s <- yaml::read_yaml(x)$gn_analysis
+    if (!is.null(s)) return(s)
+  }
+  list()
+})
+gn_layout_pull <- gn_settings$layout_pull %||% 10
+gn_layout_iterations <- gn_settings$layout_iterations %||% 1000
 ```
 
 ```{r}
@@ -1196,89 +1209,60 @@ gn_cluster_labels_layer <- function(labels, size_mm) {
   }
 }
 
-# The plot shows every node. `crop = TRUE`
-# trims the view to the 1st-99th percentile of each axis (coord_cartesian crops
-# the view only, not the data), which the `lgl` trials in the appendix need
-# because they throw a few outliers far out. The Fruchterman-Reingold layout
-# places each connected component on its own and packs the components
-# together. With `within_weight` above 1 it pulls the two ends of a citation
-# inside one cluster that many times harder than a citation between clusters,
-# so each cluster's works sit together; `weights` in `layout_args` overrides it.
-# Each top cluster carries its number at its centre, and the legend names it.
-gn_plot_partition <- function(key, layout = "fr",
-                              layout_args = list(niter = 500, grid = "grid"),
-                              crop = FALSE, f1_rings = TRUE,
-                              within_weight = gn_within_weight, text_scale = 1.5, pdf_file = NULL) {
+# The cluster map: every work at its ForceAtlas2 position from the layout step
+# (layout.csv), coloured by the group of its cluster, with the n largest clusters
+# labelled and each label bordered in its group's colour. Clusters that form a
+# group alone are grey. Works further out than 95% of all works are drawn closer
+# in, on a logarithmic scale.
+gn_group_palette <- c("#e6194b", "#3cb44b", "#4363d8", "#f58231", "#911eb4", "#42d4f4", "#f032e6", "#9a6324")
+gn_plot_group_map <- function(key, n_labels = gn_map_n, text_scale = 1.5, pdf_file = NULL) {
   d <- gn_prepare(key)
-  top_names <- setNames(paste0(seq_along(d$top), ". ", gn_label_or_id(d$top, gn_label_lookup(key))), d$top)
-  tg <- d$tg |>
-    activate(nodes) |>
-    mutate(cluster_name = factor(if_else(highlight == "other", "Other", top_names[highlight]),
-                                 levels = c(top_names, "Other")))
+  grp <- gn_groups[[key]]$clusters
+  lookup <- gn_label_lookup(key)
+  pos <- read.csv(gn_path(key, "layout.csv"), colClasses = c(node_id = "character"))
+  tg <- d$tg
+  nm <- tg |> activate(nodes) |> pull(name)
+  xy <- as.matrix(pos[match(nm, pos$node_id), c("x", "y")])
+  centre <- apply(xy, 2, median)
+  r <- sqrt(rowSums(sweep(xy, 2, centre)^2))
+  q <- quantile(r, 0.95)
+  r_new <- ifelse(r > q, q * (1 + log1p((r - q) / q) / 6), r)
+  xy <- sweep(sweep(xy, 2, centre) * ifelse(r > 0, r_new / r, 1), 2, centre, "+")
   comm <- tg |> activate(nodes) |> pull(community_gn)
-  if (layout == "fr" && is.null(layout_args$weights)) {
-    el <- igraph::as_edgelist(tg, names = FALSE)
-    layout_args$weights <- if_else(comm[el[, 1]] == comm[el[, 2]], within_weight, 1)
-  }
-  set.seed(42)
-  lay <- if (layout == "fr") {
-    xy <- do.call(igraph::layout_components, c(list(tg, layout = igraph::layout_with_fr), layout_args))
-    # A few long chains of works reach far out and leave most of the canvas
-    # empty. Beyond the 95th percentile of distance from the centre, the
-    # distance grows with its logarithm, so every work stays on the plot
-    # and the outermost ones sit closer in.
-    centre <- apply(xy, 2, median)
-    r <- sqrt(rowSums(sweep(xy, 2, centre)^2))
-    q <- quantile(r, 0.95)
-    r_new <- ifelse(r > q, q * (1 + log1p((r - q) / q) / 6), r)
-    xy <- sweep(sweep(xy, 2, centre) * ifelse(r > 0, r_new / r, 1), 2, centre, "+")
-    create_layout(tg, layout = "manual", x = xy[, 1], y = xy[, 2])
-  } else if (layout == "lgl") {
-    do.call(create_layout, c(list(tg, layout = "igraph", algorithm = "lgl"), layout_args))
-  } else {
-    do.call(create_layout, c(list(tg, layout = layout), layout_args))
-  }
-  n_f1 <- sum(d$nodes$is_f1 & d$nodes$highlight != "other", na.rm = TRUE)
-  colours <- setNames(c(d$label_colours[d$nodes$community_label[match(d$top, d$nodes$highlight)]], "grey80"),
-                      c(top_names, "Other"))
-  # The plot is drawn at fig_size inches square with equal axes, so one
-  # millimetre on the page spans unit_per_mm layout units.
-  fig_size <- 24
+  shared <- grp |> count(group, name = "n_clusters") |> filter(n_clusters >= 2) |> pull(group)
+  heads <- grp |> filter(group %in% shared) |> group_by(group) |>
+    summarise(lead = community_gn[which.max(papers)], .groups = "drop") |> arrange(group) |>
+    mutate(entry = gn_group_entry(key, group, lead, lookup))
+  pal <- if (nrow(heads) <= length(gn_group_palette)) gn_group_palette[seq_len(nrow(heads))] else
+    grDevices::hcl(h = seq(15, 375, length.out = nrow(heads) + 1)[-1], c = 100, l = 60)
+  group_of <- grp$group[match(comm, grp$community_gn)]
+  entry <- factor(heads$entry[match(group_of, heads$group)], levels = heads$entry)
+  lay <- create_layout(tg, layout = "manual", x = xy[, 1], y = xy[, 2])
+  lay$entry <- entry
+  top <- head(count(tibble(community_gn = comm), community_gn, sort = TRUE)$community_gn, n_labels)
+  fig_w <- 30; fig_h <- 24
   label_mm <- 3.2 * text_scale / 1.5
   span <- max(diff(range(lay$x)), diff(range(lay$y))) * 1.1
-  labels <- gn_place_labels(lay, d$top,
-                            vapply(gn_label_or_id(d$top, gn_label_lookup(key)), gn_two_lines, character(1)),
-                            label_mm, span / ((fig_size - 1.5) * 25.4))
-  labels$colour <- colours[top_names[labels$highlight]]
-
+  # gn_place_labels() places a label beside the works of its cluster, so it is given the cluster of every work
+  lay_labels <- tibble(x = lay$x, y = lay$y, highlight = if_else(comm %in% top, comm, "other"))
+  labels <- gn_place_labels(lay_labels, top, vapply(gn_label_or_id(top, lookup), gn_two_lines, character(1)),
+                            label_mm, span / ((fig_h - 1.5) * 25.4))
+  labels$colour <- unname(setNames(pal, heads$group)[as.character(grp$group[match(labels$highlight, grp$community_gn)])])
+  labels$colour[is.na(labels$colour)] <- "grey40"
   p <- ggraph(lay) +
     geom_edge_link(alpha = 0.02, colour = "grey60", linewidth = 0.2) +
-    geom_node_point(data = ~ dplyr::filter(.x, highlight == "other"),
-                    colour = "grey80", size = 0.4 * text_scale, alpha = 0.6) +
-    geom_node_point(data = ~ dplyr::filter(.x, highlight != "other"),
-                    aes(colour = cluster_name), size = 1.2 * text_scale, alpha = 0.85)
-  if (f1_rings) {
-    p <- p + geom_node_point(data = ~ dplyr::filter(.x, is_f1),
-                             shape = 21, colour = "black", fill = NA, stroke = 0.5, size = 1.5 * text_scale)
-  }
-  p <- p +
+    geom_node_point(data = ~ dplyr::filter(.x, is.na(entry)), colour = "grey80", size = 0.4 * text_scale, alpha = 0.6) +
+    geom_node_point(data = ~ dplyr::filter(.x, !is.na(entry)), aes(colour = entry), size = 0.7 * text_scale, alpha = 0.7) +
     gn_cluster_labels_layer(labels, label_mm) +
-    scale_colour_manual(values = colours, guide = "none") +
+    scale_colour_manual(values = setNames(pal, heads$entry), name = NULL, drop = FALSE) +
+    guides(colour = guide_legend(override.aes = list(size = 6, alpha = 1))) +
     coord_equal() +
     theme_graph(base_size = 11 * text_scale) +
-    labs(
-      title = paste0("", format(vcount(graphs[[key]]), big.mark = ","),
-                     " works, the ", gn_top_n, " largest Girvan-Newman clusters coloured"),
-      subtitle = paste0(
-        "(working partition, round ", gn_round_text(key), ").",
-        if (f1_rings) paste0(" Black-ringed dots mark F1 papers (", n_f1, " within these clusters).") else ""
-      )
-    )
-  if (crop) {
-    p <- p + coord_cartesian(xlim = quantile(lay$x, c(0.01, 0.99)),
-                             ylim = quantile(lay$y, c(0.01, 0.99)))
-  }
-  if (!is.null(pdf_file)) ggsave(pdf_file, p, width = fig_size, height = fig_size, device = grDevices::cairo_pdf)
+    theme(legend.position = "right", legend.text = element_text(size = 10 * text_scale), legend.key.height = unit(1.2, "cm")) +
+    labs(title = paste0(format(vcount(graphs[[key]]), big.mark = ","), " works, coloured by the group of their cluster, the ",
+                        length(top), " largest Girvan-Newman clusters labelled"),
+         subtitle = paste0("(working partition, round ", gn_round_text(key), "; ForceAtlas2 layout, pull ", gn_layout_pull, ")"))
+  if (!is.null(pdf_file)) ggsave(pdf_file, p, width = fig_w, height = fig_h, device = grDevices::cairo_pdf)
   p
 }
 
@@ -1702,19 +1686,7 @@ gn_trace_plot("seed_filtered")
 
 #### The working partition
 
-The plot draws every work in the graph and every citation. The `r gn_top_n` largest clusters carry a colour, with each cluster's label beside it. The works of the other clusters are grey, as a reader cannot reliably tell apart more than roughly `r gn_top_n` colours. It uses the Fruchterman-Reingold layout, the clearest of the layouts tried (see the appendix), with a citation between two works of one cluster pulling `r gn_within_weight` times harder than a citation between clusters, so each cluster's works sit together. Works further from the centre than 95% of all works are drawn closer in, on a logarithmic scale, so the few long chains at the edge do not shrink the rest of the plot. The PDF under the plot holds it at full size.
-
-```{r}
-#| label: fig-partition-seed-filtered-no-rings
-#| fig-cap: "Every work and citation, with the 20 largest clusters coloured."
-#| fig-width: 24
-#| fig-height: 24
-#| lightbox: true
-#| eval: !expr gn[["seed_filtered"]]$available
-gn_plot_partition("seed_filtered", f1_rings = FALSE, pdf_file = here("analysis", "bibvik_partition_seed_filtered_plain.pdf"))
-```
-
-[Full-size PDF](bibvik_partition_seed_filtered_plain.pdf)
+@fig-partition-seed-filtered-no-rings, under "Communities of communities", draws every work and citation of this partition, coloured by the groups the clusters form.
 
 #### Community-level structure
 
@@ -2436,6 +2408,20 @@ gn_group_entry <- function(key, group, lead, lookup) {
 ```
 
 The clusters can be grouped in turn. Each cluster becomes one node of a network in which two clusters are linked by the citations between their papers, scaled for cluster size as the count over the square root of the product of each cluster's citations to all other clusters (Salton's cosine). Without the scaling, the largest and most cited clusters draw most others into one group. Leiden [@traag2019] then runs on every cluster of every size at `r length(gn_group_resolutions)` resolutions from `r min(gn_group_resolutions)` to `r max(gn_group_resolutions)`, with `r length(gn_group_seeds)` random seeds each. At each resolution, the runs become one partition by iterated consensus [@lancichinetti2012]. Leiden runs again on how often each pair of clusters was grouped together, ignoring pairs grouped together in fewer than `r scales::percent(gn_group_tau)` of runs, until every run returns the same partition. The groups come from resolution `r gn_group_resolution`, standard modularity, and the last table reports the other resolutions. A rewiring null model tests each partition: the links between clusters are rewired `r gn_group_null_reps` times, each cluster keeping its number of links and the link weights shuffled, and the result is grouped the same way. Each group reports the share of runs at that resolution in which its members stayed together. As a check on the Girvan-Newman base, Leiden also runs on the papers themselves with no Girvan-Newman step, at resolutions from `r min(gn_alone_resolutions)` to `r max(gn_alone_resolutions)` with the same seeds, keeping the run of highest modularity at each. If the clusters are real units of the network, Leiden alone keeps each cluster's papers in one group. A high share and a strong result against the null model are necessary but not enough, because weakly linked clusters can be grouped together consistently without sharing a theme, so the cluster labels in each row need reading as well.
+
+The map draws every work in the graph and every citation. Each work takes the colour of its cluster's group, and the `r gn_map_n` largest clusters carry their labels, each bordered in its group's colour. Works of clusters that form a group alone are grey. The layout is ForceAtlas2 [@jacomy2014], computed by the layout step of `detect_and_label_clusters.py` with `r gn_layout_iterations` iterations, with a citation between two works of one cluster pulling `r gn_layout_pull` times harder than a citation between clusters. The heavier pull keeps each cluster's works together, and the citations between clusters place the clusters and groups relative to each other. Works further from the centre than 95% of all works are drawn closer in, on a logarithmic scale, so the few long chains at the edge do not shrink the rest of the map. The appendix compares this layout with the others tried. The PDF under the map holds it at full size.
+
+```{r}
+#| label: fig-partition-seed-filtered-no-rings
+#| fig-cap: "Every work and citation, coloured by the group of its cluster, with the 50 largest clusters labelled."
+#| fig-width: 30
+#| fig-height: 24
+#| lightbox: true
+#| eval: !expr gn[["seed_filtered"]]$available && !is.null(gn_groups[["seed_filtered"]]) && file.exists(gn_path("seed_filtered", "layout.csv"))
+gn_plot_group_map("seed_filtered", pdf_file = here("analysis", "bibvik_partition_seed_filtered_plain.pdf"))
+```
+
+[Full-size PDF](bibvik_partition_seed_filtered_plain.pdf)
 
 ::: {.panel-tabset}
 
@@ -3642,68 +3628,55 @@ gn$annotated$partition |>
 
 `r if (gn$annotated$available && gn$seed_filtered$available) paste0(format(gn_switched$n, big.mark = ","), " of the ", format(nrow(gn_shared), big.mark = ","), " nodes in both partitions (", scales::percent(gn_switched$share, accuracy = 0.1), ") sit outside the best-matching cluster of their Annotated cluster.") else ""`
 
-## Appendix: layout trials
+## Appendix: layout comparison
 
-The partition plots above use the Fruchterman-Reingold layout (`fr`, 500 iterations, with igraph's grid speed-up), with citations inside a cluster weighted `r gn_within_weight` times as heavily as citations between clusters (`gn_within_weight`). The layouts below were tried and are kept for reference with `eval: false`. Each calls the same plotting function as the main plots, so any of them can be switched on one at a time and run on either graph.
+Before ForceAtlas2 at pull `r gn_layout_pull` was chosen for @fig-partition-seed-filtered-no-rings, 33 layouts of the graph without the seed's citations were drawn outside this document, each for every number of labelled clusters from 20 to 50 and beyond. Six methods were compared. Fruchterman-Reingold was the method 02 used before, at pull 30. DrL, LGL and sfdp are the other force-directed methods in igraph and Graphviz. LinLog is a variant of ForceAtlas2 with logarithmic attraction. The two-level layout places the clusters first, by Fruchterman-Reingold or Kamada-Kawai on the graph of clusters, and then the works inside each cluster.
 
-- `fr` spreads the papers that cite a hub around it, so each community reads as a region of the plot. It runs in seconds on either graph.
-- `lgl` with `coolexp` lowered to 0.5, the layout used before, stretches the graph into one diagonal band and leaves the highlighted communities overlapping through its middle. It is also far slower than `fr` on the graph without the seed's citations.
-- `drl` stacks the papers that cite a hub on top of it, so every community collapses into a single dot and the plot shows nothing of its shape.
-- `stress` (`graphlayouts::layout_with_stress()`) is faster than `drl` and built to preserve graph distance. It produced a concentric-ring pattern and was rejected.
-- Untuned `lgl` places a handful of true outliers far from the rest. That is why the `lgl` trials crop the view to the 1st to 99th percentile.
-- `lgl` with `repulserad` doubled spread the periphery out and left the inner core dense. `repulserad` sets the distance at which repulsion stops acting and does not change its strength, so it is the wrong lever for core density.
+Three measures judged each layout. *Clear up to* is the largest number of labelled clusters for which every map from 20 up has no overlapping labels and at most 100 works of other coloured clusters under the labels. *Clusters apart* is, with 32 clusters coloured, the median share of a coloured cluster's works whose 10 nearest works on the map belong to the same cluster. *Groups together* is the share of each cluster's five nearest clusters, by centre and among clusters of 10 or more works, that belong to its group; chance gives 14%.
 
 ```{r}
-#| label: layout-trial-drl
-#| eval: false
-#| fig-width: 16
-#| fig-height: 14
-gn_plot_partition("annotated", layout = "drl", layout_args = list(), crop = FALSE)
+#| label: tbl-layout-comparison
+#| tbl-cap: "The 33 layouts compared, with their three measures. Pull is how many times as hard a citation inside a cluster pulls as one between clusters."
+tibble::tribble(
+  ~Layout, ~Setting, ~`Clear up to`, ~`Clusters apart`, ~`Groups together`,
+  "Fruchterman-Reingold", "pull 1", 42, "8%", "20%",
+  "Fruchterman-Reingold", "pull 2", 29, "15%", "24%",
+  "Fruchterman-Reingold", "pull 3", 32, "22%", "19%",
+  "Fruchterman-Reingold", "pull 5", 31, "31%", "18%",
+  "Fruchterman-Reingold", "pull 10", 34, "65%", "17%",
+  "Fruchterman-Reingold", "pull 15", 27, "69%", "19%",
+  "Fruchterman-Reingold", "pull 20", 31, "77%", "19%",
+  "Fruchterman-Reingold", "pull 30", 32, "81%", "20%",
+  "Fruchterman-Reingold", "pull 30, 2000 iterations", 31, "67%", "21%",
+  "Fruchterman-Reingold", "pull 50", 22, "86%", "21%",
+  "Fruchterman-Reingold", "pull 100", 30, "90%", "15%",
+  "Fruchterman-Reingold", "pull 200", 27, "93%", "13%",
+  "DrL", "pull 1", 50, "87%", "57%",
+  "DrL", "pull 30", 38, "100%", "21%",
+  "LGL", "default settings, no weights", 41, "10%", "27%",
+  "sfdp", "default settings", 50, "47%", "44%",
+  "LinLog", "pull 1", 50, "82%", "27%",
+  "LinLog", "pull 30", 50, "100%", "16%",
+  "Two-level", "clusters by Fruchterman-Reingold, spacing 1.5", 34, "75%", "41%",
+  "Two-level", "clusters by Fruchterman-Reingold, spacing 2.2", 33, "90%", "41%",
+  "Two-level", "clusters by Fruchterman-Reingold, spacing 3.5", 32, "100%", "41%",
+  "Two-level", "clusters by Kamada-Kawai, spacing 1.5", 21, "76%", "36%",
+  "Two-level", "clusters by Kamada-Kawai, spacing 2.2", 20, "89%", "36%",
+  "Two-level", "clusters by Kamada-Kawai, spacing 3.5", 20, "100%", "36%",
+  "ForceAtlas2", "pull 1", 46, "83%", "53%",
+  "ForceAtlas2", "pull 5", 50, "92%", "53%",
+  "ForceAtlas2", "pull 10", 56, "96%", "54%",
+  "ForceAtlas2", "pull 15", 58, "98%", "51%",
+  "ForceAtlas2", "pull 20", 42, "99%", "48%",
+  "ForceAtlas2", "pull 30", 42, "100%", "47%",
+  "ForceAtlas2", "pull 50", 45, "100%", "39%",
+  "ForceAtlas2", "pull 70", 52, "100%", "35%",
+  "ForceAtlas2", "pull 100", 31, "100%", "26%"
+) |>
+  knitr::kable()
 ```
 
-```{r}
-#| label: layout-trial-stress
-#| eval: false
-#| fig-width: 16
-#| fig-height: 14
-library(graphlayouts)
-gn_plot_partition("annotated", layout = "stress", layout_args = list(), crop = FALSE)
-```
-
-```{r}
-#| label: layout-trial-lgl-default
-#| eval: false
-#| fig-width: 16
-#| fig-height: 14
-gn_plot_partition("annotated", layout = "lgl", layout_args = list(), crop = TRUE)
-```
-
-```{r}
-#| label: layout-trial-lgl-repulserad
-#| eval: false
-#| fig-width: 16
-#| fig-height: 14
-lgl_area <- vcount(graphs$annotated)^2
-gn_plot_partition("annotated", layout = "lgl",
-                  layout_args = list(area = lgl_area, repulserad = 2 * lgl_area * vcount(graphs$annotated)),
-                  crop = TRUE)
-```
-
-```{r}
-#| label: layout-trial-lgl-coolexp-annotated
-#| eval: false
-#| fig-width: 16
-#| fig-height: 14
-gn_plot_partition("annotated", layout = "lgl", layout_args = list(coolexp = 0.5), crop = TRUE)
-```
-
-```{r}
-#| label: layout-trial-lgl-coolexp-seed-filtered
-#| eval: false
-#| fig-width: 16
-#| fig-height: 14
-gn_plot_partition("seed_filtered", layout = "lgl", layout_args = list(coolexp = 0.5), crop = TRUE)
-```
+Fruchterman-Reingold at pull 30 kept labels clear only up to 32 clusters and placed a cluster beside clusters of its own group 20% of the time, close to the 14% of chance. ForceAtlas2 at pull 10 kept labels clear up to 56 clusters, kept 96% of a cluster's nearest works in that cluster, and placed 54% of a cluster's nearest clusters in its group. DrL at pull 1 placed clusters by group slightly more often, at 57%, but its labels stayed clear only up to 50 clusters and it kept 87% of nearest works in their cluster. Raising the ForceAtlas2 pull above 15 draws each cluster as a tighter patch and breaks the groups into scattered patches of one colour, as the falling share of groups together shows. With every work coloured by its group, the labels of ForceAtlas2 at pull 10 stay clear up to 50 clusters and cover 12 works in all, so @fig-partition-seed-filtered-no-rings labels the `r gn_map_n` largest.
 
 The Louvain, Leiden and K-means plots, also disabled. Each saves a PNG and a PDF next to this document.
 
