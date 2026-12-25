@@ -65,7 +65,7 @@ A file named `STOP` in the graph's folder ends `gn` after the current round. The
 
 `check` asks the model, for each flagged pair, whether a reader can tell the two clusters apart from their labels alone, and gives a pair answered "no" two new labels. It sends its first verdicts to every GPU at once and then works through the pairs in order of cluster number. A pair that includes a cluster renamed earlier gets a new verdict on the current labels. A failed verdict or rename gets up to `rename_tries` tries. New labels can flag new pairs, so another pass follows while any flagged pair lacks a verdict on its current labels, up to `label_passes` more passes.
 
-For `labels`, `check` and `groups`, the program stops the containers that match `llama_servers` and starts one Ollama container per GPU. Each Ollama container takes one request at a time. At the end of a run, on an error and on Ctrl-C, the program removes the Ollama containers and restarts the stopped containers. The same clean-up runs at the start of every run.
+`labels`, `check` and `groups` send their requests to the llama.cpp servers already running, the containers that match `llama_servers`. The program reads each server's host port with `docker port`, waits until every server reports healthy, reads the model from the servers and writes it to the log. It never stops or starts a server. Each server takes one request at a time.
 
 ## Configuration
 
@@ -77,9 +77,7 @@ The settings come from the `gn_analysis` section of `CitationAnalysis/config.yam
 | `titles_format`, `titles` | The titles of the works: `bibvik_json` for `bibliography.json`, or `csv` with columns `id,title` |
 | `full_edgelist` | The edge list for within-cluster degree in `representatives` |
 | `corpus`, `generic_labels` | The subject of the corpus, and an example of labels too broad to tell clusters apart, for the prompts |
-| `model` | The Ollama model |
-| `ollama_image`, `ollama_name`, `models_dir`, `port0` | The Ollama containers: image, name prefix, model folder, and the port on the first GPU |
-| `llama_servers` | A Docker name pattern for containers to stop while `labels`, `check` and `groups` hold the GPUs; empty for none |
+| `llama_servers` | A Docker name pattern for the running llama.cpp servers that `labels`, `check` and `groups` use |
 | `top_n`, `hub_ratio`, `min_size` | Representatives: works per cluster, hub threshold, smallest cluster |
 | `batch_size`, `label_passes`, `rename_tries` | Clusters per request, extra passes in `labels`, `check` and `groups`, tries per verdict or rename |
 | `layout_pull`, `layout_iterations` | The layout: how many times harder a citation inside a cluster pulls (default 10), and the ForceAtlas2 iterations (default 1000) |

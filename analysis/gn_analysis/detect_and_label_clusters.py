@@ -31,16 +31,16 @@ program:
 A step runs only when its output is missing or older than one of its inputs,
 so the program can be run again at any time and picks up where it stopped.
 Every output is written under a temporary name and renamed when complete.
-labels and check run on Ollama on every GPU: the program stops the
-llama_servers containers in the config first and, on any exit, removes Ollama and starts
-them again.
+labels, check and groups send their requests to the llama.cpp servers already
+running, the containers that match llama_servers in the config; the program never stops
+or starts them.
 
 Run from analysis/gn_analysis, inside one tmux session (gn takes about 26 h):
 
     python detect_and_label_clusters.py            every step that is missing or out of date
     python detect_and_label_clusters.py labels     that step and every step after it, even if up to date
     python detect_and_label_clusters.py --dry-run  each step as run or skip, with the reason; runs nothing
-    python detect_and_label_clusters.py --test     cut to check on the 3 largest clusters, in results/test/, on 2 GPUs
+    python detect_and_label_clusters.py --test     cut to check on the 3 largest clusters, in results/test/, on 2 llama servers
 
 Log: results/detect_and_label_clusters.log
 Needs: igraph and requests (pip install igraph requests).
@@ -107,12 +107,8 @@ TITLES = ROOT / CFG["titles"]
 FULL_EDGELIST = ROOT / CFG["full_edgelist"]
 CORPUS = CFG["corpus"]
 GENERIC_LABELS = CFG["generic_labels"]
-MODEL = CFG["model"]
-OLLAMA_IMAGE = CFG["ollama_image"]
-OLLAMA_NAME = CFG["ollama_name"]
-MODELS_DIR = CFG["models_dir"]
-PORT0 = int(CFG["port0"])
-LLAMA_SERVERS = CFG.get("llama_servers") or ""
+LLAMA_SERVERS = CFG["llama_servers"]
+MODEL = ""  # the model the llama servers serve; find_servers() reads it from them
 TOP_N = int(CFG["top_n"])
 HUB_RATIO = float(CFG["hub_ratio"])
 MIN_SIZE = int(CFG["min_size"])
@@ -123,8 +119,8 @@ LAYOUT_PULL = float(CFG.get("layout_pull", 10))            # how much harder a c
 LAYOUT_ITERATIONS = int(CFG.get("layout_iterations", 1000))
 TEMPERATURE = 0.3
 LABEL_TIMEOUT, LABEL_NUM_CTX, LABEL_NUM_PREDICT = 1800, 32768, 16384
-# Both steps use the same context size: Ollama reloads the model whenever it changes,
-# and the two graphs' labels and check requests share every server.
+# The llama servers set their context size at launch, so NUM_CTX only documents what
+# the requests need; a request longer than the servers' context fails and is retried.
 CHECK_TIMEOUT, CHECK_NUM_CTX, CHECK_NUM_PREDICT = 300, LABEL_NUM_CTX, 1000
 STEPS = ["gn", "cut", "representatives", "labels", "check", "groups", "layout"]
 
@@ -474,71 +470,53 @@ The "groups" field is not optional scratch work — it is where the actual sorti
 Output one line per cluster ID given above, in any order. Respond ONLY with the JSON lines, one per cluster. No preamble, no markdown fences, no surrounding array or object, no blank lines between entries."""
 
 
-def query_ollama(
+def query_llm(
     base_url: str, model: str, prompt: str, temperature: float,
     timeout: int, num_ctx: int, num_predict: int,
 ) -> str | None:
-    # Streaming, not a single blocking response: non-streamed
-    # (stream=False) responses were found to truncate at the same
-    # relative point across five separate attempts at 50 clusters,
-    # regardless of how high --num-predict, --num-ctx, or --timeout
-    # were raised — evidence the cap was on Ollama's non-streamed
-    # response handling itself, not on any of those settings.
-    # Streaming reads the response incrementally as it's generated,
-    # with no dependency on a single-response size limit.
+    """One request to a llama.cpp server's chat endpoint, streamed, so a long
+    answer is read as it is written and a cut-off answer is caught. Thinking is
+    off, and any <think> block that comes back anyway is removed."""
     payload = {
         "model": model,
-        "prompt": prompt,
+        "messages": [{"role": "user", "content": prompt}],
+        "temperature": temperature,
+        "max_tokens": num_predict,
         "stream": True,
-        "think": False,
-        "options": {"temperature": temperature, "num_ctx": num_ctx, "num_predict": num_predict},
+        "chat_template_kwargs": {"enable_thinking": False},
     }
     try:
-        resp = requests.post(f"{base_url}/api/generate", json=payload, timeout=timeout, stream=True)
+        resp = requests.post(f"{base_url}/v1/chat/completions", json=payload, timeout=timeout, stream=True)
     except requests.RequestException as e:
         print(f"request failed: {e}", file=sys.stderr)
         return None
     if resp.status_code != 200:
-        print(f"Ollama returned status {resp.status_code}: {resp.text[:300]}", file=sys.stderr)
+        print(f"llama server returned status {resp.status_code}: {resp.text[:300]}", file=sys.stderr)
         return None
 
-    chunks = []
-    saw_done = False
+    chunks, finish = [], None
     try:
         for line in resp.iter_lines():
-            if not line:
+            if not line or not line.startswith(b"data:"):
                 continue
+            data = line[5:].strip()
+            if data == b"[DONE]":
+                break
             try:
-                obj = json.loads(line)
+                obj = json.loads(data)
             except json.JSONDecodeError:
                 continue
-            chunks.append(obj.get("response", ""))
-            if obj.get("done"):
-                saw_done = True
-                break
+            choice = (obj.get("choices") or [{}])[0]
+            chunks.append((choice.get("delta") or {}).get("content") or "")
+            if choice.get("finish_reason"):
+                finish = choice["finish_reason"]
     except requests.RequestException as e:
         print(f"stream interrupted after {sum(len(c) for c in chunks)} chars: {e}", file=sys.stderr)
-        # Still return what was received — a stream cut short by a
-        # network hiccup partway through is a different, cheaper
-        # failure to recover from than a full blocking timeout that
-        # discards everything generated up to that point.
 
-    if not saw_done:
-        # The stream ended (iter_lines() stopped yielding) without
-        # Ollama ever sending done:true, and without requests raising
-        # any exception either. This is a real, distinct failure mode:
-        # confirmed to happen silently — no error, no timeout, no
-        # non-200 status — when a large-context local generation dies
-        # partway through (process killed under memory pressure, Ollama
-        # itself crashing, connection reset without a clean FIN). The
-        # response text this returns may look complete enough to almost
-        # parse as JSON but is actually truncated mid-generation.
-        print(f"WARNING: stream ended without a done:true signal after "
-              f"{sum(len(c) for c in chunks)} chars received. This usually means "
-              f"Ollama's process died or was killed mid-generation (check "
-              f"memory pressure / Activity Monitor, and the ollama serve "
-              f"terminal for a crash message), not that num_predict was "
-              f"reached normally.", file=sys.stderr)
+    if finish != "stop":
+        print(f"WARNING: the answer ended with finish_reason {finish!r} after "
+              f"{sum(len(c) for c in chunks)} chars: 'length' means it reached max_tokens or the "
+              f"server's context; None means the stream broke off.", file=sys.stderr)
 
     text = "".join(chunks)
     text = re.sub(r"<think>[\s\S]*?</think>", "", text).strip()
@@ -756,7 +734,7 @@ def label_one_batch(
     clusters_block = "\n\n".join(clusters_block_parts)
     prompt = LABEL_PROMPT.format(n_clusters=len(cluster_ids), clusters_block=clusters_block, corpus=CORPUS, generic_labels=GENERIC_LABELS)
 
-    raw = query_ollama(base_url, model, prompt, temperature, timeout, num_ctx, num_predict)
+    raw = query_llm(base_url, model, prompt, temperature, timeout, num_ctx, num_predict)
     if raw is None:
         print(f"Call failed for batch{batch_label} — skipping.", file=sys.stderr)
         return None
@@ -1052,7 +1030,7 @@ def differentiate_pair(
         reasoning=reasoning, titles_a=titles_a, titles_b=titles_b,
         label_a=label_a, label_b=label_b,
     )
-    raw = query_ollama(base_url, model, prompt, temperature, timeout, num_ctx, num_predict)
+    raw = query_llm(base_url, model, prompt, temperature, timeout, num_ctx, num_predict)
     if raw is None:
         return None
 
@@ -1087,7 +1065,7 @@ def resolve_pair(
     prompt = RESOLVE_PROMPT.format(corpus=CORPUS,
         label_a=label_a, titles_a=titles_a, label_b=label_b, titles_b=titles_b,
     )
-    raw = query_ollama(base_url, model, prompt, temperature, timeout, num_ctx, num_predict)
+    raw = query_llm(base_url, model, prompt, temperature, timeout, num_ctx, num_predict)
     if raw is None:
         return None
 
@@ -1121,7 +1099,7 @@ def resolve_pair(
 # ===================== servers =====================
 
 class Servers:
-    """The Ollama servers, shared by both graphs: one request at a time on
+    """The llama servers, shared by both graphs: one request at a time on
     each server, whichever graph it comes from."""
     def __init__(self, urls):
         self.urls = list(urls)
@@ -1400,7 +1378,7 @@ def group_labels(graph, lab, servers):
     prompt = GROUP_PROMPT.format(n_groups=len(gids), corpus=CORPUS, groups=text)
     rows = None
     for attempt in range(1 + LABEL_PASSES):
-        raw = servers.call(lambda url: query_ollama(url, MODEL, prompt, TEMPERATURE, LABEL_TIMEOUT, LABEL_NUM_CTX, LABEL_NUM_PREDICT))
+        raw = servers.call(lambda url: query_llm(url, MODEL, prompt, TEMPERATURE, LABEL_TIMEOUT, LABEL_NUM_CTX, LABEL_NUM_PREDICT))
         m = re.search(r"\{.*\}", raw or "", re.DOTALL)
         try:
             got = {str(e["group"]).strip(): e for e in json.loads(m.group(0))["groups"]} if m else {}
@@ -1428,7 +1406,7 @@ def group_labels(graph, lab, servers):
     # coverage: the share of each group's works in the clusters a reader would expect from its name
     def cover(url, g):
         lines = "\n".join(f"- {c}: {cl_labels[c]['label'].replace(chr(34), chr(39))} ({size[c]} works)" for c in listed[g])
-        raw = query_ollama(url, MODEL, COVER_PROMPT.format(corpus=CORPUS, label=labels_[g]["label"], clusters=lines),
+        raw = query_llm(url, MODEL, COVER_PROMPT.format(corpus=CORPUS, label=labels_[g]["label"], clusters=lines),
                            TEMPERATURE, CHECK_TIMEOUT, CHECK_NUM_CTX, CHECK_NUM_PREDICT)
         m = re.search(r"\{.*\}", raw or "", re.DOTALL)
         try:
@@ -1483,54 +1461,50 @@ def layout(graph, d):
     say(f"layout: wrote {d / 'layout.csv'}")
 
 
-# ===================== GPUs =====================
+# ===================== llama servers =====================
 
 def docker(*args):
     return subprocess.run(["docker", *args], capture_output=True, text=True).stdout.split()
 
 
-def start_gpus(n_gpus=None):
-    n = n_gpus or len(subprocess.run(["nvidia-smi", "-L"], capture_output=True, text=True).stdout.strip().splitlines())
-    running = docker("ps", "-q", "--filter", f"name={LLAMA_SERVERS}") if LLAMA_SERVERS else []
-    if running:
-        say("stopping the llama servers"); docker("stop", *running)
-    say(f"starting Ollama with {MODEL} on {n} GPU(s)")
+def find_servers(n_max=None, wait_minutes=40):
+    """The running containers that match llama_servers, by the host port each
+    publishes. Waits for every server to report healthy, since a server that has
+    just started takes a while to load its model, and reads the model's name."""
+    global MODEL
+    names = sorted(docker("ps", "--filter", f"name={LLAMA_SERVERS}", "--filter", "status=running", "--format", "{{.Names}}"))
     urls = []
-    for i in range(n):
-        docker("rm", "-f", f"{OLLAMA_NAME}{i}")
-        docker("run", "-d", "--name", f"{OLLAMA_NAME}{i}", "--gpus", f"device={i}", "-v", f"{MODELS_DIR}:/root/.ollama/models",
-               "-p", f"{PORT0 + i}:11434", OLLAMA_IMAGE)
-        urls.append(f"http://localhost:{PORT0 + i}")
+    for name in names:
+        out = subprocess.run(["docker", "port", name], capture_output=True, text=True).stdout
+        port = re.search(r":(\d+)\s*$", out.strip().splitlines()[0]) if out.strip() else None
+        if port:
+            urls.append(f"http://localhost:{port.group(1)}")
+    if n_max:
+        urls = urls[:n_max]
+    if not urls:
+        raise RuntimeError(f"no running container matches {LLAMA_SERVERS!r}")
+    say(f"waiting for {len(urls)} llama server(s) to report healthy")
 
-    def load(url):
-        for _ in range(60):
+    def healthy(url):
+        for _ in range(wait_minutes * 6):
             try:
-                if MODEL in requests.get(f"{url}/api/tags", timeout=5).text:
-                    break
+                if requests.get(f"{url}/health", timeout=5).status_code == 200:
+                    return True
             except requests.RequestException:
                 pass
-            time.sleep(5)
-        requests.post(f"{url}/api/generate", json={"model": MODEL, "prompt": "ok", "stream": False,
-                                                   "options": {"num_predict": 1, "num_ctx": LABEL_NUM_CTX}}, timeout=900)
-        return MODEL in requests.get(f"{url}/api/ps", timeout=20).text
+            time.sleep(10)
+        return False
 
-    with ThreadPoolExecutor(max_workers=n) as pool:
-        ok = list(pool.map(load, urls))
+    with ThreadPoolExecutor(max_workers=len(urls)) as pool:
+        ok = list(pool.map(healthy, urls))
     if not all(ok):
-        raise RuntimeError(f"{MODEL} did not load on {[u for u, o in zip(urls, ok) if not o]}")
-    say(f"Ollama is serving {MODEL} on {n} GPU(s)")
+        raise RuntimeError(f"not healthy after {wait_minutes} minutes: {[u for u, o in zip(urls, ok) if not o]}")
+    models = {requests.get(f"{u}/v1/models", timeout=20).json()["data"][0]["id"] for u in urls}
+    if len(models) != 1:
+        raise RuntimeError(f"the llama servers serve different models: {sorted(models)}")
+    MODEL = models.pop()
+    say(f"{len(urls)} llama server(s) serving {MODEL}")
     return Servers(urls)
-
-
-def stop_gpus():
-    """Removes the Ollama containers and starts every stopped llama server.
-    Also runs at startup, which repairs a run that was killed hard."""
-    o = docker("ps", "-aq", "--filter", f"name=^{OLLAMA_NAME}[0-9]+$")
-    if o:
-        docker("rm", "-f", *o); say("removed the Ollama containers")
-    stopped = docker("ps", "-aq", "--filter", f"name={LLAMA_SERVERS}", "--filter", "status=exited") if LLAMA_SERVERS else []
-    if stopped:
-        docker("start", *stopped); say(f"started {len(stopped)} llama server(s) again")
 
 
 # ===================== running =====================
@@ -1618,7 +1592,7 @@ def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("step", nargs="?", choices=STEPS, help="start at this step: skip the steps before it, and run it and every step after it")
     p.add_argument("--dry-run", action="store_true", help="list each step as run or skip; run nothing")
-    p.add_argument("--test", action="store_true", help="cut to check on the 3 largest clusters, in results/test/, on 2 GPUs")
+    p.add_argument("--test", action="store_true", help="cut to check on the 3 largest clusters, in results/test/, on 2 llama servers")
     a = p.parse_args()
     os.chdir(HERE)
     out_root = RESULTS / ("test" if a.test else "")
@@ -1650,14 +1624,12 @@ def main():
             return
         stopping.set()
         say(f"stopped by signal {signum}")
-        stop_gpus()
         os._exit(1)
 
     for sig in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):
         signal.signal(sig, on_signal)
     say(f"started{' (test)' if a.test else ''}{' from ' + a.step if a.step else ''}")
     try:
-        stop_gpus()  # repairs a run that was killed before it could hand the GPUs back
         todo = {g: [s for s, run, _ in pl if run] for g, pl in plans.items()}
         for g, steps in todo.items():
             say(f"{g}: steps to run: {', '.join(steps) or 'none'}")
@@ -1673,7 +1645,7 @@ def main():
         gpu = {g: [s for s in todo[g] if s in ("labels", "check", "groups")] for g in ready}
         gpu = {g: st for g, st in gpu.items() if st}
         if gpu:
-            servers = start_gpus(2 if a.test else None)
+            servers = find_servers(2 if a.test else None)
             with ThreadPoolExecutor(max_workers=len(gpu)) as pool:
                 futures = {g: pool.submit(run_gpu, g, out_root, st, servers) for g, st in gpu.items()}
                 for g, f in futures.items():
@@ -1684,7 +1656,7 @@ def main():
                         say(f"{g}: failed: {e}"); failed.append(g)
         say(f"finished with failures: {', '.join(failed)}; see the lines above" if failed else "all steps finished")
     finally:
-        stop_gpus()
+        pass
 
 
 if __name__ == "__main__":

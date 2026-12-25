@@ -176,12 +176,8 @@ gn_analysis:
   # The subject of the corpus, and the example of labels too broad to tell clusters apart, as the prompts name them.
   corpus: "Viking Age and medieval Scandinavia"
   generic_labels: '"Viking Age Archaeology" or "Norse Studies"'
-  model: "qwen3.5:35b"
-  ollama_image: "ollama/ollama"
-  ollama_name: "ollama_gpu"           # containers ollama_gpu0, ollama_gpu1, ...
-  models_dir: "/home/zack/models"     # mounted as the Ollama model folder
-  port0: 11440                        # Ollama on GPU i listens on port0 + i
-  # Containers to stop while labels and check hold the GPUs, as a Docker name pattern; "" for none.
+  # The running llama.cpp servers that labels, check and groups send requests to, as a Docker
+  # name pattern; the program reads each one's host port and model and never stops or starts them.
   llama_servers: "^bibvik_llm_[0-9]+$"
   top_n: 10
   hub_ratio: 5.0
