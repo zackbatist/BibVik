@@ -23,3 +23,11 @@
       [screen-end];
   }
 }
+
+/* The figures are drawn on white with black text. In dark mode an inverted, hue-rotated copy of
+   each image shows: white becomes dark grey, black text becomes light, and colours keep their hue. */
+body.quarto-dark .cell-output-display img,
+body.quarto-dark figure img,
+body.quarto-dark .quarto-figure img {
+  filter: invert(0.88) hue-rotate(180deg);
+}
