@@ -119,6 +119,13 @@ GROUP_MIN_COVERAGE = float(CFG.get("group_min_coverage", 0.6))  # a group name c
 LAYOUT_PULL = float(CFG.get("layout_pull", 10))            # how much harder a citation inside a cluster pulls
 LAYOUT_ITERATIONS = int(CFG.get("layout_iterations", 1000))
 TEMPERATURE = float(CFG.get("temperature", 0))  # 0: the model always takes its most likely word, so a rerun gives the same answer
+# A retry after a failed answer samples at this temperature with the try number as seed: at
+# temperature 0 a retry would repeat the failed answer, and the fixed seed keeps reruns identical.
+RETRY_TEMPERATURE = float(CFG.get("retry_temperature", 0.3))
+
+
+def try_temperature(attempt):
+    return (TEMPERATURE, None) if attempt == 0 else (RETRY_TEMPERATURE, attempt)
 LABEL_TIMEOUT, LABEL_NUM_CTX, LABEL_NUM_PREDICT = 1800, 32768, 16384
 # The llama servers set their context size at launch, so NUM_CTX only documents what
 # the requests need; a request longer than the servers' context fails and is retried.
@@ -473,7 +480,7 @@ Output one line per cluster ID given above, in any order. Respond ONLY with the 
 
 def query_llm(
     base_url: str, model: str, prompt: str, temperature: float,
-    timeout: int, num_ctx: int, num_predict: int,
+    timeout: int, num_ctx: int, num_predict: int, seed: int | None = None,
 ) -> str | None:
     """One request to a llama.cpp server's chat endpoint, streamed, so a long
     answer is read as it is written and a cut-off answer is caught. Thinking is
@@ -486,6 +493,8 @@ def query_llm(
         "stream": True,
         "chat_template_kwargs": {"enable_thinking": False},
     }
+    if seed is not None:
+        payload["seed"] = seed
     try:
         resp = requests.post(f"{base_url}/v1/chat/completions", json=payload, timeout=timeout, stream=True)
     except requests.RequestException as e:
@@ -522,6 +531,24 @@ def query_llm(
     text = "".join(chunks)
     text = re.sub(r"<think>[\s\S]*?</think>", "", text).strip()
     return text or None
+
+
+def parse_json_object(raw: str) -> dict | None:
+    """The first JSON object in an answer. The model sometimes ends an otherwise
+    complete one-object answer without its closing brace, so an answer that opens
+    an object and never closes it is tried again with the brace added."""
+    start = raw.find("{")
+    if start < 0:
+        return None
+    end = raw.rfind("}")
+    for text in ([raw[start:end + 1]] if end > start else []) + [raw[start:].rstrip() + "}"]:
+        try:
+            obj = json.loads(text)
+            if isinstance(obj, dict):
+                return obj
+        except json.JSONDecodeError:
+            pass
+    return None
 
 
 def attempt_unescaped_quote_repair(line: str) -> dict | None:
@@ -1013,7 +1040,7 @@ def find_flagged_pairs(labels: dict[str, dict]) -> list[tuple[str, str]]:
 def differentiate_pair(
     id_a: str, id_b: str, labels: dict[str, dict], titles: dict[str, list[str]],
     reasoning: str, base_url: str, model: str, temperature: float, timeout: int,
-    num_ctx: int, num_predict: int, n_titles: int | None = 10,
+    num_ctx: int, num_predict: int, n_titles: int | None = 10, seed: int | None = None,
 ) -> dict | None:
     """Real re-labeling, not a merge: the two clusters stay separate,
     real Girvan-Newman communities (that structural fact is not
@@ -1031,18 +1058,13 @@ def differentiate_pair(
         reasoning=reasoning, titles_a=titles_a, titles_b=titles_b,
         label_a=label_a, label_b=label_b,
     )
-    raw = query_llm(base_url, model, prompt, temperature, timeout, num_ctx, num_predict)
+    raw = query_llm(base_url, model, prompt, temperature, timeout, num_ctx, num_predict, seed)
     if raw is None:
         return None
 
-    match = re.search(r"\{.*\}", raw, re.DOTALL)
-    if not match:
+    parsed = parse_json_object(raw)
+    if parsed is None:
         print(f"  Could not parse differentiation response for {id_a}/{id_b}: {raw[:200]!r}", file=sys.stderr)
-        return None
-    try:
-        parsed = json.loads(match.group(0))
-    except json.JSONDecodeError as e:
-        print(f"  JSON parse failed for {id_a}/{id_b} differentiation: {e}", file=sys.stderr)
         return None
 
     required = {"label_a", "description_a", "label_b", "description_b"}
@@ -1056,7 +1078,7 @@ def differentiate_pair(
 def resolve_pair(
     id_a: str, id_b: str, labels: dict[str, dict], titles: dict[str, list[str]],
     base_url: str, model: str, temperature: float, timeout: int,
-    num_ctx: int, num_predict: int, n_titles: int | None = 10,
+    num_ctx: int, num_predict: int, n_titles: int | None = 10, seed: int | None = None,
 ) -> dict | None:
     label_a = labels[id_a]["label"]
     label_b = labels[id_b]["label"]
@@ -1066,22 +1088,13 @@ def resolve_pair(
     prompt = RESOLVE_PROMPT.format(corpus=CORPUS,
         label_a=label_a, titles_a=titles_a, label_b=label_b, titles_b=titles_b,
     )
-    raw = query_llm(base_url, model, prompt, temperature, timeout, num_ctx, num_predict)
+    raw = query_llm(base_url, model, prompt, temperature, timeout, num_ctx, num_predict, seed)
     if raw is None:
         return None
 
-    # Real, direct JSON parse of the one-line response. If the model
-    # wrapped it in prose or code fences despite the prompt's explicit
-    # instruction not to, pull the first {...} block out rather than
-    # fail the whole pair on formatting alone.
-    match = re.search(r"\{.*\}", raw, re.DOTALL)
-    if not match:
+    parsed = parse_json_object(raw)
+    if parsed is None:
         print(f"  Could not parse response for {id_a}/{id_b}: {raw[:200]!r}", file=sys.stderr)
-        return None
-    try:
-        parsed = json.loads(match.group(0))
-    except json.JSONDecodeError as e:
-        print(f"  JSON parse failed for {id_a}/{id_b}: {e}", file=sys.stderr)
         return None
 
     verdict = str(parsed.get("tell_apart", "")).strip().lower()
@@ -1240,13 +1253,34 @@ def check(unresolved_csv, reps_csv, out_dir, servers):
     pairs = find_flagged_pairs(labels_)
     say(f"check: {len(pairs)} pair(s) flagged across {len(labels_)} clusters")
 
+    progress = {"done": 0, "total": 0}
+    progress_lock = threading.Lock()
+
     def judge(url, pair):
-        for _ in range(RENAME_TRIES):  # a failed request is asked again
-            verdict = resolve_pair(pair[0], pair[1], labels_, titles, url, MODEL, TEMPERATURE,
-                                   CHECK_TIMEOUT, CHECK_NUM_CTX, CHECK_NUM_PREDICT)
+        verdict = None
+        for attempt in range(RENAME_TRIES):  # a failed request is asked again
+            t, seed = try_temperature(attempt)
+            verdict = resolve_pair(pair[0], pair[1], labels_, titles, url, MODEL, t,
+                                   CHECK_TIMEOUT, CHECK_NUM_CTX, CHECK_NUM_PREDICT, seed=seed)
             if verdict is not None:
-                return verdict
-        say(f"no verdict for {pair[0]}/{pair[1]} after {RENAME_TRIES} tries")
+                break
+        else:
+            say(f"no verdict for {pair[0]}/{pair[1]} after {RENAME_TRIES} tries")
+        with progress_lock:
+            progress["done"] += 1
+            if progress["done"] % 100 == 0 or progress["done"] == progress["total"]:
+                say(f"check: {progress['done']} of {progress['total']} pairs judged")
+        return verdict
+
+    def rename(url, item):
+        (a, b), verdict = item
+        for attempt in range(RENAME_TRIES):
+            t, seed = try_temperature(attempt)
+            diff = differentiate_pair(a, b, labels_, titles, verdict["reasoning"], url, MODEL,
+                                      t, CHECK_TIMEOUT, CHECK_NUM_CTX, CHECK_NUM_PREDICT, seed=seed)
+            if diff is not None:
+                return diff
+        say(f"rename failed {RENAME_TRIES} times for {a}/{b}; their labels stay")
         return None
 
     results, judged, renamed_all, n_rejudged = {}, set(), set(), 0
@@ -1257,31 +1291,39 @@ def check(unresolved_csv, reps_csv, out_dir, servers):
             if not pairs:
                 break
             say(f"check: pass {attempt + 1}, {len(pairs)} flagged pair(s) not yet judged with their current labels")
+        progress.update(done=0, total=len(pairs))
         first = servers.map(judge, pairs)
         renamed = set()
-        for (a, b), verdict in zip(pairs, first):
-            if a in renamed or b in renamed:
-                verdict = servers.call(judge, (a, b)); n_rejudged += 1
-            if verdict is None:
-                continue
-            judged.add(((a, b), labels_[a]["label"], labels_[b]["label"]))
-            results[(a, b)] = verdict
-            if verdict["tell_apart"] != "no":
-                continue
-            diff = None
-            for _ in range(RENAME_TRIES):
-                diff = servers.call(lambda url: differentiate_pair(a, b, labels_, titles, verdict["reasoning"], url, MODEL,
-                                                                   TEMPERATURE, CHECK_TIMEOUT, CHECK_NUM_CTX, CHECK_NUM_PREDICT))
-                if diff is not None:
-                    break
-            if diff is None:
-                say(f"rename failed {RENAME_TRIES} times for {a}/{b}; their labels stay")
-                continue
-            for cid, k in ((a, "a"), (b, "b")):
-                for target in (all_rows[cid], labels_[cid]):
-                    target["label"], target["description"] = diff[f"label_{k}"], diff[f"description_{k}"]
-                renamed.add(cid)
-            renamed_all |= renamed
+        # The pairs are settled in their flagged order: a pair sees the labels left by every
+        # earlier pair that shares a cluster with it. Each round takes the pairs that share no
+        # cluster with an earlier unsettled pair, so they run in parallel with the same result.
+        pending = list(zip(pairs, first))
+        while pending:
+            blocked, batch, rest = set(), [], []
+            for item in pending:
+                (a, b), _ = item
+                (rest if a in blocked or b in blocked else batch).append(item)
+                blocked |= {a, b}
+            again = [i for i, ((a, b), _) in enumerate(batch) if a in renamed or b in renamed]
+            if again:
+                progress.update(done=0, total=len(again))
+                for i, v in zip(again, servers.map(judge, [batch[i][0] for i in again])):
+                    batch[i] = (batch[i][0], v)
+                n_rejudged += len(again)
+            batch = [(p, v) for p, v in batch if v is not None]
+            for (a, b), v in batch:
+                judged.add(((a, b), labels_[a]["label"], labels_[b]["label"]))
+                results[(a, b)] = v
+            to_rename = [(p, v) for p, v in batch if v["tell_apart"] == "no"]
+            for ((a, b), _), diff in zip(to_rename, servers.map(rename, to_rename)):
+                if diff is None:
+                    continue
+                for cid, k in ((a, "a"), (b, "b")):
+                    for target in (all_rows[cid], labels_[cid]):
+                        target["label"], target["description"] = diff[f"label_{k}"], diff[f"description_{k}"]
+                    renamed.add(cid)
+            pending = rest
+        renamed_all |= renamed
     left = [p for p in find_flagged_pairs(labels_) if (p, labels_[p[0]]["label"], labels_[p[1]]["label"]) not in judged]
     if left:
         say(f"check: {len(left)} flagged pair(s) still unjudged after {1 + LABEL_PASSES} passes")
@@ -1331,9 +1373,10 @@ Answer only with JSON, no other text:
 def group_pair(a, b, labels_, titles, results, renamed, servers):
     """One flagged pair of group names: the verdict, and two new names when a reader cannot tell them apart."""
     verdict = None
-    for _ in range(RENAME_TRIES):
-        verdict = servers.call(lambda url: resolve_pair(a, b, labels_, titles, url, MODEL, TEMPERATURE, CHECK_TIMEOUT,
-                                                        CHECK_NUM_CTX, CHECK_NUM_PREDICT, n_titles=None))
+    for attempt in range(RENAME_TRIES):
+        t, seed = try_temperature(attempt)
+        verdict = servers.call(lambda url: resolve_pair(a, b, labels_, titles, url, MODEL, t, CHECK_TIMEOUT,
+                                                        CHECK_NUM_CTX, CHECK_NUM_PREDICT, n_titles=None, seed=seed))
         if verdict is not None:
             break
     if verdict is None:
@@ -1342,9 +1385,10 @@ def group_pair(a, b, labels_, titles, results, renamed, servers):
     if verdict["tell_apart"] != "no":
         return
     diff = None
-    for _ in range(RENAME_TRIES):
-        diff = servers.call(lambda url: differentiate_pair(a, b, labels_, titles, verdict["reasoning"], url, MODEL, TEMPERATURE,
-                                                           CHECK_TIMEOUT, CHECK_NUM_CTX, CHECK_NUM_PREDICT, n_titles=None))
+    for attempt in range(RENAME_TRIES):
+        t, seed = try_temperature(attempt)
+        diff = servers.call(lambda url: differentiate_pair(a, b, labels_, titles, verdict["reasoning"], url, MODEL, t,
+                                                           CHECK_TIMEOUT, CHECK_NUM_CTX, CHECK_NUM_PREDICT, n_titles=None, seed=seed))
         if diff is not None:
             break
     if diff is None:
@@ -1393,12 +1437,13 @@ def group_labels(graph, lab, servers):
     prompt = GROUP_PROMPT.format(n_groups=len(gids), corpus=CORPUS, groups=text)
     rows = None
     for attempt in range(1 + LABEL_PASSES):
-        raw = servers.call(lambda url: query_llm(url, MODEL, prompt, TEMPERATURE, LABEL_TIMEOUT, LABEL_NUM_CTX, LABEL_NUM_PREDICT))
-        m = re.search(r"\{.*\}", raw or "", re.DOTALL)
+        t, seed = try_temperature(attempt)
+        raw = servers.call(lambda url: query_llm(url, MODEL, prompt, t, LABEL_TIMEOUT, LABEL_NUM_CTX, LABEL_NUM_PREDICT, seed))
+        obj = parse_json_object(raw or "")
         try:
             # the model may write the group as "3", 3 or "Group 3"; the number is what counts
-            got = {re.sub(r"\D", "", str(e["group"])): e for e in json.loads(m.group(0))["groups"]} if m else {}
-        except (json.JSONDecodeError, KeyError, TypeError):
+            got = {re.sub(r"\D", "", str(e["group"])): e for e in obj["groups"]} if obj else {}
+        except (KeyError, TypeError):
             got = {}
         if set(gids) <= set(got) and all(got[g].get("label") and got[g].get("description") for g in gids):
             rows = {g: {"community_id": g, "label": got[g]["label"], "description": got[g]["description"]} for g in gids}
@@ -1412,20 +1457,21 @@ def group_labels(graph, lab, servers):
     total = {g: sum(size[c] for c in listed[g]) for g in gids}
 
     # coverage: the share of each group's works in the clusters a reader would expect from its name
-    def cover(url, g):
+    def cover(url, g, attempt=0):
+        t, seed = try_temperature(attempt)
         lines = "\n".join(f"- {c}: {cl_labels[c]['label'].replace(chr(34), chr(39))} ({size[c]} works)" for c in listed[g])
         raw = query_llm(url, MODEL, COVER_PROMPT.format(corpus=CORPUS, label=labels_[g]["label"], clusters=lines),
-                        TEMPERATURE, CHECK_TIMEOUT, CHECK_NUM_CTX, CHECK_NUM_PREDICT)
-        m = re.search(r"\{.*\}", raw or "", re.DOTALL)
+                        t, CHECK_TIMEOUT, CHECK_NUM_CTX, CHECK_NUM_PREDICT, seed)
+        obj = parse_json_object(raw or "")
         try:
-            got = {re.sub(r"\D", "", str(c)) for c in json.loads(m.group(0))["covered"]} if m else None
-        except (json.JSONDecodeError, KeyError, TypeError):
+            got = {re.sub(r"\D", "", str(c)) for c in obj["covered"]} if obj else None
+        except (KeyError, TypeError):
             got = None
         return None if got is None else got & set(listed[g])
 
     def cover_with_retry(url, g):
-        for _ in range(RENAME_TRIES):  # a failed request is asked again
-            got = cover(url, g)
+        for attempt in range(RENAME_TRIES):  # a failed request is asked again
+            got = cover(url, g, attempt)
             if got is not None:
                 return got
         return None
@@ -1440,7 +1486,7 @@ def group_labels(graph, lab, servers):
     # clusters it leaves out, and the new name is kept when it covers more
     def widen(url, g):
         best = cover_with_retry(url, g)
-        for _ in range(RENAME_TRIES):
+        for attempt in range(RENAME_TRIES):
             if best is None or share(g, best) >= GROUP_MIN_COVERAGE:
                 break
             out = [c for c in listed[g] if c not in best]
@@ -1449,11 +1495,11 @@ def group_labels(graph, lab, servers):
                 uncovered_pct=f"{1 - share(g, best):.0%}", uncovered="\n".join(item(c) for c in out),
                 covered="\n".join(item(c) for c in listed[g] if c in best),
                 others="; ".join(labels_[h]["label"] for h in gids if h != g))
-            m = re.search(r"\{.*\}", query_llm(url, MODEL, prompt, TEMPERATURE, CHECK_TIMEOUT, CHECK_NUM_CTX, CHECK_NUM_PREDICT) or "", re.DOTALL)
+            t, seed = try_temperature(attempt)
+            new = parse_json_object(query_llm(url, MODEL, prompt, t, CHECK_TIMEOUT, CHECK_NUM_CTX, CHECK_NUM_PREDICT, seed) or "")
             try:
-                new = json.loads(m.group(0)) if m else None
                 new = new if new.get("label") and new.get("description") else None
-            except (json.JSONDecodeError, AttributeError, TypeError):
+            except (AttributeError, TypeError):
                 new = None
             if new is None:
                 continue
