@@ -1618,7 +1618,7 @@ high-betweenness brokers vs. peripheral works.
 ### Louvain, Leiden and K-means
 
 ::: {.callout-note}
-Louvain, Leiden and K-means are computed for both graphs in `graph_metrics()` with no visible output. Their agreement across the two graphs is reported in "What the seed filter changes". The plotting code for each is kept in the appendix, disabled; toggle `eval: true` on any of those chunks to render it.
+Louvain, Leiden and K-means are computed for both graphs in `graph_metrics()` with no visible output. Their agreement across the two graphs is reported in "What the seed filter changes".
 :::
 
 ### Girvan-Newman
@@ -2409,7 +2409,7 @@ gn_group_entry <- function(key, group, lead, lookup) {
 
 The clusters can be grouped in turn. Each cluster becomes one node of a network in which two clusters are linked by the citations between their papers, scaled for cluster size as the count over the square root of the product of each cluster's citations to all other clusters (Salton's cosine). Without the scaling, the largest and most cited clusters draw most others into one group. Leiden [@traag2019] then runs on every cluster of every size at `r length(gn_group_resolutions)` resolutions from `r min(gn_group_resolutions)` to `r max(gn_group_resolutions)`, with `r length(gn_group_seeds)` random seeds each. At each resolution, the runs become one partition by iterated consensus [@lancichinetti2012]. Leiden runs again on how often each pair of clusters was grouped together, ignoring pairs grouped together in fewer than `r scales::percent(gn_group_tau)` of runs, until every run returns the same partition. The groups come from resolution `r gn_group_resolution`, standard modularity, and the last table reports the other resolutions. A rewiring null model tests each partition: the links between clusters are rewired `r gn_group_null_reps` times, each cluster keeping its number of links and the link weights shuffled, and the result is grouped the same way. Each group reports the share of runs at that resolution in which its members stayed together. As a check on the Girvan-Newman base, Leiden also runs on the papers themselves with no Girvan-Newman step, at resolutions from `r min(gn_alone_resolutions)` to `r max(gn_alone_resolutions)` with the same seeds, keeping the run of highest modularity at each. If the clusters are real units of the network, Leiden alone keeps each cluster's papers in one group. A high share and a strong result against the null model are necessary but not enough, because weakly linked clusters can be grouped together consistently without sharing a theme, so the cluster labels in each row need reading as well.
 
-The map draws every work in the graph and every citation. Each work takes the colour of its cluster's group, and the `r gn_map_n` largest clusters carry their labels, each bordered in its group's colour. Works of clusters that form a group alone are grey. The layout is ForceAtlas2 [@jacomy2014], computed by the layout step of `detect_and_label_clusters.py` with `r gn_layout_iterations` iterations, with a citation between two works of one cluster pulling `r gn_layout_pull` times harder than a citation between clusters. The heavier pull keeps each cluster's works together, and the citations between clusters place the clusters and groups relative to each other. Works further from the centre than 95% of all works are drawn closer in, on a logarithmic scale, so the few long chains at the edge do not shrink the rest of the map. The appendix compares this layout with the others tried. The PDF under the map holds it at full size.
+The map draws every work in the graph and every citation. Each work takes the colour of its cluster's group, and the `r gn_map_n` largest clusters carry their labels, each bordered in its group's colour. Works of clusters that form a group alone are grey. The layout is ForceAtlas2 [@jacomy2014], computed by the layout step of `detect_and_label_clusters.py` with `r gn_layout_iterations` iterations, with a citation between two works of one cluster pulling `r gn_layout_pull` times harder than a citation between clusters. The heavier pull keeps each cluster's works together, and the citations between clusters place the clusters and groups relative to each other. Works further from the centre than 95% of all works are drawn closer in, on a logarithmic scale, so the few long chains at the edge do not shrink the rest of the map. The PDF under the map holds it at full size.
 
 ```{r}
 #| label: fig-partition-seed-filtered-no-rings
@@ -3627,84 +3627,6 @@ gn$annotated$partition |>
 ```
 
 `r if (gn$annotated$available && gn$seed_filtered$available) paste0(format(gn_switched$n, big.mark = ","), " of the ", format(nrow(gn_shared), big.mark = ","), " nodes in both partitions (", scales::percent(gn_switched$share, accuracy = 0.1), ") sit outside the best-matching cluster of their Annotated cluster.") else ""`
-
-## Appendix: layout comparison
-
-Before ForceAtlas2 at pull `r gn_layout_pull` was chosen for @fig-partition-seed-filtered-no-rings, 33 layouts of the graph without the seed's citations were drawn outside this document, each for every number of labelled clusters from 20 to 50 and beyond. Six methods were compared. Fruchterman-Reingold was the method 02 used before, at pull 30. DrL, LGL and sfdp are the other force-directed methods in igraph and Graphviz. LinLog is a variant of ForceAtlas2 with logarithmic attraction. The two-level layout places the clusters first, by Fruchterman-Reingold or Kamada-Kawai on the graph of clusters, and then the works inside each cluster.
-
-Three measures judged each layout. *Clear up to* is the largest number of labelled clusters for which every map from 20 up has no overlapping labels and at most 100 works of other coloured clusters under the labels. *Clusters apart* is, with 32 clusters coloured, the median share of a coloured cluster's works whose 10 nearest works on the map belong to the same cluster. *Groups together* is the share of each cluster's five nearest clusters, by centre and among clusters of 10 or more works, that belong to its group; chance gives 14%.
-
-```{r}
-#| label: tbl-layout-comparison
-#| tbl-cap: "The 33 layouts compared, with their three measures. Pull is how many times as hard a citation inside a cluster pulls as one between clusters."
-tibble::tribble(
-  ~Layout, ~Setting, ~`Clear up to`, ~`Clusters apart`, ~`Groups together`,
-  "Fruchterman-Reingold", "pull 1", 42, "8%", "20%",
-  "Fruchterman-Reingold", "pull 2", 29, "15%", "24%",
-  "Fruchterman-Reingold", "pull 3", 32, "22%", "19%",
-  "Fruchterman-Reingold", "pull 5", 31, "31%", "18%",
-  "Fruchterman-Reingold", "pull 10", 34, "65%", "17%",
-  "Fruchterman-Reingold", "pull 15", 27, "69%", "19%",
-  "Fruchterman-Reingold", "pull 20", 31, "77%", "19%",
-  "Fruchterman-Reingold", "pull 30", 32, "81%", "20%",
-  "Fruchterman-Reingold", "pull 30, 2000 iterations", 31, "67%", "21%",
-  "Fruchterman-Reingold", "pull 50", 22, "86%", "21%",
-  "Fruchterman-Reingold", "pull 100", 30, "90%", "15%",
-  "Fruchterman-Reingold", "pull 200", 27, "93%", "13%",
-  "DrL", "pull 1", 50, "87%", "57%",
-  "DrL", "pull 30", 38, "100%", "21%",
-  "LGL", "default settings, no weights", 41, "10%", "27%",
-  "sfdp", "default settings", 50, "47%", "44%",
-  "LinLog", "pull 1", 50, "82%", "27%",
-  "LinLog", "pull 30", 50, "100%", "16%",
-  "Two-level", "clusters by Fruchterman-Reingold, spacing 1.5", 34, "75%", "41%",
-  "Two-level", "clusters by Fruchterman-Reingold, spacing 2.2", 33, "90%", "41%",
-  "Two-level", "clusters by Fruchterman-Reingold, spacing 3.5", 32, "100%", "41%",
-  "Two-level", "clusters by Kamada-Kawai, spacing 1.5", 21, "76%", "36%",
-  "Two-level", "clusters by Kamada-Kawai, spacing 2.2", 20, "89%", "36%",
-  "Two-level", "clusters by Kamada-Kawai, spacing 3.5", 20, "100%", "36%",
-  "ForceAtlas2", "pull 1", 46, "83%", "53%",
-  "ForceAtlas2", "pull 5", 50, "92%", "53%",
-  "ForceAtlas2", "pull 10", 56, "96%", "54%",
-  "ForceAtlas2", "pull 15", 58, "98%", "51%",
-  "ForceAtlas2", "pull 20", 42, "99%", "48%",
-  "ForceAtlas2", "pull 30", 42, "100%", "47%",
-  "ForceAtlas2", "pull 50", 45, "100%", "39%",
-  "ForceAtlas2", "pull 70", 52, "100%", "35%",
-  "ForceAtlas2", "pull 100", 31, "100%", "26%"
-) |>
-  knitr::kable()
-```
-
-Fruchterman-Reingold at pull 30 kept labels clear only up to 32 clusters and placed a cluster beside clusters of its own group 20% of the time, close to the 14% of chance. ForceAtlas2 at pull 10 kept labels clear up to 56 clusters, kept 96% of a cluster's nearest works in that cluster, and placed 54% of a cluster's nearest clusters in its group. DrL at pull 1 placed clusters by group slightly more often, at 57%, but its labels stayed clear only up to 50 clusters and it kept 87% of nearest works in their cluster. Raising the ForceAtlas2 pull above 15 draws each cluster as a tighter patch and breaks the groups into scattered patches of one colour, as the falling share of groups together shows. With every work coloured by its group, the labels of ForceAtlas2 at pull 10 stay clear up to 50 clusters and cover 12 works in all, so @fig-partition-seed-filtered-no-rings labels the `r gn_map_n` largest.
-
-The Louvain, Leiden and K-means plots, also disabled. Each saves a PNG and a PDF next to this document.
-
-```{r}
-#| label: membership-viz
-#| eval: false
-#| fig-width: 12
-#| fig-height: 12
-#| cache: true
-plot_membership <- function(key, column, title, file) {
-  tg <- as_tbl_graph(graphs[[key]]) |>
-    activate(nodes) |>
-    left_join(metrics[[key]] |> select(name, value = all_of(column)), by = "name") |>
-    mutate(group = as.factor(value))
-  p <- ggraph(tg, layout = "drl") +
-    geom_edge_link(alpha = 0.05, colour = "grey60") +
-    geom_node_point(aes(colour = group), size = 0.3, alpha = 0.7) +
-    scale_colour_viridis_d(guide = "none") +
-    theme_graph() +
-    labs(title = title)
-  ggsave(here("analysis", paste0(file, ".png")), p, width = 16, height = 16, dpi = 300)
-  ggsave(here("analysis", paste0(file, ".pdf")), p, width = 16, height = 16, device = cairo_pdf)
-  p
-}
-plot_membership("annotated", "community_louvain", "Citation graph, Louvain communities", "bibvik_louvain")
-plot_membership("annotated", "community_leiden", "Citation graph, Leiden communities", "bibvik_leiden")
-plot_membership("annotated", "cluster_kmeans", "Citation graph, K-means clusters (by centrality profile)", "bibvik_kmeans")
-```
 
 ## Node-table export
 
