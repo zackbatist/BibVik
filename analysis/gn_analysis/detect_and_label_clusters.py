@@ -118,7 +118,7 @@ RENAME_TRIES = int(CFG["rename_tries"])
 GROUP_MIN_COVERAGE = float(CFG.get("group_min_coverage", 0.6))  # a group name covering less is rewritten
 LAYOUT_PULL = float(CFG.get("layout_pull", 10))            # how much harder a citation inside a cluster pulls
 LAYOUT_ITERATIONS = int(CFG.get("layout_iterations", 1000))
-TEMPERATURE = 0.3
+TEMPERATURE = float(CFG.get("temperature", 0))  # 0: the model always takes its most likely word, so a rerun gives the same answer
 LABEL_TIMEOUT, LABEL_NUM_CTX, LABEL_NUM_PREDICT = 1800, 32768, 16384
 # The llama servers set their context size at launch, so NUM_CTX only documents what
 # the requests need; a request longer than the servers' context fails and is retried.
@@ -1660,7 +1660,7 @@ def main():
     forced = a.step or ("cut" if a.test else None)
     plans = {g: plan(g, out_root, forced) for g in GRAPHS}
     if a.test:
-        plans = {g: [x for x in pl if x[0] != "gn"] for g, pl in plans.items()}
+        plans = {g: [x for x in pl if x[0] not in ("gn", "layout")] for g, pl in plans.items()}
     if a.dry_run:
         for g, pl in plans.items():
             for s, run, why in pl:

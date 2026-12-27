@@ -184,6 +184,8 @@ gn_analysis:
   min_size: 3
   batch_size: 10
   label_passes: 3
+  # Sampling temperature for labels, check and groups; 0 gives the same answer on every run.
+  temperature: 0
   rename_tries: 3
   # A group name whose clusters hold less than this share of the group's works is rewritten.
   group_min_coverage: 0.6

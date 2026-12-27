@@ -80,6 +80,7 @@ The settings come from the `gn_analysis` section of `CitationAnalysis/config.yam
 | `llama_servers` | A Docker name pattern for the running llama.cpp servers that `labels`, `check` and `groups` use |
 | `top_n`, `hub_ratio`, `min_size` | Representatives: works per cluster, hub threshold, smallest cluster |
 | `batch_size`, `label_passes`, `rename_tries` | Clusters per request, extra passes in `labels`, `check` and `groups`, tries per verdict or rename |
+| `temperature` | The sampling temperature of every request in `labels`, `check` and `groups` (default 0, which gives the same answer on every run) |
 | `group_min_coverage` | The coverage below which a group name is rewritten (default 0.6) |
 | `layout_pull`, `layout_iterations` | The layout: how many times harder a citation inside a cluster pulls (default 10), and the ForceAtlas2 iterations (default 1000) |
 
