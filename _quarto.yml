@@ -53,7 +53,7 @@ format:
     # A light and a dark theme give every page a toggle between the two.
     theme:
       light: cosmo
-      dark: darkly
+      dark: [cosmo, assets/dark.scss]
     code-copy: true
     code-overflow: wrap
     page-layout: article

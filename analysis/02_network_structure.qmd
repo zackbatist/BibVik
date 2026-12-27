@@ -2490,7 +2490,7 @@ gn_group_clusters_table("seed_filtered")
 
 :::
 
-The table before each figure lists the groups of two or more clusters, with the three largest clusters in each. In the cluster graph, each dot is a cluster sized by its papers, edges are citation links between clusters, and the legend names each group as the table does. Grey dots are clusters that form a group alone. In the heatmap, darker cells mean more citation links between two clusters after allowing for how many links each has, and the red lines separate groups. The last table shows, for each resolution, how many groups the consensus partition has among the larger clusters, how closely the runs agree with each other as a mean adjusted Rand index where 1 is identical, and the partition's modularity against the rewired networks.
+The table before each figure lists the groups of two or more clusters, with the three largest clusters in each. In the cluster graph, each dot is a cluster sized by its papers, edges are citation links between clusters, and the legend names each group as the table does. Grey dots are clusters that form a group alone. In the heatmap, the shade of each cell shows the citation links between two clusters, after allowing for how many links each has, on the scale in the legend, and the red lines separate groups. The last table shows, for each resolution, how many groups the consensus partition has among the larger clusters, how closely the runs agree with each other as a mean adjusted Rand index where 1 is identical, and the partition's modularity against the rewired networks.
 
 
 #### Relations between groups
