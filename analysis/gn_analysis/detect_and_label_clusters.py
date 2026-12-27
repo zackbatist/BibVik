@@ -1301,7 +1301,7 @@ GROUP_PROMPT = """You are naming {n_groups} groups of clusters from a citation g
 
 {groups}
 
-Write a name and a one-sentence description for each group, from its clusters' labels. The name is a phrase in sentence case, with proper nouns and abbreviations such as DNA in capitals. It says what most of the group's works are about, judged by the clusters' numbers of works; the links show which clusters hold the group together. When a second subject holds a large share of the group's works, the name joins both subjects. Each name must say what sets its group apart from the other groups.
+Write a name and a one-sentence description for each group, from its clusters' labels. The name is a phrase in title case, like the cluster labels. It says what most of the group's works are about, judged by the clusters' numbers of works; the links show which clusters hold the group together. When a second subject holds a large share of the group's works, the name joins both subjects. Each name must say what sets its group apart from the other groups.
 
 Answer only with JSON, no other text:
 {{"groups": [{{"group": "group number as given", "label": "...", "description": "one sentence"}}]}}"""
@@ -1322,7 +1322,7 @@ The clusters the name covers:
 
 {covered}
 
-Write a new name and a one-sentence description for the group. The name is a phrase in sentence case, with proper nouns and abbreviations such as DNA in capitals, that says what most of the group's works are about, counting works across all its clusters, and joins two subjects when the clusters outside the current name hold a large share. These are the other groups' names, which the new name must stay distinct from: {others}.
+Write a new name and a one-sentence description for the group. The name is a phrase in title case, like the cluster labels, that says what most of the group's works are about, counting works across all its clusters, and joins two subjects when the clusters outside the current name hold a large share. These are the other groups' names, which the new name must stay distinct from: {others}.
 
 Answer only with JSON, no other text:
 {{"label": "...", "description": "one sentence"}}"""
