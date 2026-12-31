@@ -168,27 +168,22 @@ gn_analysis:
   graphs:
     annotated: "data/citation_edgelist_annotated.csv"
     annotated_no_seed: "data/citation_edgelist_annotated_no_seed.csv"
-  # Titles for representatives: bibvik_json (bibliography.json) or csv (columns id,title).
+  # Titles for the labels: bibvik_json (bibliography.json) or csv (columns id,title).
   titles_format: "bibvik_json"
   titles: "data/bibliography.json"
-  # The full edge list, for within-cluster degree in representatives.
+  # The full edge list, for within-cluster degree in titles.
   full_edgelist: "data/citation_edgelist.csv"
   # The subject of the corpus, and the example of labels too broad to tell clusters apart, as the prompts name them.
   corpus: "Viking Age and medieval Scandinavia"
   generic_labels: '"Viking Age Archaeology" or "Norse Studies"'
-  # The running llama.cpp servers that labels, check and groups send requests to, as a Docker
+  # The running llama.cpp servers that labels and groups send requests to, as a Docker
   # name pattern; the program reads each one's host port and model and never stops or starts them.
   llama_servers: "^bibvik_llm_[0-9]+$"
-  top_n: 10
-  hub_ratio: 5.0
   min_size: 3
-  batch_size: 10
   label_passes: 3
-  # Sampling temperature for labels, check and groups; 0 gives the same answer on every run.
+  # Sampling temperature for labels and groups; 0 gives the same answer on every run.
   temperature: 0
   rename_tries: 3
-  # A group name whose clusters hold less than this share of the group's works is rewritten.
-  group_min_coverage: 0.6
   # The layout step: ForceAtlas2, with a citation inside a cluster pulling layout_pull times
   # harder than one between clusters, for layout_iterations iterations. 02 reads layout_pull
   # from here to state it in the text.

@@ -68,7 +68,7 @@ graph_edgelists <- c(
 #   cut.csv       node_id, community_id and the round of the cut
 #   dendrogram/   gn_dendrogram.png
 #   subclusters/  subcluster_summary.csv
-#   labels/       representatives.csv, cluster_labels.csv (after the duplicate-label check)
+#   labels/       cluster_titles.csv, cluster_labels.csv, group_labels.csv
 #
 # gn_root is the one place this document looks for them: the pipelines'
 # own results folder. If finished runs are later copied into data/, the
@@ -1559,16 +1559,12 @@ gn_subcluster_pieces_plot <- function(key) {
 gn_cluster_labels_table <- function(key) {
   labels_full <- read_csv(gn_path(key, "labels", "cluster_labels.csv"), show_col_types = FALSE)
 
-  # representatives.csv carries the within-cluster degree of each sampled
-  # paper, in rank order (see detect_and_label_clusters.py), reused here to derive
-  # the same hub-dominated classification that script computes internally and
-  # only prints to the console: rank-1's within-cluster degree at least
-  # hub_ratio (5.0, in the gn_analysis section of the config) times rank-2's.
-  # cluster_size, also from this file, is the figure the labelling pipeline
-  # used, not a count recomputed here.
-  reps_path <- gn_path(key, "labels", "representatives.csv")
-  cluster_shape <- if (file.exists(reps_path)) {
-    read_csv(reps_path, show_col_types = FALSE) |>
+  # cluster_titles.csv carries the within-cluster degree of every titled work, in
+  # rank order (see detect_and_label_clusters.py). A cluster is hub-dominated when
+  # rank 1's within-cluster degree is at least five times rank 2's.
+  titles_path <- gn_path(key, "labels", "cluster_titles.csv")
+  cluster_shape <- if (file.exists(titles_path)) {
+    read_csv(titles_path, show_col_types = FALSE) |>
       group_by(community_id) |>
       summarise(
         cluster_size = first(cluster_size),
@@ -1594,8 +1590,7 @@ gn_cluster_labels_table <- function(key) {
       Size = cluster_size,
       Shape = coalesce(shape, "n/a"),
       Label = label,
-      Description = description,
-      `Secondary label` = coalesce(secondary_label, "")
+      Description = description
     ) |>
     knitr::kable()
 }
@@ -1966,21 +1961,14 @@ gn_subcluster_pieces_plot("seed_filtered")
 
 ### Cluster labels
 
-This section identifies each cluster's most-cited papers by
-within-cluster citation degree, then has a language model write a
-label and description from their titles, independent of the F1
-annotation codebook. Comparing these labels against the codebook
+A language model reads the titles of all the papers in a cluster and
+writes a label and a one-sentence description from them, independent of
+the F1 annotation codebook. Comparing these labels against the codebook
 happens separately, in `03_joined_descriptions.qmd`.
 
-For each cluster, `detect_and_label_clusters.py` ranks the cluster's own
-papers by how many other members of that cluster cite them, and takes
-the top few as a representative sample. It then sends
-those titles to a language model, which sorts them into named groups
-and writes a label and description from the largest group; a second
-label is written only when a real second group exists with enough
-titles behind it. Full detail on both steps, including the
-hub-independence rule and the mechanical checks run on the model's
-output, is in `gn_analysis/README.md`.
+Each label has two to six words. A label is written again when every word
+in it, apart from articles, prepositions and "and", also appears in
+another cluster's label. `gn_analysis/README.md` describes both steps in full.
 
 Each row is one cluster.
 
@@ -1988,10 +1976,9 @@ Each row is one cluster.
 |---|---|
 | Cluster ID | Girvan-Newman community ID at the working partition |
 | Size | Cluster size |
-| Shape | `Hub-dominated` (top paper's within-cluster citation degree ≥ 5× the next-highest, the `hub_ratio` setting in `gn_analysis/README.md`), `Distributed` (otherwise), or `n/a` (no data for this cluster) |
-| Label | From the language model's primary group for this cluster |
-| Description | From the language model's primary group for this cluster |
-| Secondary label | From a real second group, where one exists; blank otherwise |
+| Shape | `Hub-dominated` (top paper's within-cluster citation degree ≥ 5× the next-highest), `Distributed` (otherwise), or `n/a` (no data for this cluster) |
+| Label | What most of the cluster's works are about, from their titles |
+| Description | One sentence on the cluster, from the same titles |
 
 ```{r}
 #| label: tbl-cluster-labels-seed-filtered

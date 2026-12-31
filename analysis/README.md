@@ -36,7 +36,7 @@ Documents read committed files, so a render never needs a pipeline run. The expo
 ```bash
 cd ~/models/BibVik
 git pull
-git add analysis/gn_analysis/results/*/communities.csv analysis/gn_analysis/results/*/final_edgelist.csv analysis/gn_analysis/results/*/modularity_trace.csv analysis/gn_analysis/results/*/removal_log.csv analysis/gn_analysis/results/*/cut.csv analysis/gn_analysis/results/*/labels/representatives.csv analysis/gn_analysis/results/*/labels/cluster_labels_unresolved.csv analysis/gn_analysis/results/*/labels/cluster_labels.csv analysis/gn_analysis/results/*/labels/duplicate_resolution.csv analysis/gn_analysis/results/*/labels/group_labels.csv analysis/gn_analysis/results/*/labels/group_resolution.csv analysis/gn_analysis/results/*/layout.csv
+git add analysis/gn_analysis/results/*/communities.csv analysis/gn_analysis/results/*/final_edgelist.csv analysis/gn_analysis/results/*/modularity_trace.csv analysis/gn_analysis/results/*/removal_log.csv analysis/gn_analysis/results/*/cut.csv analysis/gn_analysis/results/*/labels/cluster_titles.csv analysis/gn_analysis/results/*/labels/cluster_labels.csv analysis/gn_analysis/results/*/labels/group_labels.csv analysis/gn_analysis/results/*/layout.csv
 git commit -m "Add the finished Girvan-Newman runs and their labels"
 git push
 ```
@@ -73,4 +73,4 @@ Decided to leave this until the data fixes can be batched.
 
 ## Related documents
 
-- `gn_analysis/README.md` describes `detect_and_label_clusters.py`: Girvan-Newman, the cut, representative selection, labelling, the duplicate-label check, group names and the layout.
+- `gn_analysis/README.md` describes `detect_and_label_clusters.py`: Girvan-Newman, the cut, the layout, the cluster labels and the group names.

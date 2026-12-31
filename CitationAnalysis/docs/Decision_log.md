@@ -2163,3 +2163,13 @@ These changes sit in `analysis/gn_analysis/detect_and_label_clusters.py`, outsid
 **Llama servers.** `labels`, `check` and `groups` send their requests to the running llama.cpp servers that match `llama_servers`, through the chat endpoint, and never stop or start them. They used to stop those servers and start Ollama containers with qwen3.5:35b, and restarting the servers took about 20 minutes. The servers serve Qwen3.8-27B, so the group names of 2026-12-25 come from Qwen3.8-27B, while the cluster labels came from qwen3.5:35b. The servers' context is 16,384 tokens, set at launch.
 
 **Groups across igraph versions.** 02 computes the groups by Leiden consensus in R. igraph 1.6.0 and 2.1.4 give different groups from the same code and data, with nine clusters (578 works) placed differently; igraph 2.1.4 on two machines gives identical groups. The committed `cluster_groups.csv` comes from igraph 2.1.4.
+
+## 2026-12-31: Cluster labels from all titles in `analysis/gn_analysis`
+
+**Labels.** Each cluster's label now comes from the titles of all its works, one request per cluster. Labels were written from the 10 works with the highest within-cluster degree, following Camelo-Guerrero and Diaz-Rodriguez (2026), whose model read titles and abstracts. On the seed-filtered graph, with labels written from half of each cluster's titles and matched by the model to the other half, labels from all the titles of the first half matched 122 of 268 clusters and labels from 10 titles matched 108 (McNemar's exact test, p = 0.13), and 22 against 36 labels repeated another cluster's.
+
+**Repeated labels.** A label is written again only when every word in it also appears in another cluster's label. This replaces the word-overlap test and the model's judgement of each flagged pair.
+
+**Repeatability.** Requests turn off the prompt cache of the llama.cpp servers. With the cache on, the same request at temperature 0 gave different answers.
+
+**Group names.** Every name is rewritten from the clusters it leaves out and the version with the highest coverage is kept, in place of rewriting only names below 0.6 coverage.
