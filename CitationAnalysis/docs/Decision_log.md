@@ -2172,4 +2172,4 @@ These changes sit in `analysis/gn_analysis/detect_and_label_clusters.py`, outsid
 
 **Repeatability.** Requests turn off the prompt cache of the llama.cpp servers. With the cache on, the same request at temperature 0 gave different answers.
 
-**Group names.** Every name is rewritten from the clusters it leaves out and the version with the highest coverage is kept, in place of rewriting only names below 0.6 coverage.
+**Group names.** The model names all the groups once, in one request, and the names are no longer rewritten from the clusters they leave out. Rewriting raised coverage by adding small subjects to the names, such as heritage for a group of 2,719 works with 148 on heritage.

@@ -18,7 +18,7 @@ A label is written again when every word in it, apart from articles, preposition
 
 ### Group names
 
-02 sorts the clusters into groups and writes each cluster's group to `labels/cluster_groups.csv`. The model then names every group from the labels of all its clusters. Under each group, the clusters are listed by number of works, largest first, each with its citation links to works in other clusters of the same group. The name is a phrase in title case, like the cluster labels, that says what most of the group's works are about, and it joins two subjects when a second one holds a large share of the works. All groups go in one request, so each name is written against the others. A separate request for each group then asks which of its clusters a reader would expect from the name. The share of the group's works in those clusters is the name's coverage, and the clusters left out are listed beside it. The model then writes a new name from the clusters the name leaves out and their share of the works, up to `rename_tries` times, and the name with the highest coverage is kept. The group names come from the cluster labels alone, and so from titles; the annotation plays no part in them.
+02 sorts the clusters into groups and writes each cluster's group to `labels/cluster_groups.csv`. The model then names every group from the labels of all its clusters. Under each group, the clusters are listed by number of works, largest first, each with its citation links to works in other clusters of the same group. The name is a phrase in title case, like the cluster labels, that says what most of the group's works are about, and it joins two subjects when a second one holds a large share of the works. All groups go in one request, so each name is written against the others. A separate request for each group then asks which of its clusters a reader would expect from the name. The share of the group's works in those clusters is the name's coverage, and the clusters left out are listed beside it. The group names come from the cluster labels alone, and so from titles; the annotation plays no part in them.
 
 ### Layout
 
@@ -74,7 +74,7 @@ The settings come from the `gn_analysis` section of `CitationAnalysis/config.yam
 | `corpus`, `generic_labels` | The subject of the corpus, and an example of labels too broad to tell clusters apart, for the prompts |
 | `llama_servers` | A Docker name pattern for the running llama.cpp servers that `labels` and `groups` use |
 | `min_size` | The fewest titled works a cluster needs to get a label |
-| `label_passes`, `rename_tries` | Extra tries and rounds in `labels` and `groups`; rewrites per group name |
+| `label_passes` | Extra tries and rounds in `labels` and `groups` |
 | `temperature` | The sampling temperature of every request in `labels` and `groups` (default 0, which gives the same answer on every run) |
 | `layout_pull`, `layout_iterations` | The layout: how many times harder a citation inside a cluster pulls (default 10), and the ForceAtlas2 iterations (default 1000) |
 

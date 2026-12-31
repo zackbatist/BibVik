@@ -20,9 +20,8 @@ program:
                    every word is also in another cluster's label is written again.
   groups           Once 02 has written each cluster's group to
                    labels/cluster_groups.csv, the model names every group from
-                   the labels of all its clusters, listed by works, and each
-                   name is rewritten from the clusters it leaves out while that
-                   raises the share of the group's works it covers.
+                   the labels of all its clusters, listed by works, and says
+                   which of its clusters each name covers.
 
 A step runs only when its output is missing or older than one of its inputs,
 so the program can be run again at any time and picks up where it stopped.
@@ -101,7 +100,6 @@ LLAMA_SERVERS = CFG["llama_servers"]
 MODEL = ""  # the model the llama servers serve; find_servers() reads it from them
 MIN_SIZE = int(CFG["min_size"])
 LABEL_PASSES = int(CFG["label_passes"])      # extra tries for a label or an answer, and extra rounds for repeated labels
-RENAME_TRIES = int(CFG["rename_tries"])
 LABEL_MAX_WORDS = 6
 LAYOUT_PULL = float(CFG.get("layout_pull", 10))            # how much harder a citation inside a cluster pulls
 LAYOUT_ITERATIONS = int(CFG.get("layout_iterations", 1000))
@@ -633,20 +631,6 @@ Which of these clusters does the name cover, in that a reader of the name would 
 {{"covered": ["cluster number", ...]}}"""
 
 
-WIDEN_PROMPT = """A group of clusters from a citation graph about {corpus} has the name "{label}". The clusters a reader would expect from that name hold {covered_pct} of the group's works. These clusters, holding {uncovered_pct} of the group's works, fall outside the name:
-
-{uncovered}
-
-The clusters the name covers:
-
-{covered}
-
-Write a new name and a one-sentence description for the group. The name is a phrase in title case, like the cluster labels, that says what most of the group's works are about, counting works across all its clusters, and joins two subjects when the clusters outside the current name hold a large share. These are the other groups' names, which the new name must stay distinct from: {others}.
-
-Answer only with JSON, no other text:
-{{"label": "...", "description": "one sentence"}}"""
-
-
 def group_labels(graph, lab, servers):
     """Names every group from the labels of all its clusters. 02 writes each
     cluster's group to cluster_groups.csv; the clusters of each group are
@@ -655,10 +639,8 @@ def group_labels(graph, lab, servers):
     in one request, so each name is written against the others; an answer in
     which one name says no more than another is asked for again. A separate
     request for each group then asks which of its clusters the name covers; the
-    share of the group's works in those clusters is its coverage. Each name is
-    rewritten from the clusters it leaves out, up to RENAME_TRIES times, and the
-    new name is kept when it covers more. Writes group_labels.csv
-    (community_id, label, description, coverage, uncovered)."""
+    share of the group's works in those clusters is its coverage. Writes
+    group_labels.csv (community_id, label, description, coverage, uncovered)."""
     groups_csv = lab / "cluster_groups.csv"
     if not groups_csv.exists():
         say(f"groups: no {groups_csv.name} yet; render 02 to write it")
@@ -721,7 +703,7 @@ def group_labels(graph, lab, servers):
         return None if got is None else got & set(listed[g])
 
     def cover_with_retry(url, g):
-        for attempt in range(RENAME_TRIES):  # a failed request is asked again
+        for attempt in range(1 + LABEL_PASSES):  # a failed request is asked again
             got = cover(url, g, attempt)
             if got is not None:
                 return got
@@ -730,42 +712,7 @@ def group_labels(graph, lab, servers):
     def share(g, cov):
         return None if cov is None else sum(size[c] for c in cov) / total[g]
 
-    def item(c):
-        return f"- {cl_labels[c]['label'].replace(chr(34), chr(39))} ({size[c]} works)"
-
-    first = {g: labels_[g]["label"] for g in gids}  # every rewrite sees the other groups' first names, whatever order they finish in
-
-    # a name is rewritten from the clusters it leaves out, and the new name is kept when it covers more
-    def widen(url, g):
-        best = cover_with_retry(url, g)
-        for attempt in range(RENAME_TRIES):
-            if best is None or len(best) == len(listed[g]):
-                break
-            out = [c for c in listed[g] if c not in best]
-            prompt = WIDEN_PROMPT.format(
-                corpus=CORPUS, label=labels_[g]["label"], covered_pct=f"{share(g, best):.0%}",
-                uncovered_pct=f"{1 - share(g, best):.0%}", uncovered="\n".join(item(c) for c in out),
-                covered="\n".join(item(c) for c in listed[g] if c in best),
-                others="; ".join(first[h] for h in gids if h != g))
-            t, seed = try_temperature(attempt)
-            new = parse_json_object(query_llm(url, MODEL, prompt, t, REQUEST_TIMEOUT, NUM_CTX, NUM_PREDICT, seed) or "")
-            try:
-                new = new if new.get("label") and new.get("description") else None
-            except (AttributeError, TypeError):
-                new = None
-            if new is None or any(says_no_more(new["label"], first[h]) for h in gids if h != g):
-                continue
-            old = dict(labels_[g])
-            labels_[g].update(label=new["label"], description=new["description"])
-            cov = cover_with_retry(url, g)
-            if cov is not None and share(g, cov) > share(g, best):
-                say(f"groups: group {g} renamed for coverage, {share(g, best):.2f} to {share(g, cov):.2f}: {new['label']!r}")
-                best = cov
-            else:
-                labels_[g].update(label=old["label"], description=old["description"])
-        return best
-
-    covered = dict(zip(gids, servers.map(widen, gids)))
+    covered = dict(zip(gids, servers.map(cover_with_retry, gids)))
     for g in gids:
         labels_[g]["coverage"] = "" if covered[g] is None else f"{share(g, covered[g]):.2f}"
         labels_[g]["uncovered"] = "" if covered[g] is None else " | ".join(cl_labels[c]["label"] for c in listed[g] if c not in covered[g])
